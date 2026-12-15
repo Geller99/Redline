@@ -1,5 +1,3 @@
-// packages/shared/src/sim/inputs.ts
-
 export type InputType = "launch" | "shift" | "nos" | "downshift";
 
 export type RaceInput = {
@@ -9,7 +7,7 @@ export type RaceInput = {
 
 export type InputLog = readonly RaceInput[];
 
-const COUNTDOWN_SECONDS = 3;
+export const COUNTDOWN_SECONDS = 3;
 
 export const isValidLog = (log: InputLog): boolean => {
   let launches = 0;
