@@ -1,0 +1,6 @@
+{
+  "name": "redline",
+  "private": true,
+  "type": "module",
+  "workspaces": ["apps/*", "packages/*"]
+}
