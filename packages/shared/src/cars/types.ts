@@ -2,7 +2,7 @@
 
 export type Drivetrain = "RWD" | "AWD" | "FWD";
 export type TransmissionKind = "manual" | "dct" | "automatic";
-export type Tier = "street" | "sport" | "super";
+export type Tier = "street" | "sport" | "elite";
 export type BodyStyle = "coupe" | "muscle" | "hatch";
 
 export type Transmission = {
