@@ -1,4 +1,336 @@
-html, body, #root { height: 100%; margin: 0; }
-body { background: #090b12; color: #f5f7ff; font-family: system-ui, sans-serif; }
-.app { height: 100%; display: flex; justify-content: center; }
-.race-canvas { width: min(100%, 520px); height: 100%; display: block; }
+/* Page shell: sizes and colors measured from V19. */
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  padding: 10px;
+  background: radial-gradient(ellipse at top, #26324a, #090b12 70%);
+  color: #f5f7ff;
+  font-family: system-ui, sans-serif;
+  overflow: hidden;
+}
+
+#root {
+  display: flex;
+  justify-content: center;
+}
+
+.shell {
+  display: grid;
+  grid-template-columns: minmax(225px, 1fr) minmax(310px, 1.65fr) minmax(245px, 1fr);
+  grid-template-rows: 54px minmax(0, 1fr);
+  width: min(1440px, 100%);
+  height: 100%;
+  overflow: hidden;
+  background: #101722;
+  border: 1px solid #344055;
+  border-radius: 16px;
+  box-shadow: 0 15px 60px #0009;
+}
+
+.shell-header {
+  grid-column: 1 / -1;
+  position: relative;
+  padding: 8px 15px;
+  border-bottom: 1px solid #344055;
+}
+
+.sound-toggle {
+  position: absolute;
+  top: 50%;
+  right: 15px;
+  transform: translateY(-50%);
+  min-height: 32px;
+  padding: 6px 11px;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 900;
+  color: #f5f7ff;
+  background: #182235;
+  border: 1px solid #344055;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.shell-header h1 {
+  margin: 0;
+  font-size: 25px;
+  font-weight: 1000;
+  font-style: italic;
+  letter-spacing: -1.4px;
+  line-height: 1.2;
+}
+
+.shell-header h1 b {
+  color: #ff526b;
+}
+
+.shell-header small {
+  display: block;
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  color: #9aa9c0;
+}
+
+.panel {
+  min-height: 0;
+  overflow: auto;
+  padding: 12px;
+  background: linear-gradient(150deg, #1a2333, #10151e);
+}
+
+.panel:first-of-type {
+  border-right: 1px solid #344055;
+}
+
+.panel:last-of-type {
+  border-left: 1px solid #344055;
+}
+
+.panel-title {
+  margin: 0 0 12px;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 2px;
+  color: #98a8c2;
+}
+
+/* Pit pickers, stacked full width like V19. */
+.setup {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.setup label {
+  display: grid;
+  gap: 5px;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+  color: #9daac2;
+}
+
+.setup select {
+  width: 100%;
+  min-width: 0;
+  padding: 8px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0;
+  color: #f5f7ff;
+  background: #202c3d;
+  border: 1px solid #40506b;
+  border-radius: 7px;
+}
+
+/* Series box: format, entry, wallet. Ported from V19. */
+.seriesbox {
+  margin-bottom: 14px;
+  padding: 9px;
+  background: #101926;
+  border: 1px solid #40516a;
+  border-radius: 9px;
+}
+
+.seriesrow {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.seriesrow label {
+  display: grid;
+  gap: 3px;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  color: #9daac2;
+}
+
+.seriesrow select {
+  width: 100%;
+  padding: 6px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0;
+  color: #f5f7ff;
+  background: #202c3d;
+  border: 1px solid #40506b;
+  border-radius: 6px;
+}
+
+.seriesstats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  margin-top: 9px;
+  text-align: center;
+}
+
+.seriesstats small {
+  display: block;
+  font-size: 8px;
+  font-weight: 800;
+  color: #9daac2;
+}
+
+.seriesstats b {
+  display: block;
+  font-size: 17px;
+  color: #e8f0ff;
+  font-variant-numeric: tabular-nums;
+}
+
+.seriesstats b.pot {
+  color: #f3d083;
+}
+
+.seriesnote {
+  margin: 7px 0 0;
+  font-size: 10px;
+  line-height: 1.3;
+  color: #a9bad0;
+}
+
+select:disabled {
+  opacity: 0.55;
+}
+
+/* During a race only the track shows. Panels keep their space so the track doesn't resize. */
+.shell.racing > .panel {
+  visibility: hidden;
+}
+
+.matchup {
+  margin: 0 0 6px;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.matchup.you {
+  color: #6fd3ff;
+}
+
+.matchup.rival {
+  color: #ff9a6a;
+}
+
+.stage {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+  background: #0c1320;
+}
+
+.race {
+  position: absolute;
+  inset: 0;
+}
+
+.race-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.race-buttons {
+  position: absolute;
+  right: 12px;
+  bottom: 68px;
+  display: flex;
+  gap: 7px;
+}
+
+.race-buttons button {
+  min-width: 58px;
+  min-height: 42px;
+  padding: 7px 10px;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.6px;
+  color: #aee9ff;
+  background: #101d2dc9;
+  border: 1px solid #7594af99;
+  border-radius: 8px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.race-buttons .down {
+  color: #ffd398;
+  background: #33291dc9;
+  border-color: #b69361;
+}
+
+.race-buttons .nos.firing {
+  color: #fff;
+  background: #14547a;
+  border-color: #83e8ff;
+}
+
+.race-buttons button:disabled {
+  opacity: 0.48;
+  cursor: default;
+}
+
+/* Phones: one column, track on top, panels scroll below. */
+@media (max-width: 760px) {
+  body {
+    padding: 0;
+    overflow: auto;
+  }
+
+  .shell {
+    display: flex;
+    flex-direction: column;
+    height: auto;
+    min-height: 100%;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .shell-header {
+    padding: 6px 10px;
+  }
+
+  .shell-header h1 {
+    font-size: 22px;
+  }
+
+  .stage {
+    order: 1;
+    flex: none;
+    height: max(210px, calc(100dvh - 154px));
+  }
+
+  .panel {
+    order: 2;
+    border: 0;
+    padding: 10px 12px;
+  }
+
+  .race-buttons {
+    right: 9px;
+    bottom: 64px;
+  }
+
+  .race-buttons button {
+    min-height: 44px;
+  }
+}

@@ -13,8 +13,15 @@ export { COUNTDOWN_SECONDS, isValidLog, type InputLog, type InputType, type Race
 export { DIFFICULTIES, type Difficulty, type DifficultyLevel } from "./sim/difficulty";
 export { buildGearing, type Gearing } from "./sim/gearing";
 export type { CarState, LaunchQuality, LaunchResult, ShiftQuality, ShiftRecord } from "./sim/carState";
-export { NOS_DURATION_S, launchRpmAt, type Driver } from "./sim/actions";
+export { NOS_DURATION_S, OVERHEAT_HEAT, launchRpmAt, type Driver } from "./sim/actions";
 export { createAiDriver } from "./sim/ai";
+export {
+  FRESH_CONDITION,
+  createHumanDriver,
+  launchWindow,
+  type Condition,
+  type LaunchWindow,
+} from "./sim/drivers";
 export {
   MAX_RACE_S,
   addInput,
@@ -30,3 +37,31 @@ export {
   type Racer,
   type RacerResult,
 } from "./sim/race";
+
+export {
+  applyWear,
+  canRace,
+  conditionOf,
+  raceWear,
+  repair,
+  repairCost,
+  type Garage,
+  type Part,
+  type Repaired,
+  type Wear,
+} from "./economy/garage";
+export {
+  ENTRY_FEES,
+  REFUND_CREDITS,
+  STARTING_CREDITS,
+  enterSeries,
+  isSeriesOver,
+  recordRace,
+  refundIfBroke,
+  wonSeries,
+  type Entered,
+  type Format,
+  type Recorded,
+  type Series,
+  type SeriesFormat,
+} from "./economy/series";

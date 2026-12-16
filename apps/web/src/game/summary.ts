@@ -1,0 +1,23 @@
+import type { RaceRun, Wear } from "@redline/shared";
+
+// What the rest of the app needs to know about a race that ended or was abandoned.
+export type RaceSummary = {
+  readonly started: boolean; // false if it never got past the countdown
+  readonly won: boolean;
+  readonly wear: Wear; // driving wear only; the bank adds the per-race toll
+  readonly finishM: number;
+};
+
+export const summarize = (run: RaceRun, playerIndex: number): RaceSummary => {
+  const me = run.racers[playerIndex];
+  const mine = me?.state.finishTimeS ?? Infinity;
+  const theirs = Math.min(
+    ...run.racers.filter((_, i) => i !== playerIndex).map((r) => r.state.finishTimeS ?? Infinity),
+  );
+  return {
+    started: run.green,
+    won: mine < theirs,
+    wear: me?.state.wear ?? { engine: 0, tires: 0 },
+    finishM: run.setup.finishM,
+  };
+};

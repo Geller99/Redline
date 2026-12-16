@@ -25,7 +25,7 @@ const DOWNSHIFT_DELAY_S = 0.13;
 const REF_REDLINE_RPM = 7600;
 
 export const LAUNCH_TARGET: Record<Drivetrain, number> = { AWD: 0.69, FWD: 0.51, RWD: 0.57 };
-const LAUNCH_BAND: Record<Drivetrain, number> = { AWD: 0.12, FWD: 0.095, RWD: 0.09 };
+export const LAUNCH_BAND: Record<Drivetrain, number> = { AWD: 0.12, FWD: 0.095, RWD: 0.09 };
 const SPIN_FACTOR: Record<Drivetrain, number> = { RWD: 1, FWD: 0.75, AWD: 0.38 };
 
 // ── Launch ──────────────────────────────────────────────

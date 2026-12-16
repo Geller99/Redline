@@ -1,35 +1,186 @@
-import { useEffect, useRef } from "react";
-import { COUNTDOWN_SECONDS, advanceRace, startRace, type RaceSetup } from "@redline/shared";
-import { drawFrame, fitCanvas } from "../game/render";
+import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  COUNTDOWN_SECONDS,
+  addInput,
+  advanceRace,
+  isRaceOver,
+  raceTimeS,
+  startRace,
+  type InputType,
+  type RaceRun,
+  type RaceSetup,
+} from "@redline/shared";
+import { playCue } from "../game/audio/cues";
+import { createSoundSystem, resumeSound, silenceEngines, updateEngines, type SoundSystem } from "../game/audio/sound";
+import { NO_CONTROLS, controlsFor, sameControls, type Controls } from "../game/controls";
+import { createEffects, updateEffects } from "../game/effects";
+import { layoutFor } from "../game/layout";
+import { drawFrame, fitCanvas, worldHeight } from "../game/render";
+import { summarize, type RaceSummary } from "../game/summary";
+
+type Action = "tap" | "nos" | "downshift" | "restart";
+
+const KEY_ACTIONS: Partial<Record<string, Action>> = {
+  Space: "tap",
+  ArrowUp: "tap",
+  KeyN: "nos",
+  ArrowDown: "downshift",
+  KeyR: "restart",
+};
+
+// Race time on the page's clock: starts at -3 so the countdown plays first.
+const raceClockS = (startedAtMs: number, nowMs: number): number =>
+  (nowMs - startedAtMs) / 1000 - COUNTDOWN_SECONDS;
 
 type RaceCanvasProps = {
   readonly setup: RaceSetup;
   readonly playerIndex: number;
+  readonly started: boolean; // App decides when the countdown may begin
+  readonly lineCue: string;
+  readonly tag: string;
+  readonly muted: boolean;
+  readonly onStartRequest: () => void; // tapped at the line, or after the finish
+  readonly onFinish: (summary: RaceSummary) => void;
+  readonly onAbort: (summary: RaceSummary) => void; // R pressed mid-race
 };
 
-export const RaceCanvas = ({ setup, playerIndex }: RaceCanvasProps) => {
+export const RaceCanvas = (props: RaceCanvasProps) => {
+  const { setup, playerIndex, started, muted } = props;
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const runRef = useRef<RaceRun | null>(null);
+  const startedAtRef = useRef(0);
+  const waitingRef = useRef(true); // at the line until App says go
+  const soundRef = useRef<SoundSystem | null>(null);
+  const [controls, setControls] = useState<Controls>(NO_CONTROLS);
 
+  // The loop and key handler are set up once per race, but must always see the newest
+  // props (callbacks and cue text change every render). A ref updated after each render does that.
+  const latest = useRef(props);
+  useEffect(() => {
+    latest.current = props;
+  });
+
+  // Audio lives as long as this component, across races. Closed on unmount.
+  useEffect(() => {
+    const sound = createSoundSystem();
+    soundRef.current = sound;
+    return () => {
+      soundRef.current = null;
+      sound?.ctx.close().catch(() => {});
+    };
+  }, []);
+
+  useEffect(() => {
+    if (soundRef.current) soundRef.current.muted = muted;
+  }, [muted]);
+
+  // The race loop: outside React's rendering, restarts whenever the setup changes.
   useEffect(() => {
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) return;
 
     const run = startRace(setup);
-    const startedAtMs = performance.now();
+    const fx = createEffects(run.racers.length);
+    runRef.current = run;
+    waitingRef.current = true;
+    let reported = false;
     let frameId = 0;
 
     const frame = (nowMs: number) => {
-      // Race time starts at -3 so the countdown plays first.
-      const raceTime = (nowMs - startedAtMs) / 1000 - COUNTDOWN_SECONDS;
-      advanceRace(run, raceTime);
-      drawFrame(ctx, run, playerIndex, fitCanvas(canvas, ctx), nowMs / 1000);
+      const clockS = nowMs / 1000;
+      const screen = fitCanvas(canvas);
+      const waiting = waitingRef.current;
+      const layout = layoutFor(run, playerIndex, worldHeight(screen));
+      if (!waiting) {
+        advanceRace(run, raceClockS(startedAtRef.current, nowMs));
+        updateEffects(fx, run, playerIndex, layout, clockS);
+      }
+      const { lineCue, tag } = latest.current;
+      drawFrame(ctx, run, playerIndex, layout, screen, clockS, fx, { waiting, lineCue, tag });
+      const sound = soundRef.current;
+      const cues = fx.sounds.splice(0); // take this frame's cues and empty the queue
+      if (sound && waiting) silenceEngines(sound);
+      if (sound && !waiting) {
+        updateEngines(sound, run, playerIndex, clockS);
+        for (const cue of cues) playCue(sound, cue);
+      }
+      if (!waiting && !reported && isRaceOver(run)) {
+        reported = true; // exactly once per race
+        latest.current.onFinish(summarize(run, playerIndex));
+      }
+      const next = controlsFor(run, playerIndex);
+      setControls((prev) => (sameControls(prev, next) ? prev : next)); // same object back = no re-render
       frameId = requestAnimationFrame(frame);
     };
     frameId = requestAnimationFrame(frame);
 
-    return () => cancelAnimationFrame(frameId);
+    return () => {
+      cancelAnimationFrame(frameId);
+      runRef.current = null;
+    };
   }, [setup, playerIndex]);
 
-  return <canvas ref={canvasRef} className="race-canvas" />;
+  // App said go: start the countdown. Declared after the loop effect so it runs after it.
+  useEffect(() => {
+    if (!started) return;
+    waitingRef.current = false;
+    startedAtRef.current = performance.now();
+  }, [setup, started]);
+
+  // Turns a player action into a timestamped input.
+  const act = useCallback(
+    (action: Action) => {
+      const run = runRef.current;
+      if (!run) return;
+      if (soundRef.current) resumeSound(soundRef.current); // a tap is what lets the browser play audio
+
+      // At the line or after the finish, a tap asks App to start; App checks credits and condition.
+      if (waitingRef.current || isRaceOver(run)) {
+        if (action === "tap") latest.current.onStartRequest();
+        return;
+      }
+      if (action === "restart") {
+        latest.current.onAbort(summarize(run, playerIndex));
+        return;
+      }
+
+      const now = raceClockS(startedAtRef.current, performance.now());
+      advanceRace(run, now); // catch the race up to this exact moment first
+      const t = Math.max(now, raceTimeS(run)); // never earlier than what's already simulated
+      const type: InputType = action === "tap" ? (t < 0 ? "launch" : "shift") : action;
+      addInput(run, playerIndex, { t, type });
+    },
+    [playerIndex],
+  );
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const action = KEY_ACTIONS[event.code];
+      if (!action || event.repeat) return;
+      event.preventDefault();
+      act(action);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [act]);
+
+  return (
+    <div className="race">
+      <canvas ref={canvasRef} className="race-canvas" onPointerDown={() => act("tap")} />
+      <div className="race-buttons">
+        {controls.showDownshift && (
+          <button type="button" className="down" onClick={() => act("downshift")}>− DOWN</button>
+        )}
+        <button
+          type="button"
+          className={controls.nosFiring ? "nos firing" : "nos"}
+          disabled={!controls.nosEnabled}
+          onClick={() => act("nos")}
+        >
+          {controls.nosLabel}
+        </button>
+      </div>
+    </div>
+  );
 };
