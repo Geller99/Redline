@@ -5,7 +5,7 @@
   min-width: 0;
   padding: 10px 11px;
   font: inherit;
-  font-size: 15px;
+  font-size: 16px; /* under 16px, iPhone Safari zooms the whole page in when you tap a picker */
   font-weight: 800;
   color: #f5f7ff;
   background: #28344a;
@@ -37,7 +37,6 @@
 
 .pit-settings select {
   padding: 8px 10px;
-  font-size: 14px;
 }
 
 .pit-daily {
