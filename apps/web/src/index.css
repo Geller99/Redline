@@ -1,0 +1,4 @@
+html, body, #root { height: 100%; margin: 0; }
+body { background: #090b12; color: #f5f7ff; font-family: system-ui, sans-serif; }
+.app { height: 100%; display: flex; justify-content: center; }
+.race-canvas { width: min(100%, 520px); height: 100%; display: block; }
