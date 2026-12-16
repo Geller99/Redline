@@ -1,0 +1,106 @@
+/* The phone results sheet: the verdict big, then accuracy, money and the buttons. */
+.result-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.05;
+}
+
+.result-head strong {
+  font-size: 34px;
+  font-style: italic;
+  font-weight: 1000;
+  letter-spacing: -1.4px;
+}
+
+.result-head.win strong {
+  color: #60ffb9;
+}
+
+.result-head.loss strong {
+  color: #ff7186;
+}
+
+.result-head b {
+  margin-top: 4px;
+  font-size: 44px;
+  font-weight: 1000;
+  letter-spacing: -1.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.result-head small {
+  margin-top: 4px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: #c8d4e5;
+}
+
+.result-line {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  text-align: center;
+  color: #a9bad0;
+}
+
+.result-line .new-best {
+  color: #60ffb9;
+}
+
+.result-money {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.result-money b {
+  font-size: 26px;
+  font-weight: 1000;
+  font-variant-numeric: tabular-nums;
+}
+
+.result-money small {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: #a9bad0;
+}
+
+.result-money.gain b {
+  color: #f3d083;
+}
+
+.result-money.loss b {
+  color: #ff8c8f;
+}
+
+.result-actions {
+  display: grid;
+  grid-template-columns: 1fr 2.2fr;
+  gap: 8px;
+}
+
+.result-actions button {
+  padding: 13px;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 1000;
+  color: white;
+  border-radius: 10px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.result-pit {
+  background: #28344a;
+  border: 1px solid #44546e;
+}
+
+.result-again {
+  background: #c74a5c;
+  border: 0;
+}

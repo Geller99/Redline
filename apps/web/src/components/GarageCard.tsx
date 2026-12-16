@@ -1,15 +1,17 @@
 import type { ReactNode } from "react";
 import type { Condition, Part, Wear } from "@redline/shared";
+import { healthBand } from "../game/condition";
+import "../styles/card.css";
+import "../styles/garage.css";
+import { EngineTemp } from "./EngineTemp";
 
 type GarageCardProps = {
   readonly condition: Condition;
   readonly lastWear: Wear | null; // what the last race cost this car
+  readonly heat: number | null; // engine temp where the last race ended
   readonly busy: boolean; // mid-race: no repairs
-  readonly onRepair: (part: Part) => void; // opens the shop menu
+  readonly onRepair: (part: Part) => void; // opens the quote
 };
-
-// Green at 75%+, amber at 50%+, red below. Same thresholds as V19.
-const band = (health: number): "good" | "worn" | "bad" => (health >= 75 ? "good" : health >= 50 ? "worn" : "bad");
 
 const stateLabel = (worst: number): string =>
   worst >= 75 ? "HEALTHY" : worst >= 50 ? "WORN" : worst > 0 ? "CRITICAL" : "OUT OF SERVICE";
@@ -49,9 +51,9 @@ type TileProps = {
   readonly onClick: () => void;
 };
 
-// A tile that fills from the bottom like a gauge. Tap it to open the shop menu.
+// A tile that fills from the bottom like a gauge. Tap it to get a repair quote.
 const Tile = ({ label, health, icon, disabled, onClick }: TileProps) => (
-  <button type="button" className={`condition ${band(health)}`} disabled={disabled} onClick={onClick}>
+  <button type="button" className={`condition ${healthBand(health)}`} disabled={disabled} onClick={onClick}>
     <i style={{ height: `${health}%` }} />
     <span className="condition-body">
       {icon}
@@ -61,7 +63,10 @@ const Tile = ({ label, health, icon, disabled, onClick }: TileProps) => (
   </button>
 );
 
-export const GarageCard = ({ condition, lastWear, busy, onRepair }: GarageCardProps) => {
+const NO_WEAR: Wear = { engine: 0, tires: 0 };
+
+export const GarageCard = ({ condition, lastWear, heat, busy, onRepair }: GarageCardProps) => {
+  const wear = lastWear ?? NO_WEAR;
   const worst = Math.min(condition.engineHealth, condition.tireHealth);
   const tile = (part: Part) => ({
     disabled: busy || (part === "engine" ? condition.engineHealth : condition.tireHealth) >= 100,
@@ -78,10 +83,9 @@ export const GarageCard = ({ condition, lastWear, busy, onRepair }: GarageCardPr
         <Tile label="ENGINE" health={condition.engineHealth} icon={<WrenchIcon />} {...tile("engine")} />
         <Tile label="TIRES" health={condition.tireHealth} icon={<TireIcon />} {...tile("tires")} />
       </div>
-      <p className="minor">
-        {lastWear
-          ? `Last race · Engine −${lastWear.engine.toFixed(1)}% / Tires −${lastWear.tires.toFixed(1)}%`
-          : "Tap a part to repair it"}
+      <EngineTemp heat={heat} />
+      <p className="minor wear-line">
+        Race wear · Engine −{wear.engine.toFixed(1)}% / Tires −{wear.tires.toFixed(1)}%
       </p>
       {effectNote(condition) && <p className="minor warn">{effectNote(condition)}</p>}
     </section>

@@ -1,0 +1,92 @@
+/* Three small tiles in the phone sheet: engine, tires, temp. */
+.condition-strip {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+}
+
+.mini-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  padding: 8px 9px 9px;
+  font: inherit;
+  text-align: left;
+  color: #eff5ff;
+  background: #243044;
+  border: 1px solid #3a4a62;
+  border-radius: 9px;
+}
+
+button.mini-tile {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent; /* no blue flash on tap */
+}
+
+button.mini-tile:focus-visible {
+  outline: 2px solid #bce9ff;
+  outline-offset: 2px;
+}
+
+button.mini-tile:disabled {
+  cursor: default;
+}
+
+.mini-tile small {
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  color: #a5b3ca;
+}
+
+.mini-tile b {
+  font-size: 18px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.mini-track {
+  display: block;
+  height: 4px;
+  margin-top: 2px;
+  overflow: hidden;
+  background: #36445a;
+  border-radius: 3px;
+}
+
+.mini-track i {
+  display: block;
+  height: 100%;
+}
+
+/* Value color and bar color by tone. */
+.mini-tile.good b,
+.mini-tile.cool b {
+  color: #6ee6b3;
+}
+
+.mini-tile.worn b,
+.mini-tile.hot b {
+  color: #f3c775;
+}
+
+.mini-tile.bad b,
+.mini-tile.overheat b {
+  color: #ff8c8f;
+}
+
+.mini-tile.good .mini-track i,
+.mini-tile.cool .mini-track i {
+  background: #58d5a0;
+}
+
+.mini-tile.worn .mini-track i,
+.mini-tile.hot .mini-track i {
+  background: #e8bd69;
+}
+
+.mini-tile.bad .mini-track i,
+.mini-tile.overheat .mini-track i {
+  background: #fa8791;
+}

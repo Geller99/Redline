@@ -15,6 +15,7 @@ export type Overlay = {
   readonly waiting: boolean; // at the line, before the first tap
   readonly lineCue: string; // e.g. "TAP TRACK TO START · 50 CR ENTRY · BEST OF 3"
   readonly tag: string; // e.g. "OFFLINE · BEST OF 3 · 1–0"
+  readonly sheetOpen: boolean; // a phone sheet is up: it shows the stakes and the verdict instead
 };
 
 // The one-line hint at the top of the track.
@@ -38,6 +39,9 @@ const chipsFor = (run: RaceRun, player: RunningRacer): readonly Chip[] => {
   ];
 };
 
+// Phones only have room for the action ("TAP ANYWHERE TO START"); the sheet shows the stakes.
+const shortCue = (text: string): string => text.split(" · ")[0] ?? text;
+
 const drawCue = (ctx: CanvasRenderingContext2D, text: string, screen: Screen): void => {
   ctx.save();
   ctx.font = "900 10px system-ui";
@@ -48,7 +52,7 @@ const drawCue = (ctx: CanvasRenderingContext2D, text: string, screen: Screen): v
   ctx.shadowColor = "#000";
   ctx.shadowBlur = 5;
   ctx.shadowOffsetY = 2;
-  ctx.fillText(text, screen.width / 2, 10);
+  ctx.fillText(isNarrow(screen) ? shortCue(text) : text, screen.width / 2, 10);
   ctx.restore();
 };
 

@@ -1,0 +1,73 @@
+/* The repair shop menu, ported from V19's service dialog. */
+.repair-dialog {
+  width: min(340px, calc(100% - 28px));
+  padding: 18px;
+  color: #eff5ff;
+  background: #151e2c;
+  border: 1px solid #52627a;
+  border-radius: 13px;
+  box-shadow: 0 16px 50px #000a;
+}
+
+.repair-dialog::backdrop {
+  background: #03070dbb;
+}
+
+.repair-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 1.4px;
+  color: #a5b3ca;
+}
+
+.repair-dialog h2 {
+  margin: 12px 0 5px;
+  font-size: 23px;
+}
+
+.repair-dialog p {
+  font-size: 13px;
+  line-height: 1.5;
+  color: #b7c7db;
+}
+
+.quote {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 0;
+  font-size: 13px;
+  border-bottom: 1px solid #344055;
+}
+
+.repair-dialog button {
+  padding: 9px 12px;
+  font: inherit;
+  font-weight: 900;
+  color: white;
+  background: #222d40;
+  border: 1px solid #40506b;
+  border-radius: 9px;
+  cursor: pointer;
+}
+
+.repair-dialog button.confirm {
+  color: #10291f;
+  background: #e4f5ec;
+  border: none;
+}
+
+.repair-dialog button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.repair-dialog .repair-x {
+  padding: 2px 8px;
+  font-size: 18px;
+  line-height: 1;
+}

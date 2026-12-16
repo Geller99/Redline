@@ -1,4 +1,4 @@
-import type { CarProfile } from "@redline/shared";
+import type { CarProfile, Tier } from "@redline/shared";
 import type { Bank } from "../game/bank/bank";
 import type { RaceSession } from "../hooks/useRaceSession";
 import { RacePanel } from "./RacePanel";
@@ -8,6 +8,8 @@ type ClubPanelProps = {
   readonly session: RaceSession;
   readonly bank: Bank;
 };
+
+const TIER_NUMBER: Record<Tier, number> = { street: 1, sport: 2, elite: 3 };
 
 const carLine = (car: CarProfile): string => `${car.displayName} · ${car.engineName} · ${car.drivetrain}`;
 
@@ -26,8 +28,10 @@ export const ClubPanel = ({ session, bank }: ClubPanelProps) => {
         locked={session.locked}
         note={session.note}
       />
-      {you && <p className="matchup you">07 / {carLine(you.driver.car)}</p>}
-      {rival && <p className="matchup rival">21 / {carLine(rival.driver.car)}</p>}
+      <div className="matchups">
+        {you && <p className="matchup you">07 / {carLine(you.driver.car)} · T{TIER_NUMBER[you.driver.car.tier]}</p>}
+        {rival && <p className="matchup rival">21 / {carLine(rival.driver.car)}</p>}
+      </div>
     </aside>
   );
 };

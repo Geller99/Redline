@@ -1,0 +1,26 @@
+/* The daily challenge card at the bottom of the right panel, ported from V19. */
+.daily-card .matchup-line {
+  display: block;
+  font-size: 13px;
+  color: #edf4ff;
+}
+
+.daily-enter {
+  width: 100%;
+  margin-top: 6px;
+  padding: 8px;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.6px;
+  color: white;
+  background: #222d40;
+  border: 1px solid #40506b;
+  border-radius: 9px;
+  cursor: pointer;
+}
+
+.daily-enter:disabled {
+  opacity: 0.45;
+  cursor: default;
+}

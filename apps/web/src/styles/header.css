@@ -1,0 +1,62 @@
+/* Top bar: logo on the left, buttons on the right. Sizes measured from V19. */
+.shell-header {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 15px;
+  border-bottom: 1px solid #344055;
+}
+
+.brand h1 {
+  margin: 0;
+  font-size: 25px;
+  font-weight: 1000;
+  font-style: italic;
+  letter-spacing: -1.4px;
+}
+
+.brand h1 b {
+  color: #ff526b;
+}
+
+.brand small {
+  font-size: 8px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  color: #9aa9c0;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.header-button {
+  padding: 6px 10px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 900;
+  color: white;
+  background: #222d40;
+  border: 1px solid #40506b;
+  border-radius: 9px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.header-button.reset {
+  font-size: 19px;
+  line-height: 1.1;
+}
+
+@media (max-width: 760px) {
+  .shell-header {
+    padding: 6px 10px;
+  }
+
+  .brand h1 {
+    font-size: 22px;
+  }
+}

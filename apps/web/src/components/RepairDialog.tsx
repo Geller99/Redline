@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { quotes, type Condition, type Part, type Service } from "@redline/shared";
+import "../styles/repairDialog.css";
 
 type RepairDialogProps = {
   readonly part: Part | null; // null = closed

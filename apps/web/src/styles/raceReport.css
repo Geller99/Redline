@@ -1,0 +1,58 @@
+/* Race report, ported from V19's race card. */
+.race-report .record {
+  font-size: 11px;
+  color: #9cabc2;
+}
+
+.race-report .record b {
+  color: #edf2fc;
+}
+
+.race-report .new-best {
+  font-weight: 900;
+  color: #60ffb9;
+}
+
+.race-report .results {
+  margin-top: 3px;
+  font-size: 10px;
+  line-height: 1.7;
+  color: #c8d4e5;
+  overflow-wrap: anywhere;
+}
+
+.race-report .results strong {
+  color: white;
+}
+
+.race-report .launch {
+  margin: 5px 0;
+  font-weight: 750;
+}
+
+.race-report .good {
+  color: #65e6b0;
+}
+
+.race-report .bad {
+  color: #ff8292;
+}
+
+.race-report .launch.bad {
+  color: #ffad83;
+}
+
+.race-report .telemetry {
+  display: grid;
+  gap: 3px;
+  margin-top: 8px;
+  font-size: 11px;
+  color: #aebed4;
+}
+
+.race-report .telemetry div {
+  display: flex;
+  justify-content: space-between;
+  padding: 3px 0;
+  border-bottom: 1px solid #2b3749;
+}

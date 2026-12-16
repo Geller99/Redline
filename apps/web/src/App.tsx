@@ -1,22 +1,50 @@
 import { useState } from "react";
 import { ClubPanel } from "./components/ClubPanel";
-import { Garage } from "./components/Garage";
+import { ConfirmDialog } from "./components/ConfirmDialog";
+import { DailyButton } from "./components/DailyButton";
+import { LiveToggle } from "./components/LiveToggle";
+import { PhoneHeader } from "./components/PhoneHeader";
+import { PhoneSheets } from "./components/PhoneSheets";
 import { RaceCanvas } from "./components/RaceCanvas";
+import { RightPanel } from "./components/RightPanel";
 import { ShellHeader } from "./components/ShellHeader";
+import { SoundButton } from "./components/SoundButton";
 import { useLocalBank } from "./hooks/useLocalBank";
+import { useElementHeight } from "./hooks/useElementHeight";
+import { usePhoneLayout } from "./hooks/usePhoneLayout";
 import { useRaceSession } from "./hooks/useRaceSession";
 
-// Layout only. The wallet lives in the bank, the race in the session; App just places the pieces.
+// Layout only. Desktop: three columns. Phone: header, the track, and a sheet over its bottom.
+// The track sits in the same spot either way, so crossing the breakpoint never restarts a race.
 export const App = () => {
   const bank = useLocalBank();
   const session = useRaceSession(bank);
+  const phone = usePhoneLayout();
   const [muted, setMuted] = useState(false);
+  const [sheetRef, sheetPx] = useElementHeight();
+  const racing = session.phase === "racing";
+  const toggleSound = () => setMuted((m) => !m);
 
   return (
-    <main className={session.phase === "racing" ? "shell racing" : "shell"}>
-      <ShellHeader muted={muted} onToggleSound={() => setMuted((m) => !m)} />
+    <main className={racing ? "shell racing" : "shell"}>
+      {phone ? (
+        <PhoneHeader bank={bank} racing={racing} onReset={session.requestReset}>
+          <DailyButton
+            done={session.dailyDone}
+            active={session.daily !== null}
+            disabled={!session.canEnterDaily}
+            onClick={session.enterDaily}
+          />
+          <LiveToggle />
+          <SoundButton muted={muted} onToggle={toggleSound} />
+        </PhoneHeader>
+      ) : (
+        <ShellHeader muted={muted} onToggleSound={toggleSound} onReset={session.requestReset}>
+          <LiveToggle />
+        </ShellHeader>
+      )}
 
-      <ClubPanel session={session} bank={bank} />
+      {!phone && <ClubPanel session={session} bank={bank} />}
 
       <section className="stage">
         <RaceCanvas
@@ -26,22 +54,27 @@ export const App = () => {
           lineCue={session.lineCue}
           tag={session.tag}
           muted={muted}
+          coveredPx={phone ? sheetPx : 0}
           onStartRequest={session.start}
           onFinish={session.finish}
+          onResetRequest={session.requestReset}
+          abortSignal={session.abortSignal}
           onAbort={session.abort}
         />
       </section>
 
-      <aside className="panel">
-        <Garage
-          bank={bank}
-          carId={session.config.carId}
-          condition={session.condition}
-          lastWear={session.lastWear}
-          busy={session.phase === "racing"}
-        />
-        <p className="panel-title">RACE REPORT</p>
-      </aside>
+      {!phone && <RightPanel session={session} bank={bank} />}
+      {phone && <PhoneSheets session={session} bank={bank} slotRef={sheetRef} />}
+
+      <ConfirmDialog
+        open={session.confirmingForfeit}
+        title="Forfeit this series?"
+        body="You go back to the line and the series counts as lost. Your entry is not returned."
+        confirmLabel="FORFEIT"
+        cancelLabel="KEEP RACING"
+        onConfirm={session.confirmForfeit}
+        onCancel={session.cancelForfeit}
+      />
     </main>
   );
 };

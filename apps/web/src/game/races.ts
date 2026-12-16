@@ -1,9 +1,13 @@
 import {
+  DAILY_DIFFICULTY,
+  DAILY_DISTANCE_M,
+  FRESH_CONDITION,
   createAiDriver,
   createHumanDriver,
   roster,
   type CarProfile,
   type Condition,
+  type DailyMatchup,
   type Difficulty,
   type Format,
   type RaceSetup,
@@ -65,18 +69,38 @@ const pickRival = (car: CarProfile): CarProfile => {
 // A fresh seed for every race. Not crypto.randomUUID: phones on LAN http aren't a secure context.
 const newSeed = (): string => Date.now().toString(36) + Math.random().toString(36).slice(2);
 
+// Both racers on the line. Every kind of race is built through here.
+const buildSetup = (
+  seed: string, finishM: number, car: CarProfile, rival: CarProfile, difficulty: Difficulty, condition: Condition,
+): RaceSetup => ({
+  seed,
+  finishM,
+  racers: [
+    { kind: "human", driver: createHumanDriver(car, difficulty, condition), inputs: [] },
+    { kind: "ai", driver: createAiDriver(rival, difficulty), difficulty },
+  ],
+});
+
 // Your car races in the condition your garage says it's in. Pass rivalCarId to keep the same rival.
 export const createRace = (config: RaceConfig, condition: Condition, rivalCarId?: string): RaceSetup => {
   const car = carById(config.carId);
   const rival = rivalCarId ? carById(rivalCarId) : pickRival(car);
-  return {
-    seed: newSeed(),
-    finishM: config.distanceM,
-    racers: [
-      { kind: "human", driver: createHumanDriver(car, config.difficulty, condition), inputs: [] },
-      { kind: "ai", driver: createAiDriver(rival, config.difficulty), difficulty: config.difficulty },
-    ],
-  };
+  return buildSetup(newSeed(), config.distanceM, car, rival, config.difficulty, condition);
 };
+
+// Today's cars, today's seed, a fresh car: the same race for everyone.
+export const createDailyRace = (matchup: DailyMatchup): RaceSetup =>
+  buildSetup(
+    matchup.seed, DAILY_DISTANCE_M, carById(matchup.carId), carById(matchup.rivalCarId), DAILY_DIFFICULTY, FRESH_CONDITION,
+  );
+
+// The daily as a config, so best times file it under its own car, distance and difficulty.
+export const dailyConfig = (matchup: DailyMatchup): RaceConfig => ({
+  carId: matchup.carId,
+  difficulty: DAILY_DIFFICULTY,
+  distanceM: DAILY_DISTANCE_M,
+  format: "practice",
+  entry: 0,
+});
 
 export const rivalIdOf = (setup: RaceSetup): string | undefined => setup.racers[1]?.driver.car.id;

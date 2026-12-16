@@ -1,0 +1,49 @@
+/* Yes/no dialog, in the repair shop's style. */
+.confirm-dialog {
+  width: min(340px, calc(100% - 28px));
+  padding: 18px;
+  color: #eff5ff;
+  background: #151e2c;
+  border: 1px solid #52627a;
+  border-radius: 13px;
+  box-shadow: 0 16px 50px #000a;
+}
+
+.confirm-dialog::backdrop {
+  background: #03070dbb;
+}
+
+.confirm-dialog h2 {
+  margin: 0 0 6px;
+  font-size: 20px;
+}
+
+.confirm-dialog p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #b7c7db;
+}
+
+.confirm-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.confirm-actions button {
+  padding: 9px 12px;
+  font: inherit;
+  font-weight: 900;
+  color: white;
+  background: #222d40;
+  border: 1px solid #40506b;
+  border-radius: 9px;
+  cursor: pointer;
+}
+
+.confirm-actions .danger {
+  background: #8f3446;
+  border-color: #c25266;
+}

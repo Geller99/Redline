@@ -1,0 +1,65 @@
+/* Where sheets live on a phone: pinned to the bottom, over the lower part of the track.
+   App measures this slot to know how much of the track is covered. */
+.sheet-slot {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+}
+
+.bottom-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 78dvh;
+  overflow-y: auto;
+  padding: 6px 14px calc(14px + env(safe-area-inset-bottom));
+  background: #1b2433;
+  border: 1px solid #3e4c63;
+  border-bottom: 0;
+  border-radius: 16px 16px 0 0;
+  box-shadow: 0 -12px 40px #0009;
+  animation: sheet-in 0.22s ease-out;
+}
+
+@keyframes sheet-in {
+  from {
+    transform: translateY(40px);
+    opacity: 0;
+  }
+}
+
+/* The grab bar on top. Tapping it does what the toggle does. */
+.sheet-handle {
+  align-self: center;
+  width: 44px;
+  height: 5px;
+  margin: 2px 0 4px;
+  padding: 0;
+  background: #66758c;
+  border: 0;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.sheet-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 1.6px;
+  color: #a5b3ca;
+}
+
+.sheet-toggle {
+  padding: 4px 0;
+  font: inherit;
+  font-size: 10px;
+  letter-spacing: 1px;
+  color: #6fc8ff;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}

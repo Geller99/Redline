@@ -1,0 +1,88 @@
+/* The phone pit sheet: car, settings, condition, stakes, start. */
+.pit-car select,
+.pit-settings select {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 11px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 800;
+  color: #f5f7ff;
+  background: #28344a;
+  border: 1px solid #44546e;
+  border-radius: 9px;
+}
+
+.pit-car select:disabled,
+.pit-settings select:disabled {
+  opacity: 0.55;
+}
+
+/* Expanded settings: label on the left, picker on the right. */
+.pit-settings {
+  display: grid;
+  gap: 7px;
+}
+
+.pit-settings label {
+  display: grid;
+  grid-template-columns: 1fr 1.3fr;
+  align-items: center;
+  gap: 10px;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  color: #a5b3ca;
+}
+
+.pit-settings select {
+  padding: 8px 10px;
+  font-size: 14px;
+}
+
+.pit-daily {
+  margin: 0;
+  padding: 11px;
+  font-size: 15px;
+  font-weight: 900;
+  color: #f3d083;
+  background: #2e2717;
+  border: 1px solid #8a7140;
+  border-radius: 9px;
+}
+
+.pit-daily span {
+  font-weight: 600;
+  color: #c9b27a;
+}
+
+.pit-stakes {
+  margin: 2px 0 0;
+  font-size: 13px;
+  text-align: center;
+  color: #c8d4e5;
+}
+
+.pit-stakes.blocked {
+  font-weight: 900;
+  color: #ff8c8f;
+}
+
+.pit-start {
+  padding: 13px;
+  font: inherit;
+  font-size: 18px;
+  font-weight: 1000;
+  letter-spacing: 0.5px;
+  color: white;
+  background: #c74a5c;
+  border: 0;
+  border-radius: 10px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pit-start:disabled {
+  opacity: 0.45;
+  cursor: default;
+}

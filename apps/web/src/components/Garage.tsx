@@ -1,7 +1,7 @@
-import { useState } from "react";
-import type { Condition, Part, Service, Wear } from "@redline/shared";
+import type { Condition, Wear } from "@redline/shared";
 import type { Bank } from "../game/bank/bank";
 import { carById } from "../game/races";
+import { useRepairShop } from "../hooks/useRepairShop";
 import { GarageCard } from "./GarageCard";
 import { RepairDialog } from "./RepairDialog";
 
@@ -10,28 +10,24 @@ type GarageProps = {
   readonly carId: string;
   readonly condition: Condition;
   readonly lastWear: Wear | null;
+  readonly heat: number | null;
   readonly busy: boolean; // mid-race: no repairs
 };
 
-// The condition card plus the shop. Which menu is open is the garage's business, not the app's.
-export const Garage = ({ bank, carId, condition, lastWear, busy }: GarageProps) => {
-  const [repairing, setRepairing] = useState<Part | null>(null);
-
-  const buy = async (service: Service) => {
-    await bank.repair(carId, service);
-    setRepairing(null);
-  };
+// Desktop: the condition card plus the shop.
+export const Garage = ({ bank, carId, condition, lastWear, heat, busy }: GarageProps) => {
+  const shop = useRepairShop(bank, carId);
 
   return (
     <>
-      <GarageCard condition={condition} lastWear={lastWear} busy={busy} onRepair={setRepairing} />
+      <GarageCard condition={condition} lastWear={lastWear} heat={heat} busy={busy} onRepair={shop.open} />
       <RepairDialog
-        part={repairing}
+        part={shop.part}
         carName={carById(carId).displayName}
         condition={condition}
         credits={bank.credits}
-        onConfirm={buy}
-        onClose={() => setRepairing(null)}
+        onConfirm={shop.buy}
+        onClose={shop.close}
       />
     </>
   );

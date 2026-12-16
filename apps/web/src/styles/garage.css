@@ -1,0 +1,123 @@
+/* Engine and tire tiles, colored by health. */
+.condition-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px;
+}
+
+/* A health tile: the colored fill rises from the bottom like a gauge. */
+.condition {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 112px;
+  padding: 9px 4px;
+  font: inherit;
+  color: #eff7ff;
+  background: #202a38;
+  border: 1px solid #516172;
+  border-radius: 9px;
+  cursor: pointer;
+}
+
+.condition > i {
+  position: absolute;
+  inset: auto 0 0 0;
+  z-index: -1;
+  border-top: 1px solid;
+  transition: height 0.2s linear;
+  pointer-events: none;
+}
+
+.condition.good > i {
+  background: linear-gradient(#286b50, #1c493a);
+  border-color: #70d7a6;
+}
+
+.condition.worn > i {
+  background: linear-gradient(#876b36, #56421e);
+  border-color: #e8bd69;
+}
+
+.condition.bad > i {
+  background: linear-gradient(#883d4c, #57232e);
+  border-color: #fa8791;
+}
+
+.condition-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  pointer-events: none;
+}
+
+.condition svg {
+  width: 32px;
+  height: 32px;
+}
+
+.condition strong {
+  font-size: 23px;
+  line-height: 1.1;
+  letter-spacing: -0.7px;
+  font-variant-numeric: tabular-nums;
+}
+
+.condition small {
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 1.5px;
+}
+
+.condition:disabled {
+  cursor: default;
+}
+
+.condition:not(:disabled):hover {
+  border-color: #d7e9ff;
+  filter: brightness(1.12);
+}
+
+/* Engine temp: a thin bar under the tiles, colored like V19's. */
+.temp-row {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 9px;
+  font-size: 9px;
+  font-weight: 800;
+  color: #9daac2;
+}
+
+.temp-row b.overheat {
+  color: #ff8c76;
+}
+
+.temp-track {
+  height: 4px;
+  margin: 5px 0;
+  overflow: hidden;
+  background: #293649;
+  border-radius: 4px;
+}
+
+.temp-track i {
+  display: block;
+  height: 100%;
+}
+
+.temp-track i.cool {
+  background: #70d7b4;
+}
+
+.temp-track i.hot {
+  background: #f3c775;
+}
+
+.temp-track i.overheat {
+  background: #ff777e;
+}
+
+.wear-line {
+  font-variant-numeric: tabular-nums;
+}

@@ -15,6 +15,7 @@ import { createSoundSystem, resumeSound, silenceEngines, updateEngines, type Sou
 import { NO_CONTROLS, controlsFor, sameControls, type Controls } from "../game/controls";
 import { createEffects, updateEffects } from "../game/effects";
 import { layoutFor } from "../game/layout";
+import { WORLD_W } from "../game/draw/primitives";
 import { drawFrame, fitCanvas, worldHeight } from "../game/render";
 import { summarize, type RaceSummary } from "../game/summary";
 
@@ -39,9 +40,12 @@ type RaceCanvasProps = {
   readonly lineCue: string;
   readonly tag: string;
   readonly muted: boolean;
+  readonly coveredPx: number; // CSS px hidden at the bottom by a phone sheet; the camera lifts the cars above it
   readonly onStartRequest: () => void; // tapped at the line, or after the finish
   readonly onFinish: (summary: RaceSummary) => void;
-  readonly onAbort: (summary: RaceSummary) => void; // R pressed mid-race
+  readonly onResetRequest: () => void; // R pressed: App decides (it may ask to confirm a forfeit)
+  readonly abortSignal: number; // App bumps this to end the race in progress
+  readonly onAbort: (summary: RaceSummary) => void; // answers abortSignal with the race so far
 };
 
 export const RaceCanvas = (props: RaceCanvasProps) => {
@@ -51,6 +55,7 @@ export const RaceCanvas = (props: RaceCanvasProps) => {
   const startedAtRef = useRef(0);
   const waitingRef = useRef(true); // at the line until App says go
   const soundRef = useRef<SoundSystem | null>(null);
+  const coverRef = useRef(0); // world units, eased toward coveredPx so the camera glides instead of jumping
   const [controls, setControls] = useState<Controls>(NO_CONTROLS);
 
   // The loop and key handler are set up once per race, but must always see the newest
@@ -91,13 +96,15 @@ export const RaceCanvas = (props: RaceCanvasProps) => {
       const clockS = nowMs / 1000;
       const screen = fitCanvas(canvas);
       const waiting = waitingRef.current;
-      const layout = layoutFor(run, playerIndex, worldHeight(screen));
+      const targetCover = (latest.current.coveredPx * WORLD_W) / screen.width;
+      coverRef.current += (targetCover - coverRef.current) * 0.15;
+      const layout = layoutFor(run, playerIndex, worldHeight(screen), coverRef.current);
       if (!waiting) {
         advanceRace(run, raceClockS(startedAtRef.current, nowMs));
         updateEffects(fx, run, playerIndex, layout, clockS);
       }
-      const { lineCue, tag } = latest.current;
-      drawFrame(ctx, run, playerIndex, layout, screen, clockS, fx, { waiting, lineCue, tag });
+      const { lineCue, tag, coveredPx } = latest.current;
+      drawFrame(ctx, run, playerIndex, layout, screen, clockS, fx, { waiting, lineCue, tag, sheetOpen: coveredPx > 0 });
       const sound = soundRef.current;
       const cues = fx.sounds.splice(0); // take this frame's cues and empty the queue
       if (sound && waiting) silenceEngines(sound);
@@ -128,6 +135,17 @@ export const RaceCanvas = (props: RaceCanvasProps) => {
     startedAtRef.current = performance.now();
   }, [setup, started]);
 
+  // App asked to end the race (↻ or R): hand back what happened so far, wear included.
+  const { abortSignal } = props;
+  const handledSignal = useRef(abortSignal);
+  useEffect(() => {
+    if (abortSignal === handledSignal.current) return;
+    handledSignal.current = abortSignal;
+    const run = runRef.current;
+    if (!run || waitingRef.current || isRaceOver(run)) return;
+    latest.current.onAbort(summarize(run, playerIndex));
+  }, [abortSignal, playerIndex]);
+
   // Turns a player action into a timestamped input.
   const act = useCallback(
     (action: Action) => {
@@ -135,13 +153,13 @@ export const RaceCanvas = (props: RaceCanvasProps) => {
       if (!run) return;
       if (soundRef.current) resumeSound(soundRef.current); // a tap is what lets the browser play audio
 
+      if (action === "restart") {
+        latest.current.onResetRequest();
+        return;
+      }
       // At the line or after the finish, a tap asks App to start; App checks credits and condition.
       if (waitingRef.current || isRaceOver(run)) {
         if (action === "tap") latest.current.onStartRequest();
-        return;
-      }
-      if (action === "restart") {
-        latest.current.onAbort(summarize(run, playerIndex));
         return;
       }
 

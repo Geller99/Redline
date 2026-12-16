@@ -11,6 +11,7 @@ export type LineState = {
   readonly credits: number;
   readonly running: Series | null;
   readonly phase: Phase;
+  readonly daily: boolean; // today's daily is on the line: free, no wear, its own cars
 };
 
 export const runningSeries = (series: Series | null): Series | null =>
@@ -21,14 +22,16 @@ const score = (series: Series): string => `${series.wins}–${series.losses}`;
 const seriesLabel = (series: Series): string => `${FORMAT_LABELS[series.format].toUpperCase()} · ${score(series)}`;
 
 // Why a tap can't start a race right now, or null if it can.
-export const blockerFor = ({ config, condition, credits, running }: LineState): string | null => {
+export const blockerFor = ({ config, condition, credits, running, daily }: LineState): string | null => {
+  if (daily) return null; // a fresh car and free entry: nothing can block it
   if (!canRace(condition)) return "SERVICE REQUIRED · REPAIR IN GARAGE";
   if (config.format !== "practice" && !running && credits < config.entry) return "NOT ENOUGH CREDITS";
   return null;
 };
 
 // What's at stake, said on the track itself so nobody bets with the panel hidden.
-const stakesFor = ({ config, running }: LineState): string => {
+const stakesFor = ({ config, running, daily }: LineState): string => {
+  if (daily) return " · DAILY · UP TO 150 CR";
   if (running) return ` · ${seriesLabel(running)}`;
   if (config.format === "practice") return "";
   const payout = payoutFor(config.entry, config.difficulty);
@@ -36,12 +39,19 @@ const stakesFor = ({ config, running }: LineState): string => {
 };
 
 // The big call-to-action on the track.
-export const lineCueFor = (state: LineState): string =>
-  blockerFor(state) ?? `TAP TRACK TO ${state.phase === "done" ? "RACE AGAIN" : "START"}${stakesFor(state)}`;
+export const lineCueFor = (state: LineState): string => {
+  if (state.daily && state.phase === "done") return "DAILY DONE · TAP TRACK TO CONTINUE";
+  return blockerFor(state) ?? `${state.phase === "done" ? "TAP TRACK TO RACE AGAIN" : "TAP ANYWHERE TO START"}${stakesFor(state)}`;
+};
 
 // The small tag in the track's top-left corner.
-export const tagFor = (running: Series | null): string =>
-  `OFFLINE · ${running ? seriesLabel(running) : "PRACTICE"}`;
+export const tagFor = (running: Series | null, daily: boolean): string =>
+  `OFFLINE · ${daily ? "DAILY" : running ? seriesLabel(running) : "PRACTICE"}`;
 
 export const seriesWonNote = (series: Series, payout: number): string =>
   `SERIES WON · ${score(series)} · +${payout} CR`;
+
+export const dailyNote = (reward: number, accuracy: number): string =>
+  reward > 0
+    ? `DAILY · +${reward} CR · ${Math.round(accuracy)}% accuracy`
+    : `DAILY · already claimed today · ${Math.round(accuracy)}% accuracy`;

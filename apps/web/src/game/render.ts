@@ -1,4 +1,4 @@
-import type { RaceRun } from "@redline/shared";
+import { isRaceOver, type RaceRun } from "@redline/shared";
 import { drawCar } from "./draw/car";
 import { drawHud, type Overlay } from "./draw/hud";
 import { drawNotice } from "./draw/notice";
@@ -7,7 +7,7 @@ import { WORLD_W, box, type RunningRacer } from "./draw/primitives";
 import { drawRoad } from "./draw/road";
 import { drawRpmBar } from "./draw/rpmBar";
 import type { Screen } from "./draw/screen";
-import { isFlashing, type Effects } from "./effects";
+import { isFlashing, type Effects, type Notice } from "./effects";
 import { laneX, screenY, type Layout } from "./layout";
 
 const MIN_WORLD_H = 260;
@@ -38,6 +38,14 @@ const drawGap = (ctx: CanvasRenderingContext2D, player: RunningRacer, rival: Run
   ctx.fillStyle = diff >= 0 ? "#68ffbf" : "#ff8d95";
   ctx.fillText(`${Math.abs(diff).toFixed(1)} m ${diff >= 0 ? "AHEAD" : "BEHIND"}`, 220, 40);
 };
+
+// V19's title card while the cars wait at the line.
+const lineNotice = (finishM: number): Notice => ({
+  title: "MIDNIGHT RUN",
+  detail: `${Math.round(finishM)} METERS • ONE WINNER`,
+  color: "#fff",
+  untilS: Infinity,
+});
 
 const shakeOffset = (shake: number): number => (shake > 0.05 ? (Math.random() * 2 - 1) * shake : 0);
 
@@ -86,5 +94,8 @@ export const drawFrame = (
   // Pass 2, the overlay: plain CSS pixels, so text stays the same size on any screen.
   ctx.setTransform(screen.dpr, 0, 0, screen.dpr, 0, 0);
   drawHud(ctx, run, player, rival, screen, overlay);
-  if (fx.notice) drawNotice(ctx, fx.notice, screen);
+  // On phones the results sheet shows VICTORY or DEFEAT big, so the canvas doesn't repeat it.
+  const verdictInSheet = overlay.sheetOpen && isRaceOver(run);
+  const notice = verdictInSheet ? null : fx.notice ?? (overlay.waiting ? lineNotice(run.setup.finishM) : null);
+  if (notice) drawNotice(ctx, notice, screen);
 };

@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import {
   STARTING_CREDITS,
   applyWear,
+  dailyReward,
   enterSeries as payEntry,
   isSeriesOver,
   raceWear,
@@ -17,8 +18,8 @@ import {
 } from "@redline/shared";
 import type { Bank, Settlement } from "../game/bank/bank";
 
-// v2: series now remember their payout. Bump the version whenever the saved shape changes,
-// so old saves are ignored instead of misread.
+// Bump the version only when old saves can't be read anymore (v2: series gained a payout).
+// A new field that has a sensible default doesn't need a bump: see OlderSave below.
 const STORAGE_KEY = "redline-offline-v2";
 
 // Everything the offline wallet remembers between visits.
@@ -26,14 +27,18 @@ type Saved = {
   readonly credits: number;
   readonly garage: Garage;
   readonly series: Series | null;
+  readonly dailyDay: string | null;
 };
 
-const FRESH: Saved = { credits: STARTING_CREDITS, garage: {}, series: null };
+// Saves from before the daily existed have no dailyDay. Same version: we read them with a default.
+type OlderSave = Omit<Saved, "dailyDay"> & { readonly dailyDay?: unknown };
+
+const FRESH: Saved = { credits: STARTING_CREDITS, garage: {}, series: null, dailyDay: null };
 
 const isRunning = (series: Series | null): boolean => series !== null && !isSeriesOver(series);
 
 // Storage is outside our control (old versions, hand edits), so check its shape before trusting it.
-const isSaved = (data: unknown): data is Saved => {
+const isSaved = (data: unknown): data is OlderSave => {
   if (typeof data !== "object" || data === null) return false;
   const d = data as Record<string, unknown>;
   return (
@@ -48,7 +53,8 @@ const load = (): Saved => {
     const raw = localStorage.getItem(STORAGE_KEY);
     const data: unknown = raw ? JSON.parse(raw) : null;
     if (!isSaved(data)) return FRESH;
-    return isRunning(data.series) ? data : { ...data, credits: refundIfBroke(data.credits) };
+    const saved: Saved = { ...data, dailyDay: typeof data.dailyDay === "string" ? data.dailyDay : null };
+    return isRunning(saved.series) ? saved : { ...saved, credits: refundIfBroke(saved.credits) };
   } catch {
     return FRESH;
   }
@@ -94,7 +100,7 @@ export const useLocalBank = (): Bank => {
     }
     const refunded = !isRunning(series) && refundIfBroke(credits) !== credits;
     if (refunded) credits = refundIfBroke(credits);
-    commit({ credits, garage, series });
+    commit({ ...now, credits, garage, series });
     return { payout, series, refunded };
   };
 
@@ -111,14 +117,32 @@ export const useLocalBank = (): Bank => {
     return true;
   };
 
+  // Like V19: forfeiting ends the series with nothing back. The broke refund still applies.
+  const forfeitSeries = async (): Promise<void> => {
+    const now = latest.current;
+    commit({ ...now, series: null, credits: refundIfBroke(now.credits) });
+  };
+
+  // Once per UTC day. Daily races cost nothing and cause no wear, so this only pays.
+  const claimDaily = async (day: string, accuracy: number, won: boolean): Promise<number> => {
+    const now = latest.current;
+    if (now.dailyDay === day) return 0;
+    const reward = dailyReward(accuracy, won);
+    commit({ ...now, credits: now.credits + reward, dailyDay: day });
+    return reward;
+  };
+
   return {
     source: "local",
     credits: saved.credits,
     garage: saved.garage,
     series: saved.series,
+    dailyDay: saved.dailyDay,
     enterSeries,
     settleRace,
     addWear,
     repair,
+    forfeitSeries,
+    claimDaily,
   };
 };

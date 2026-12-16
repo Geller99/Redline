@@ -1,9 +1,8 @@
-import type { ChangeEvent } from "react";
-import { ENTRY_FEES, isSeriesOver, payoutFor, wonSeries, type Format, type Series } from "@redline/shared";
+import { isSeriesOver, payoutFor, wonSeries, type Format, type Series } from "@redline/shared";
 import type { Bank } from "../game/bank/bank";
-import { FORMAT_LABELS, type RaceConfig } from "../game/races";
-
-const FORMATS: readonly Format[] = ["practice", "bestOf1", "bestOf3"];
+import type { RaceConfig } from "../game/races";
+import { EntrySelect } from "./pickers/EntrySelect";
+import { FormatSelect } from "./pickers/FormatSelect";
 
 // The line under the wallet: what this format means, or where the series stands.
 const seriesNote = (format: Format, series: Series | null): string => {
@@ -28,37 +27,16 @@ export const SeriesBox = ({ config, onChange, bank, locked, note }: SeriesBoxPro
   // A running series keeps the payout it was entered at; otherwise show what this pick would pay.
   const payout = running?.payout ?? (practice ? 0 : payoutFor(config.entry, config.difficulty));
 
-  const pick = (event: ChangeEvent<HTMLSelectElement>, next: RaceConfig) => {
-    event.currentTarget.blur();
-    onChange(next);
-  };
-
   return (
     <div className="seriesbox">
       <div className="seriesrow">
         <label>
           FORMAT
-          <select
-            value={config.format}
-            disabled={locked}
-            onChange={(e) => pick(e, { ...config, format: e.currentTarget.value as Format })}
-          >
-            {FORMATS.map((f) => (
-              <option key={f} value={f}>{FORMAT_LABELS[f]}</option>
-            ))}
-          </select>
+          <FormatSelect config={config} onChange={onChange} disabled={locked} />
         </label>
         <label>
           ENTRY
-          <select
-            value={config.entry}
-            disabled={locked || config.format === "practice"}
-            onChange={(e) => pick(e, { ...config, entry: Number(e.currentTarget.value) })}
-          >
-            {ENTRY_FEES.map((fee) => (
-              <option key={fee} value={fee}>{fee} CR</option>
-            ))}
-          </select>
+          <EntrySelect config={config} onChange={onChange} disabled={locked} />
         </label>
       </div>
 

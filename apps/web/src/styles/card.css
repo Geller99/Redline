@@ -1,0 +1,37 @@
+/* Shared card frame: garage, race report. */
+.card {
+  flex-shrink: 0;
+  padding: 10px;
+  background: #111925;
+  border: 1px solid #344055;
+  border-radius: 10px;
+}
+
+.card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 7px;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 1.4px;
+  color: #a5b3ca;
+}
+
+.card-head .tag {
+  font-size: 8px;
+  letter-spacing: 0.5px;
+  color: #7f95b1;
+}
+
+.minor {
+  margin: 5px 0;
+  font-size: 10px;
+  line-height: 1.45;
+  color: #a2b0c4;
+}
+
+.minor.warn {
+  margin-top: 3px;
+  color: #f3c775;
+}

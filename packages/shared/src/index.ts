@@ -24,6 +24,15 @@ export {
   type Wear,
 } from "./economy/garage";
 export {
+  DAILY_DIFFICULTY,
+  DAILY_DISTANCE_M,
+  dailyAccuracy,
+  dailyMatchup,
+  dailyReward,
+  dayKey,
+  type DailyMatchup,
+} from "./economy/daily";
+export {
   ENTRY_FEES,
   PAYOUT_RATES,
   REFUND_CREDITS,
