@@ -1,0 +1,55 @@
+/* Trackside feed, ported from V19: fills the rest of the left panel, scrolls past ~8 lines. */
+.trackside {
+  display: flex;
+  flex: 1; /* takes whatever height is left under the matchups */
+  flex-direction: column;
+  min-height: 70px;
+  padding-top: 10px;
+  border-top: 1px solid #344055; /* the divider line under the matchups */
+}
+
+/* "TRACKSIDE ............ OFFLINE" */
+.trackside-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 10px;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 1.4px;
+  color: #a5b3ca;
+}
+
+.trackside-head .tag {
+  font-size: 8px;
+  letter-spacing: 0.5px;
+  color: #7f95b1;
+}
+
+/* Own scroll area, so a long feed never pushes the panel itself into scrolling. */
+.feed {
+  min-height: 55px;
+  max-height: 210px;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+
+/* One line: bold headline, small detail under it, divider below. */
+.feed-item {
+  padding: 7px 0;
+  font-size: 11px;
+  line-height: 1.35;
+  color: #b7c6db;
+  border-bottom: 1px solid #2e3b4c;
+}
+
+.feed-item b {
+  color: #edf4ff;
+}
+
+.feed-item small {
+  display: block; /* puts the detail on its own line */
+  font-size: 9px;
+  color: #8295b1;
+}

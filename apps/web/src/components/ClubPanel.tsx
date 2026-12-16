@@ -3,6 +3,7 @@ import type { Bank } from "../game/bank/bank";
 import type { RaceSession } from "../hooks/useRaceSession";
 import { RacePanel } from "./RacePanel";
 import { SeriesBox } from "./SeriesBox";
+import { TracksideFeed } from "./TracksideFeed";
 
 type ClubPanelProps = {
   readonly session: RaceSession;
@@ -13,7 +14,7 @@ const TIER_NUMBER: Record<Tier, number> = { street: 1, sport: 2, elite: 3 };
 
 const carLine = (car: CarProfile): string => `${car.displayName} · ${car.engineName} · ${car.drivetrain}`;
 
-// The left panel: what you race, for how much, and against whom.
+// The left panel: what you race, for how much, against whom, and what's happened at the track.
 export const ClubPanel = ({ session, bank }: ClubPanelProps) => {
   const [you, rival] = session.setup.racers;
 
@@ -32,6 +33,8 @@ export const ClubPanel = ({ session, bank }: ClubPanelProps) => {
         {you && <p className="matchup you">07 / {carLine(you.driver.car)} · T{TIER_NUMBER[you.driver.car.tier]}</p>}
         {rival && <p className="matchup rival">21 / {carLine(rival.driver.car)}</p>}
       </div>
+      {/* New: the trackside feed fills the rest of the panel */}
+      <TracksideFeed />
     </aside>
   );
 };

@@ -12,6 +12,7 @@ import {
   type Wear,
 } from "@redline/shared";
 import type { Bank } from "../game/bank/bank";
+import { REFUND_ENTRY, dailyExtras, forfeitEntry, raceEntry, seriesText } from "../game/feedText";
 import type { RaceReport } from "../game/report";
 import {
   blockerFor,
@@ -25,6 +26,7 @@ import {
 import { DEFAULT_CONFIG, createDailyRace, createRace, dailyConfig, rivalIdOf, type RaceConfig } from "../game/races";
 import type { RaceSummary } from "../game/summary";
 import { useBestTimes } from "./useBestTimes";
+import { useTrackside } from "./useTrackside";
 
 // Everything the screen needs about the race on the line, and every way to change it.
 export type RaceSession = {
@@ -71,6 +73,7 @@ export const useRaceSession = (bank: Bank): RaceSession => {
   const [abortSignal, setAbortSignal] = useState(0);
   const [confirmingForfeit, setConfirmingForfeit] = useState(false);
   const bests = useBestTimes();
+  const post = useTrackside((s) => s.post); // feed writer only: this hook never re-renders on new lines
   const starting = useRef(false); // blocks a double tap from paying the entry twice
   const forfeiting = useRef(false); // the race being aborted also forfeits the series
 
@@ -148,6 +151,7 @@ export const useRaceSession = (bank: Bank): RaceSession => {
     const accuracy = dailyAccuracy(scores, summary.report?.launch?.score ?? 0);
     const reward = await bank.claimDaily(matchup.day, accuracy, summary.won);
     setNote(dailyNote(reward, accuracy));
+    post(raceEntry(summary.won, matchup.carId, summary.report?.timeS ?? null, dailyExtras(reward))); // trackside line
   };
 
   const finish = async (summary: RaceSummary) => {
@@ -160,6 +164,10 @@ export const useRaceSession = (bank: Bank): RaceSession => {
     const result = await bank.settleRace(config.carId, summary.won, summary.wear, summary.finishM);
     if (result.payout > 0 && result.series) setNote(seriesWonNote(result.series, result.payout));
     else if (result.refunded) setNote("Out of credits: the club spotted you a fresh stake");
+    // Only a race inside a paid series has a score to report; practice has nothing at stake.
+    const extras = running && result.series ? [seriesText(result.series)] : [];
+    post(raceEntry(summary.won, config.carId, summary.report?.timeS ?? null, extras)); // trackside line
+    if (result.refunded) post(REFUND_ENTRY); // went broke: say the club stepped in
   };
 
   // ↻ or R. Mid-series, going back to the line means forfeiting, so ask first (V19 did too).
@@ -180,6 +188,7 @@ export const useRaceSession = (bank: Bank): RaceSession => {
     }
     await bank.forfeitSeries();
     setNote("SERIES FORFEITED · entry lost");
+    post(forfeitEntry(running.entry)); // trackside line
     backToLine(config);
   };
 
@@ -195,6 +204,7 @@ export const useRaceSession = (bank: Bank): RaceSession => {
       forfeiting.current = false;
       await bank.forfeitSeries();
       setNote("SERIES FORFEITED · entry lost");
+      if (running) post(forfeitEntry(running.entry)); // trackside line
     }
     backToLine(config);
   };

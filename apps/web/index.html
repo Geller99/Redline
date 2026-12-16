@@ -2,12 +2,20 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <!-- viewport-fit=cover: lets the sheets read env(safe-area-inset-bottom) so START clears the iPhone home bar -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <!-- Colors the browser's own bar to match the game (Android, some iOS) -->
+    <meta name="theme-color" content="#101722" />
+    <!-- Shown in link previews and search results -->
+    <meta name="description" content="REDLINE — a drag-racing shift-timing game. Hit the shift light, win the run." />
+    <!-- Tab and bookmark icon; lives in public/, so it's served from the site root -->
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>web</title>
+    <!-- Was Vite's default "web" -->
+    <title>REDLINE · Shift Club</title>
   </head>
   <body>
     <div id="root"></div>
+    <!-- Entry point; keep your own path if it differs -->
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
