@@ -25,7 +25,7 @@
   inset: auto 0 0 0;
   z-index: -1;
   border-top: 1px solid;
-  transition: height 0.2s linear;
+  transition: height 0.45s cubic-bezier(0.2, 0.8, 0.3, 1); /* the fill eases down when wear lands */
   pointer-events: none;
 }
 
@@ -77,6 +77,53 @@
 .condition:not(:disabled):hover {
   border-color: #d7e9ff;
   filter: brightness(1.12);
+}
+
+/* Live wear: a red flash over the tile when it takes a hit... */
+.condition-hit {
+  position: absolute;
+  inset: 0;
+  z-index: -1; /* above the fill (it comes later), below the icon and number */
+  background: #ff4d6a;
+  pointer-events: none;
+  animation: condition-hit 0.5s ease-out forwards;
+}
+
+@keyframes condition-hit {
+  from {
+    opacity: 0.45;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* ...and the "−0.8%" that floats up out of the top-right corner. */
+.condition-drop {
+  position: absolute;
+  top: 7px;
+  right: 8px;
+  font-size: 12px;
+  font-weight: 900;
+  color: #ff9aa3;
+  text-shadow: 0 1px 4px #000;
+  pointer-events: none;
+  animation: condition-drop 0.9s ease-out forwards;
+}
+
+@keyframes condition-drop {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  15% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
 }
 
 /* Engine temp: a thin bar under the tiles, colored like V19's. */

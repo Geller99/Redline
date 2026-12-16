@@ -1,13 +1,12 @@
-import type { ReactNode } from "react";
 import type { Condition, Part, Wear } from "@redline/shared";
-import { healthBand } from "../game/condition";
 import "../styles/card.css";
 import "../styles/garage.css";
+import { ConditionTile } from "./ConditionTile";
 import { EngineTemp } from "./EngineTemp";
 
 type GarageCardProps = {
   readonly condition: Condition;
-  readonly lastWear: Wear | null; // what the last race cost this car
+  readonly lastWear: Wear | null; // what the last race cost this car (or this one so far, while racing)
   readonly heat: number | null; // engine temp where the last race ended
   readonly busy: boolean; // mid-race: no repairs
   readonly onRepair: (part: Part) => void; // opens the quote
@@ -43,32 +42,13 @@ const TireIcon = () => (
   </svg>
 );
 
-type TileProps = {
-  readonly label: string;
-  readonly health: number;
-  readonly icon: ReactNode;
-  readonly disabled: boolean;
-  readonly onClick: () => void;
-};
-
-// A tile that fills from the bottom like a gauge. Tap it to get a repair quote.
-const Tile = ({ label, health, icon, disabled, onClick }: TileProps) => (
-  <button type="button" className={`condition ${healthBand(health)}`} disabled={disabled} onClick={onClick}>
-    <i style={{ height: `${health}%` }} />
-    <span className="condition-body">
-      {icon}
-      <strong>{Math.floor(health)}%</strong>
-      <small>{label}</small>
-    </span>
-  </button>
-);
-
 const NO_WEAR: Wear = { engine: 0, tires: 0 };
 
 export const GarageCard = ({ condition, lastWear, heat, busy, onRepair }: GarageCardProps) => {
   const wear = lastWear ?? NO_WEAR;
   const worst = Math.min(condition.engineHealth, condition.tireHealth);
   const tile = (part: Part) => ({
+    live: busy, // busy = racing: that's when drops should pop
     disabled: busy || (part === "engine" ? condition.engineHealth : condition.tireHealth) >= 100,
     onClick: () => onRepair(part),
   });
@@ -80,8 +60,8 @@ export const GarageCard = ({ condition, lastWear, heat, busy, onRepair }: Garage
         <span className="tag">{stateLabel(worst)}</span>
       </div>
       <div className="condition-grid">
-        <Tile label="ENGINE" health={condition.engineHealth} icon={<WrenchIcon />} {...tile("engine")} />
-        <Tile label="TIRES" health={condition.tireHealth} icon={<TireIcon />} {...tile("tires")} />
+        <ConditionTile label="ENGINE" health={condition.engineHealth} icon={<WrenchIcon />} {...tile("engine")} />
+        <ConditionTile label="TIRES" health={condition.tireHealth} icon={<TireIcon />} {...tile("tires")} />
       </div>
       <EngineTemp heat={heat} />
       <p className="minor wear-line">

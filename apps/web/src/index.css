@@ -37,7 +37,8 @@ body {
   box-shadow: 0 15px 60px #0009;
 }
 
-/* Side panels stack their pieces with V19's gaps: 10px on the left, 9px on the right. */
+/* Side panels stack their pieces with V19's gaps: 10px on the left, 9px on the right.
+   They stay visible during a race now: the garage and trackside feed update live. */
 .panel {
   display: flex;
   flex-direction: column;
@@ -169,11 +170,6 @@ body {
 
 select:disabled {
   opacity: 0.55;
-}
-
-/* During a race only the track shows. Panels keep their space so the track doesn't resize. */
-.shell.racing > .panel {
-  visibility: hidden;
 }
 
 /* "07 / Corvette Z06 · LS7 V8 · RWD · T2" and the rival's line under it. */

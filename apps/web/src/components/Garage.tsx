@@ -1,6 +1,8 @@
 import type { Condition, Wear } from "@redline/shared";
 import type { Bank } from "../game/bank/bank";
+import { wornCondition } from "../game/liveWear";
 import { carById } from "../game/races";
+import { useLiveWear } from "../hooks/useLiveWear";
 import { useRepairShop } from "../hooks/useRepairShop";
 import { GarageCard } from "./GarageCard";
 import { RepairDialog } from "./RepairDialog";
@@ -14,13 +16,15 @@ type GarageProps = {
   readonly busy: boolean; // mid-race: no repairs
 };
 
-// Desktop: the condition card plus the shop.
+// Desktop: the condition card plus the shop. While racing, the card shows live wear.
 export const Garage = ({ bank, carId, condition, lastWear, heat, busy }: GarageProps) => {
   const shop = useRepairShop(bank, carId);
+  const live = useLiveWear((s) => s.wear); // this race's wear so far; null when no race is running
+  const shown = live ? wornCondition(condition, live) : condition; // tiles tick down as you drive
 
   return (
     <>
-      <GarageCard condition={condition} lastWear={lastWear} heat={heat} busy={busy} onRepair={shop.open} />
+      <GarageCard condition={shown} lastWear={live ?? lastWear} heat={heat} busy={busy} onRepair={shop.open} />
       <RepairDialog
         part={shop.part}
         carName={carById(carId).displayName}

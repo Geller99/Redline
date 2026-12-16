@@ -37,11 +37,13 @@
 
 /* One line: bold headline, small detail under it, divider below. */
 .feed-item {
-  padding: 7px 0;
+  padding: 7px 0 7px 8px; /* left padding makes room for the tone edge */
   font-size: 11px;
   line-height: 1.35;
   color: #b7c6db;
   border-bottom: 1px solid #2e3b4c;
+  border-left: 2px solid transparent; /* colored by tone below */
+  animation: feed-in 0.4s ease-out; /* runs once, when React mounts a new line */
 }
 
 .feed-item b {
@@ -52,4 +54,51 @@
   display: block; /* puts the detail on its own line */
   font-size: 9px;
   color: #8295b1;
+}
+
+/* New lines slide in from the left with a quick highlight. */
+@keyframes feed-in {
+  from {
+    opacity: 0;
+    transform: translateX(-10px);
+    background: #ffffff1a;
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    background: transparent;
+  }
+}
+
+/* Tones: a colored edge plus a tinted headline. */
+.feed-item.good {
+  border-left-color: #65e6b0;
+}
+
+.feed-item.good b {
+  color: #8affc8;
+}
+
+.feed-item.bad {
+  border-left-color: #ff7186;
+}
+
+.feed-item.bad b {
+  color: #ff9aa3;
+}
+
+.feed-item.warn {
+  border-left-color: #f3cb85;
+}
+
+.feed-item.warn b {
+  color: #f6d89c;
+}
+
+.feed-item.rival {
+  border-left-color: #ff976a;
+}
+
+.feed-item.rival b {
+  color: #ffb08e;
 }

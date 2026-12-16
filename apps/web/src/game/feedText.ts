@@ -35,6 +35,7 @@ export const raceEntry = (
 ): FeedEntry => ({
   title: won ? "You won the race" : "Rival won the race",
   detail: [carName(carId), timeS === null ? "DNF" : seconds(timeS), ...extras].join(" · "),
+  tone: won ? "good" : "bad", // green line for a win, red for a loss
 });
 
 // The daily's extras: what it paid, or that today's reward is already gone.
@@ -49,9 +50,11 @@ export const repairEntry = (service: Service, carId: string, cost: number): Feed
 export const forfeitEntry = (entry: number): FeedEntry => ({
   title: "Series forfeited",
   detail: `Walked away · −${entry} CR entry lost`,
+  tone: "bad",
 });
 
 export const REFUND_ENTRY: FeedEntry = {
   title: "Club stake",
   detail: "Out of credits · the club spotted you a fresh stake",
+  tone: "warn",
 };

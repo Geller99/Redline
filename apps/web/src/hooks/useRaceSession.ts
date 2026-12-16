@@ -26,6 +26,7 @@ import {
 import { DEFAULT_CONFIG, createDailyRace, createRace, dailyConfig, rivalIdOf, type RaceConfig } from "../game/races";
 import type { RaceSummary } from "../game/summary";
 import { useBestTimes } from "./useBestTimes";
+import { useLiveWear } from "./useLiveWear";
 import { useTrackside } from "./useTrackside";
 
 // Everything the screen needs about the race on the line, and every way to change it.
@@ -74,6 +75,7 @@ export const useRaceSession = (bank: Bank): RaceSession => {
   const [confirmingForfeit, setConfirmingForfeit] = useState(false);
   const bests = useBestTimes();
   const post = useTrackside((s) => s.post); // feed writer only: this hook never re-renders on new lines
+  const clearLiveWear = useLiveWear((s) => s.clear); // hands the live wear over to the bank
   const starting = useRef(false); // blocks a double tap from paying the entry twice
   const forfeiting = useRef(false); // the race being aborted also forfeits the series
 
@@ -161,6 +163,8 @@ export const useRaceSession = (bank: Bank): RaceSession => {
     if (daily) return finishDaily(summary, daily);
     setHeat(summary.heat);
     setLastWear(raceWear(summary.wear, summary.finishM));
+    // Clear the live wear in the same tick the bank saves it, so the tiles never count it twice.
+    clearLiveWear();
     const result = await bank.settleRace(config.carId, summary.won, summary.wear, summary.finishM);
     if (result.payout > 0 && result.series) setNote(seriesWonNote(result.series, result.payout));
     else if (result.refunded) setNote("Out of credits: the club spotted you a fresh stake");
@@ -195,6 +199,7 @@ export const useRaceSession = (bank: Bank): RaceSession => {
   // The canvas handing back a race that was cut short. Wear still counts; a daily never counted.
   const abort = async (summary: RaceSummary) => {
     if (daily) return backToLine(config);
+    clearLiveWear(); // the race is over either way; the bank takes it from here
     if (summary.started) {
       setHeat(summary.heat);
       setLastWear(raceWear(summary.wear, summary.finishM));
