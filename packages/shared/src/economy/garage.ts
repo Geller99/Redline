@@ -11,18 +11,24 @@ export type Wear = {
 // Every car you've driven, by id. A car you've never driven is fresh.
 export type Garage = Readonly<Record<string, Condition>>;
 
-const CREDITS_PER_PERCENT: Record<Part, number> = { engine: 2, tires: 1 };
-
 export const conditionOf = (garage: Garage, carId: string): Condition => garage[carId] ?? FRESH_CONDITION;
 
 const healthOf = (condition: Condition, part: Part): number =>
   part === "engine" ? condition.engineHealth : condition.tireHealth;
 
-// Like V19: every race costs 1% engine, and tires by distance. Driving wear comes on top.
-export const raceWear = (drivingWear: Wear, finishM: number): Wear => ({
-  engine: 1 + drivingWear.engine,
-  tires: (finishM < 300 ? 4 : finishM < 500 ? 6 : 9) + drivingWear.tires,
-});
+// The toll for just running a race. Tires are the consumable, engines last:
+// a clean quarter-mile driver reaches 75% (where wear starts costing pace) after about
+// 5 races on tires and 15 on the engine. Longer races wear more.
+const baseWear = (finishM: number): Wear =>
+  finishM < 300 ? { engine: 1.2, tires: 3.5 }
+    : finishM < 500 ? { engine: 1.7, tires: 5 }
+      : { engine: 2.5, tires: 7.5 };
+
+// Base toll plus driving wear: wheelspin, NOS, bouncing off the limiter.
+export const raceWear = (drivingWear: Wear, finishM: number): Wear => {
+  const base = baseWear(finishM);
+  return { engine: base.engine + drivingWear.engine, tires: base.tires + drivingWear.tires };
+};
 
 export const applyWear = (garage: Garage, carId: string, wear: Wear): Garage => {
   const now = conditionOf(garage, carId);
@@ -38,19 +44,59 @@ export const applyWear = (garage: Garage, carId: string, wear: Wear): Garage => 
 // A dead engine or bald tires: no racing until repaired.
 export const canRace = (condition: Condition): boolean => condition.engineHealth > 0 && condition.tireHealth > 0;
 
-export const repairCost = (condition: Condition, part: Part): number =>
-  Math.ceil(100 - healthOf(condition, part)) * CREDITS_PER_PERCENT[part];
+// What the shop does. Rebuild and new tires bring a part back to 100%.
+// Patch buys back 25% of engine. Used tires get you to 70% for 5 CR, and the shop
+// only offers them when you can't afford new ones.
+export type Service = "rebuild" | "patch" | "newTires" | "usedTires";
+
+export type Quote = {
+  readonly service: Service;
+  readonly cost: number;
+  readonly healthAfter: number;
+};
+
+const CREDITS_PER_PERCENT: Record<Part, number> = { engine: 2, tires: 0.5 };
+const PATCH_PERCENT = 25;
+const USED_TIRES = { health: 70, cost: 5 };
+
+const partOf = (service: Service): Part => (service === "rebuild" || service === "patch" ? "engine" : "tires");
+
+const priced = (service: Service, percent: number, health: number): Quote => ({
+  service,
+  cost: Math.ceil(percent * CREDITS_PER_PERCENT[partOf(service)]),
+  healthAfter: health + percent,
+});
+
+// Every job the shop offers for this part right now. Empty when there's nothing to fix.
+export const quotes = (credits: number, condition: Condition, part: Part): readonly Quote[] => {
+  const health = healthOf(condition, part);
+  const missing = 100 - health;
+  if (missing <= 0) return [];
+
+  if (part === "engine") {
+    const rebuild = priced("rebuild", missing, health);
+    return missing > PATCH_PERCENT ? [rebuild, priced("patch", PATCH_PERCENT, health)] : [rebuild];
+  }
+
+  const newTires = priced("newTires", missing, health);
+  const usedTires: Quote = { service: "usedTires", cost: USED_TIRES.cost, healthAfter: USED_TIRES.health };
+  const broke = credits < newTires.cost;
+  return broke && health < USED_TIRES.health ? [newTires, usedTires] : [newTires];
+};
 
 export type Repaired = {
   readonly credits: number;
   readonly garage: Garage;
 };
 
-// Back to 100%. Null when there's nothing to fix or you can't afford it.
-export const repair = (credits: number, garage: Garage, carId: string, part: Part): Repaired | null => {
+// Re-quotes instead of trusting a price from the UI, so the v2 server can run this as is.
+// Null when the shop doesn't offer that job right now or you can't afford it.
+export const repair = (credits: number, garage: Garage, carId: string, service: Service): Repaired | null => {
   const now = conditionOf(garage, carId);
-  const cost = repairCost(now, part);
-  if (cost === 0 || cost > credits) return null;
-  const fixed = part === "engine" ? { ...now, engineHealth: 100 } : { ...now, tireHealth: 100 };
-  return { credits: credits - cost, garage: { ...garage, [carId]: fixed } };
+  const quote = quotes(credits, now, partOf(service)).find((q) => q.service === service);
+  if (!quote || quote.cost > credits) return null;
+  const fixed = partOf(service) === "engine"
+    ? { ...now, engineHealth: quote.healthAfter }
+    : { ...now, tireHealth: quote.healthAfter };
+  return { credits: credits - quote.cost, garage: { ...garage, [carId]: fixed } };
 };

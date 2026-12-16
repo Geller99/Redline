@@ -7,16 +7,19 @@ import {
   raceWear,
   recordRace,
   refundIfBroke,
-  repair as repairPart,
+  repair as runService,
+  type Difficulty,
   type Garage,
-  type Part,
   type Series,
   type SeriesFormat,
+  type Service,
   type Wear,
 } from "@redline/shared";
-import type { Bank, Settlement } from "./bank";
+import type { Bank, Settlement } from "../game/bank/bank";
 
-const STORAGE_KEY = "redline-offline-v1";
+// v2: series now remember their payout. Bump the version whenever the saved shape changes,
+// so old saves are ignored instead of misread.
+const STORAGE_KEY = "redline-offline-v2";
 
 // Everything the offline wallet remembers between visits.
 type Saved = {
@@ -67,9 +70,11 @@ export const useLocalBank = (): Bank => {
     }
   };
 
-  const enterSeries = async (format: SeriesFormat, entry: number, rivalCarId: string): Promise<boolean> => {
+  const enterSeries = async (
+    format: SeriesFormat, entry: number, difficulty: Difficulty, rivalCarId: string,
+  ): Promise<boolean> => {
     const now = latest.current;
-    const entered = payEntry(now.credits, format, entry, rivalCarId);
+    const entered = payEntry(now.credits, format, entry, difficulty, rivalCarId);
     if (!entered) return false;
     commit({ ...now, credits: entered.credits, series: entered.series });
     return true;
@@ -85,7 +90,7 @@ export const useLocalBank = (): Bank => {
       const recorded = recordRace(credits, series, won);
       credits = recorded.credits;
       series = recorded.series;
-      payout = recorded.payout;
+      payout = recorded.paid;
     }
     const refunded = !isRunning(series) && refundIfBroke(credits) !== credits;
     if (refunded) credits = refundIfBroke(credits);
@@ -98,9 +103,9 @@ export const useLocalBank = (): Bank => {
     commit({ ...now, garage: applyWear(now.garage, carId, raceWear(wear, finishM)) });
   };
 
-  const repair = async (carId: string, part: Part): Promise<boolean> => {
+  const repair = async (carId: string, service: Service): Promise<boolean> => {
     const now = latest.current;
-    const repaired = repairPart(now.credits, now.garage, carId, part);
+    const repaired = runService(now.credits, now.garage, carId, service);
     if (!repaired) return false;
     commit({ ...now, credits: repaired.credits, garage: repaired.garage });
     return true;

@@ -1,7 +1,7 @@
-import type { Garage, Part, Series, SeriesFormat, Wear } from "@redline/shared";
+import type { Difficulty, Garage, Series, SeriesFormat, Service, Wear } from "@redline/shared";
 
 export type Settlement = {
-  readonly payout: number; // the pot if this race won the series, else 0
+  readonly payout: number; // what this race paid: the series payout if it won the series, else 0
   readonly series: Series | null;
   readonly refunded: boolean; // went broke and got the club's stake
 };
@@ -13,8 +13,10 @@ export type Bank = {
   readonly credits: number;
   readonly garage: Garage;
   readonly series: Series | null; // the running series, or the last one finished
-  readonly enterSeries: (format: SeriesFormat, entry: number, rivalCarId: string) => Promise<boolean>;
+  readonly enterSeries: (
+    format: SeriesFormat, entry: number, difficulty: Difficulty, rivalCarId: string,
+  ) => Promise<boolean>;
   readonly settleRace: (carId: string, won: boolean, wear: Wear, finishM: number) => Promise<Settlement>;
   readonly addWear: (carId: string, wear: Wear, finishM: number) => Promise<void>;
-  readonly repair: (carId: string, part: Part) => Promise<boolean>;
+  readonly repair: (carId: string, service: Service) => Promise<boolean>; // false if the shop refused
 };

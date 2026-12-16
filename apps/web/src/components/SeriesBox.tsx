@@ -1,5 +1,5 @@
 import type { ChangeEvent } from "react";
-import { ENTRY_FEES, isSeriesOver, wonSeries, type Format, type Series } from "@redline/shared";
+import { ENTRY_FEES, isSeriesOver, payoutFor, wonSeries, type Format, type Series } from "@redline/shared";
 import type { Bank } from "../game/bank/bank";
 import { FORMAT_LABELS, type RaceConfig } from "../game/races";
 
@@ -10,7 +10,7 @@ const seriesNote = (format: Format, series: Series | null): string => {
   if (format === "practice") return "Free practice";
   if (series && !isSeriesOver(series)) return `Race ${series.wins + series.losses + 1} · ${series.wins}–${series.losses}`;
   if (series) return `${wonSeries(series) ? "SERIES WON" : "SERIES LOST"} · ${series.wins}–${series.losses}`;
-  return format === "bestOf1" ? "Winner takes the pot" : "First to 2 wins takes the pot";
+  return format === "bestOf1" ? "Win the race to collect" : "First to 2 wins collects";
 };
 
 type SeriesBoxProps = {
@@ -23,7 +23,10 @@ type SeriesBoxProps = {
 
 export const SeriesBox = ({ config, onChange, bank, locked, note }: SeriesBoxProps) => {
   const running = bank.series && !isSeriesOver(bank.series) ? bank.series : null;
-  const entry = running?.entry ?? (config.format === "practice" ? 0 : config.entry);
+  const practice = config.format === "practice";
+  const entry = running?.entry ?? (practice ? 0 : config.entry);
+  // A running series keeps the payout it was entered at; otherwise show what this pick would pay.
+  const payout = running?.payout ?? (practice ? 0 : payoutFor(config.entry, config.difficulty));
 
   const pick = (event: ChangeEvent<HTMLSelectElement>, next: RaceConfig) => {
     event.currentTarget.blur();
@@ -69,8 +72,8 @@ export const SeriesBox = ({ config, onChange, bank, locked, note }: SeriesBoxPro
           <b>{entry} CR</b>
         </div>
         <div>
-          <small>TOTAL POT</small>
-          <b className="pot">{entry * 2} CR</b>
+          <small>PAYOUT</small>
+          <b className="pot">{payout} CR</b>
         </div>
       </div>
 
