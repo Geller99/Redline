@@ -1,9 +1,0 @@
-// Cloudflare deploy config. REDLINE offline is static files only: no server code.
-{
-  "name": "redline", // becomes redline.<your-subdomain>.workers.dev
-  "compatibility_date": "2026-12-16", // pins Cloudflare's runtime behaviour to today's
-  "assets": {
-    "directory": "./apps/web/dist", // what `npm run build -w apps/web` produces
-    "not_found_handling": "single-page-application" // any unknown path serves index.html
-  }
-}

@@ -1,0 +1,29 @@
+{
+  "compilerOptions": {
+    // Modern JavaScript. Cloudflare's runtime supports all of it.
+    "target": "es2022",
+
+    // No "DOM": a Worker is not a browser, so there's no window or document.
+    // Cloudflare's own globals (Request, Response, WebSocket...) come from the generated file below.
+    "lib": ["es2022"],
+
+    // import/export, resolved the way bundlers do (Wrangler uses esbuild)
+    "module": "esnext",
+    "moduleResolution": "bundler",
+
+    // Don't auto-load any @types packages. We list exactly what the Worker can use.
+    "types": [],
+
+    // Same safety settings as packages/shared
+    "strict": true,
+    "noUncheckedIndexedAccess": true, // list[i] might be undefined, so TS makes you check
+    "verbatimModuleSyntax": true, // type-only imports must say `import type`
+
+    // TS only checks. Wrangler does the building.
+    "noEmit": true,
+    "skipLibCheck": true // don't re-check library .d.ts files: faster
+  },
+
+  // Our code, plus the types file `npm run types` will generate from wrangler.jsonc
+  "include": ["src", "worker-configuration.d.ts"]
+}

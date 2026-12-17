@@ -1,0 +1,26 @@
+{
+  // Autocomplete for this file in VS Code (wrangler lives in the root node_modules)
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+
+  // Same name as before, so redline.geller99.workers.dev keeps working
+  "name": "redline",
+
+  // NEW: the Worker's code. Before this, the deploy was static files only.
+  "main": "src/index.ts",
+
+  // Which version of Cloudflare's runtime behavior to use. Matches the workerd you just
+  // installed (1.20261210), so local dev and production behave the same.
+  "compatibility_date": "2026-12-10",
+
+  "assets": {
+    // The built game, one folder over (apps/web/dist)
+    "directory": "../web/dist",
+
+    // Unknown paths get index.html, so links like /j/48217 open the game
+    "not_found_handling": "single-page-application",
+
+    // NEW: /api/... goes to our code first. Everything else is served straight from dist,
+    // so the game loads exactly as fast as it does today.
+    "run_worker_first": ["/api/*"]
+  }
+}
