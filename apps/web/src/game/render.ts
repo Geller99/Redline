@@ -76,16 +76,20 @@ export const drawFrame = (
 
   const rivalY = rival ? screenY(layout, rival.state.distanceM) : 0;
   const rivalOnScreen = rival !== undefined && rivalY > -100 && rivalY < layout.height + 100;
-  if (rival && rivalOnScreen) {
+    if (rival && rivalOnScreen) {
+    ctx.globalAlpha = overlay.rivalGhost ? 0.35 : 1; // live opponent gone quiet: greyed out, no text
     drawCar(ctx, rival, laneX(false), rivalY, false, clockS, isFlashing(fx, rivalIndex, clockS));
+    ctx.globalAlpha = 1;
   }
   drawCar(ctx, player, laneX(true), layout.baseY, true, clockS, isFlashing(fx, playerIndex, clockS));
   drawParticles(ctx, fx.particles);
 
   // Rival bar only while it fits on screen below the top banner.
   // overlay.waiting tells the bars we're still at the line, so they show "G1" instead of "LAUNCH".
-  if (rival && rivalOnScreen && rivalY - 79 > 58 && rivalY - 79 < layout.height - 12) {
+   if (rival && rivalOnScreen && rivalY - 79 > 58 && rivalY - 79 < layout.height - 12) {
+    ctx.globalAlpha = overlay.rivalGhost ? 0.35 : 1;
     drawRpmBar(ctx, rival, laneX(false), rivalY, run, overlay.waiting, false, fx.racers[rivalIndex]?.call ?? null);
+    ctx.globalAlpha = 1;
   }
   drawRpmBar(ctx, player, laneX(true), layout.baseY, run, overlay.waiting, true, null);
 

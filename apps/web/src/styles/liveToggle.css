@@ -1,24 +1,65 @@
-/* The OFFLINE / LIVE pill. Disabled until the server exists. */
+/* The GO LIVE / LIVE / LIVE · 48217 pill, from the prototype. */
 .live-toggle {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 5px 12px 5px 5px;
+  gap: 8px;
+  padding: 5px 12px 5px 6px;
   font: inherit;
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 900;
-  letter-spacing: 0.8px;
-  color: #c8d4e5;
-  background: #222d40;
+  letter-spacing: 1px;
+  white-space: nowrap;
+  color: #abbad0;
+  background: #202b3c;
   border: 1px solid #40506b;
-  border-radius: 999px;
-  cursor: not-allowed;
+  border-radius: 30px;
+  cursor: pointer;
 }
 
-/* The knob: grey while offline, green once live. */
+.live-toggle:focus {
+  outline: none;
+}
+
+.live-toggle:focus-visible {
+  outline: 2px solid #6fc8ff;
+  outline-offset: 2px;
+}
+
+.live-toggle:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* The knob: grey while offline, glowing red once live. */
 .live-toggle i {
-  width: 20px;
-  height: 20px;
-  background: #7c8aa3;
+  width: 25px;
+  height: 25px;
+  background: #8090a5;
   border-radius: 50%;
+}
+
+.live-toggle.on {
+  color: #ffd4dc;
+  background: #351c2a;
+  border-color: #c4485a;
+}
+
+.live-toggle.on i {
+  background: #ff526b;
+  box-shadow: 0 0 9px #ff526b44;
+}
+
+/* Phone header: smaller */
+@media (max-width: 760px) {
+  .live-toggle {
+    gap: 5px;
+    padding: 4px 7px 4px 4px;
+    font-size: 9px;
+    letter-spacing: 0.6px;
+  }
+
+  .live-toggle i {
+    width: 19px;
+    height: 19px;
+  }
 }

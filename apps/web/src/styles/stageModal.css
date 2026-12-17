@@ -1,0 +1,453 @@
+/* Live dialogs, from the prototype: over the track only on desktop (the side panels stay in view),
+   a bottom sheet over everything on a phone. */
+
+.stage-modal {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  display: grid;
+  place-items: center;
+  padding: 10px;
+}
+
+.stage-shade {
+  position: absolute;
+  inset: 0;
+  background: #03070dc9;
+}
+
+.stage-dialog {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr); /* never wider than the dialog */
+  gap: 12px;
+  width: min(350px, calc(100% - 24px));
+  max-height: calc(100% - 20px);
+  overflow: auto;
+  padding: 17px;
+  color: #f5f7ff;
+  background: #1b2332;
+  border: 1px solid #38495f;
+  border-radius: 14px;
+  box-shadow: 0 12px 40px #0006;
+  scrollbar-width: thin;
+}
+
+.stage-dialog.wide {
+  width: min(414px, calc(100% - 24px));
+}
+
+.stage-dialog * {
+  box-sizing: border-box;
+}
+
+.stage-dialog p {
+  margin: 0;
+}
+
+/* The prototype's buttons: dark by default, red for the main action */
+.stage-dialog button {
+  padding: 9px 12px;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+  color: #f5f7ff;
+  background: #222d40;
+  border: 1px solid #40506b;
+  border-radius: 8px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.stage-dialog button:hover:not(:disabled) {
+  filter: brightness(1.12);
+}
+
+.stage-dialog button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.stage-dialog :focus {
+  outline: none;
+}
+
+.stage-dialog :focus-visible {
+  outline: 2px solid #6fc8ff;
+  outline-offset: 2px;
+}
+
+.stage-dialog .sd-primary {
+  padding: 12px 10px;
+  font-size: 13px;
+  font-weight: 950;
+  color: #fff;
+  background: #c4485a;
+  border-color: #c4485a;
+}
+
+.stage-dialog .sd-danger {
+  background: #a93649;
+  border-color: #b94859;
+}
+
+/* the phone sheet's grab bar */
+.sd-grip {
+  display: none;
+}
+
+.sd-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 1.5px;
+  color: #a5b3ca;
+}
+
+.stage-dialog .sd-close,
+.stage-dialog .sd-back {
+  padding: 3px 4px;
+  font-size: 17px;
+  line-height: 1;
+  color: #a5b3ca;
+  background: transparent;
+  border: 0;
+}
+
+.stage-dialog .sd-back {
+  font-size: 11px;
+}
+
+/* CREATE ROOM / JOIN ROOM */
+.stage-dialog .sd-choice {
+  display: grid;
+  gap: 4px;
+  min-height: 74px;
+  padding: 15px 13px;
+  text-align: left;
+  border-radius: 9px;
+}
+
+.sd-choice b {
+  font-size: 15px;
+  font-weight: 950;
+  letter-spacing: 0.4px;
+}
+
+.sd-choice small {
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0;
+  color: #b9c5d7;
+}
+
+.sd-choice.sd-primary small {
+  color: #f0ccd3;
+}
+
+/* Labels and the name field */
+.sd-field,
+.sd-label {
+  display: grid;
+  gap: 5px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.7px;
+  color: #9daac2;
+}
+
+.sd-field input {
+  width: 100%;
+  min-width: 0;
+  padding: 9px 10px;
+  font: inherit;
+  font-size: 16px; /* 16px: iOS doesn't zoom in on focus */
+  font-weight: 700;
+  letter-spacing: 0;
+  color: #f5f7ff;
+  background: #202b3c;
+  border: 1px solid #40506b;
+  border-radius: 7px;
+}
+
+/* The room code: five boxes, typed into (join) or shown (your room) */
+.sd-digits {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.sd-digit {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-width: 0;
+  padding: 8px 0;
+  font: inherit;
+  font-size: 27px;
+  font-weight: 950;
+  line-height: 1.2;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  color: #f5f7ff;
+  background: #0e1623;
+  border: 1px solid #40506b;
+  border-radius: 7px;
+}
+
+input.sd-digit:focus {
+  outline: 2px solid #6fc8ff;
+  outline-offset: -1px;
+}
+
+/* Your room: code, link + COPY, SHARE on the left; the QR on the right */
+.sd-invite {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 128px;
+  gap: 8px 12px;
+  align-items: start;
+}
+
+.sd-invite .sd-digits {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.sd-link {
+  grid-column: 1;
+  grid-row: 2;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 5px 7px;
+  background: #202b3c;
+  border: 1px solid #40506b;
+  border-radius: 7px;
+}
+
+.sd-link span {
+  flex: 1;
+  overflow: hidden;
+  font-size: 10px;
+  color: #b0bfd3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stage-dialog .sd-link button {
+  padding: 4px 0;
+  font-size: 9px;
+  color: #6fc8ff;
+  background: none;
+  border: 0;
+}
+
+.sd-share {
+  grid-column: 1;
+  grid-row: 3;
+}
+
+.sd-qr {
+  grid-column: 2;
+  grid-row: 1 / 4;
+  display: grid;
+  gap: 6px;
+  text-align: center;
+}
+
+.sd-qr svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 7px;
+}
+
+.sd-qr small {
+  font-size: 10px;
+  color: #9daac2;
+}
+
+.sd-copy {
+  display: none;
+}
+
+.sd-rules {
+  font-size: 11px;
+  line-height: 1.4;
+  color: #9daac2;
+}
+
+/* "Waiting for a friend…  closes in 0:52" */
+.sd-waiting {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  color: #a9bad0;
+}
+
+.sd-waiting i {
+  width: 8px;
+  height: 8px;
+  background: #65e6b0;
+  border-radius: 50%;
+  animation: sd-pulse 1.6s ease-in-out infinite;
+}
+
+.sd-waiting b {
+  margin-left: auto;
+  color: #f3d083;
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes sd-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.sd-hint {
+  font-size: 11px;
+  line-height: 1.4;
+  text-align: center;
+  color: #93a2b8;
+}
+
+.sd-error {
+  font-size: 12px;
+  color: #ff9aa3;
+}
+
+/* Leave the room? */
+.sd-body {
+  font-size: 13px;
+  line-height: 1.5;
+  color: #c3d0e2;
+}
+
+.sd-body b {
+  color: #ff8e9e;
+}
+
+.sd-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+/* ── Phone: a bottom sheet over everything ── */
+@media (max-width: 760px) {
+  .stage-modal {
+    position: fixed;
+    z-index: 30;
+    display: flex;
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .stage-shade {
+    background: #03070d99;
+  }
+
+  .stage-dialog,
+  .stage-dialog.wide {
+    width: 100%;
+    max-height: calc(100dvh - 60px);
+    padding: 6px 14px calc(16px + env(safe-area-inset-bottom));
+    border-bottom: 0;
+    border-radius: 16px 16px 0 0;
+    box-shadow: 0 -10px 35px #0008;
+  }
+
+  .sd-grip {
+    display: block;
+    justify-self: center;
+    width: 44px;
+    height: 5px;
+    margin-bottom: -4px;
+    background: #66758c;
+    border-radius: 4px;
+  }
+
+  .sd-head {
+    font-size: 12px;
+  }
+
+  .stage-dialog .sd-choice {
+    min-height: 60px;
+    padding: 10px 14px;
+  }
+
+  .sd-choice b {
+    font-size: 16px;
+  }
+
+  .sd-choice small {
+    font-size: 12px;
+  }
+
+  .stage-dialog .sd-primary {
+    min-height: 44px;
+    padding: 12px;
+    font-size: 15px;
+  }
+
+  .sd-digit {
+    font-size: 29px;
+  }
+
+  /* Your room: code across the top; QR on the left, SHARE and COPY LINK on the right */
+  .sd-invite {
+    grid-template-columns: 110px minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .sd-invite .sd-digits {
+    grid-column: 1 / -1;
+  }
+
+  .sd-link,
+  .sd-qr small,
+  .sd-rules,
+  .sd-hint {
+    display: none;
+  }
+
+  .sd-share {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  .sd-qr {
+    grid-column: 1;
+    grid-row: 2 / 4;
+  }
+
+  .stage-dialog .sd-copy {
+    display: block;
+    grid-column: 2;
+    grid-row: 3;
+    min-height: 39px;
+  }
+
+  .sd-body {
+    font-size: 14px;
+  }
+
+  .stage-dialog .sd-actions button {
+    min-height: 44px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sd-waiting i {
+    animation: none;
+  }
+}

@@ -16,6 +16,7 @@ export type Overlay = {
   readonly lineCue: string; // e.g. "TAP TRACK TO START · 50 CR ENTRY · BEST OF 3"
   readonly tag: string; // e.g. "OFFLINE · BEST OF 3 · 1–0"
   readonly sheetOpen: boolean; // a phone sheet is up: it shows the stakes and the verdict instead
+  readonly rivalGhost: boolean; // live: nothing heard from the opponent for 0.5 s, so their car greys out
 };
 
 // The one-line hint at the top of the track.

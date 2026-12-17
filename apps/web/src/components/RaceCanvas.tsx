@@ -7,19 +7,24 @@ import {
   raceTimeS,
   startRace,
   type InputType,
+  type RaceInput,
   type RaceRun,
   type RaceSetup,
 } from "@redline/shared";
 import { playCue } from "../game/audio/cues";
 import { createSoundSystem, resumeSound, silenceEngines, updateEngines, type SoundSystem } from "../game/audio/sound";
 import { NO_CONTROLS, controlsFor, sameControls, type Controls } from "../game/controls";
-import { createEffects, updateEffects } from "../game/effects";
+import { createEffects, showVerdict, updateEffects, type Verdict } from "../game/effects";
 import { layoutFor } from "../game/layout";
+import { withRemoteTaps } from "../game/rollback";
+import type { Remote } from "../live/remote";
 import { liveWear } from "../game/liveWear";
 import { createFeedWatch, watchRace } from "../game/raceFeed";
 import { WORLD_W } from "../game/draw/primitives";
 import { drawFrame, fitCanvas, worldHeight } from "../game/render";
 import { summarize, type RaceSummary } from "../game/summary";
+import { useClip } from "../hooks/useClip";
+import { useLiveGears } from "../hooks/useLiveGears";
 import { useLiveRace } from "../hooks/useLiveRace";
 import { useTrackside } from "../hooks/useTrackside";
 
@@ -37,6 +42,9 @@ const KEY_ACTIONS: Partial<Record<string, Action>> = {
 const raceClockS = (startedAtMs: number, nowMs: number): number =>
   (nowMs - startedAtMs) / 1000 - COUNTDOWN_SECONDS;
 
+const GHOST_AFTER_MS = 500; // live: an opponent silent this long greys out
+const FILM_AFTER_S = 2.5; // live: keep filming this long after the verdict shows, so the video ends on it
+
 type RaceCanvasProps = {
   readonly setup: RaceSetup;
   readonly playerIndex: number;
@@ -51,6 +59,11 @@ type RaceCanvasProps = {
   readonly onResetRequest: () => void; // R pressed: App decides (it may ask to confirm a forfeit)
   readonly abortSignal: number; // App bumps this to end the race in progress
   readonly onAbort: (summary: RaceSummary) => void; // answers abortSignal with the race so far
+  readonly startAtMs?: number | null; // live: when the countdown begins (performance.now() time), set by the server
+  readonly remote?: Remote | null; // live: the opponent's taps and heartbeats
+  readonly onInput?: (input: RaceInput) => void; // live: each of your taps, to send to the server
+  readonly verdict?: Verdict | null; // live: the referee's VICTORY/DEFEAT, once the server sends it
+  readonly record?: boolean; // live: film the race for SHARE VIDEO
 };
 
 export const RaceCanvas = (props: RaceCanvasProps) => {
@@ -90,14 +103,16 @@ export const RaceCanvas = (props: RaceCanvasProps) => {
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) return;
 
-    const run = startRace(setup);
+    let run = startRace(setup); // let: a late opponent tap swaps in a rebuilt run (rollback)
     const fx = createEffects(run.racers.length);
+    const opponentIndex = playerIndex === 0 ? 1 : 0;
     const feedWatch = createFeedWatch(run.racers.length); // live trackside lines for this race
     useLiveRace.getState().clear(); // new race on the line: nothing worn yet
     runRef.current = run;
     waitingRef.current = true;
     let reported = false;
     let frameId = 0;
+    let filmUntilS: number | null = null; // when to stop filming, once the verdict is up
 
     const frame = (nowMs: number) => {
       const clockS = nowMs / 1000;
@@ -106,10 +121,29 @@ export const RaceCanvas = (props: RaceCanvasProps) => {
       const targetCover = (latest.current.coveredPx * WORLD_W) / screen.width;
       coverRef.current += (targetCover - coverRef.current) * 0.15;
       const layout = layoutFor(run, playerIndex, worldHeight(screen), coverRef.current);
+      const { remote } = latest.current;
+      if (!waiting && remote) {
+        // Live: the opponent's taps since last frame go in; a late one rebuilds the race (see rollback.ts).
+        const taps = remote.drain();
+        if (taps.length > 0) {
+          run = withRemoteTaps(run, opponentIndex, taps, raceClockS(startedAtRef.current, nowMs));
+          runRef.current = run;
+        }
+      }
       if (!waiting) {
         advanceRace(run, raceClockS(startedAtRef.current, nowMs));
-        updateEffects(fx, run, playerIndex, layout, clockS);
+        updateEffects(fx, run, playerIndex, layout, clockS, !remote); // live: the verdict is the referee's, below
       }
+      // Live: VICTORY/DEFEAT comes from the server's referee, once its result arrives.
+      const { verdict, record } = latest.current;
+      if (remote && verdict && !fx.sawRaceOver) showVerdict(fx, verdict, clockS);
+      // The video ends a moment after the verdict, so it's in the clip.
+      if (record && fx.sawRaceOver) {
+        filmUntilS ??= clockS + FILM_AFTER_S;
+        if (clockS >= filmUntilS) useClip.getState().finish();
+      }
+      // Live: each car's gear, for the room card ("G4").
+      if (remote) useLiveGears.getState().show(run.racers.map((r) => r.state.gear));
       // Live panels. The loop isn't React, so it writes to the Zustand stores with getState().
       // Stops once the finish is reported: from then on the bank and the session own it.
       if (!waiting && !reported) {
@@ -120,7 +154,11 @@ export const RaceCanvas = (props: RaceCanvasProps) => {
         for (const line of watchRace(feedWatch, run, playerIndex)) post(line);
       }
       const { lineCue, tag, coveredPx } = latest.current;
-      drawFrame(ctx, run, playerIndex, layout, screen, clockS, fx, { waiting, lineCue, tag, sheetOpen: coveredPx > 0 });
+      // Grey the opponent out after 0.5 s of silence, but only once the green is lit and they're still racing.
+      const opponent = run.racers[opponentIndex]?.state;
+      const rivalGhost = remote !== undefined && remote !== null && run.green && opponent?.finishTimeS === null
+        && Date.now() - remote.lastHeardAt() > GHOST_AFTER_MS;
+      drawFrame(ctx, run, playerIndex, layout, screen, clockS, fx, { waiting, lineCue, tag, sheetOpen: coveredPx > 0, rivalGhost });
       const sound = soundRef.current;
       const cues = fx.sounds.splice(0); // take this frame's cues and empty the queue
       if (sound && waiting) silenceEngines(sound);
@@ -141,15 +179,20 @@ export const RaceCanvas = (props: RaceCanvasProps) => {
     return () => {
       cancelAnimationFrame(frameId);
       runRef.current = null;
+      useClip.getState().finish(); // the race left the screen: keep what was filmed
     };
   }, [setup, playerIndex]);
 
   // App said go: start the countdown. Declared after the loop effect so it runs after it.
+  // Live races start at the server's moment (startAtMs), so both phones count down together.
+  const { startAtMs } = props;
   useEffect(() => {
     if (!started) return;
     waitingRef.current = false;
-    startedAtRef.current = performance.now();
-  }, [setup, started]);
+    startedAtRef.current = startAtMs ?? performance.now();
+    // Live: start filming now, from the line through the countdown to the verdict.
+    if (latest.current.record && canvasRef.current) useClip.getState().start(canvasRef.current);
+  }, [setup, started, startAtMs]);
 
   // App asked to end the race (↻ or R): hand back what happened so far, wear included.
   const { abortSignal } = props;
@@ -183,13 +226,16 @@ export const RaceCanvas = (props: RaceCanvasProps) => {
       advanceRace(run, now); // catch the race up to this exact moment first
       const t = Math.max(now, raceTimeS(run)); // never earlier than what's already simulated
       const type: InputType = action === "tap" ? (t < 0 ? "launch" : "shift") : action;
-      addInput(run, playerIndex, { t, type });
+      const input = { t, type };
+      if (addInput(run, playerIndex, input)) latest.current.onInput?.(input); // live: off to the server too
     },
     [playerIndex],
   );
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      // Typing in a field (your name, a room code) isn't driving.
+      if (event.target instanceof HTMLElement && event.target.closest("input, select, textarea")) return;
       const action = KEY_ACTIONS[event.code];
       if (!action || event.repeat) return;
       event.preventDefault();

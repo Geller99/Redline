@@ -1,0 +1,16 @@
+import { ENTRY_FEES } from "../economy/series";
+
+// Live play money. Every player starts with 1,000 CR on the server; real wallets replace this later.
+export const LIVE_START_CREDITS = 1000;
+export const LIVE_REFILL_CREDITS = 500; // what a broke player is topped back up to
+export const HOUSE_TAX = 0.05; // taken from the pot
+
+// What the winner takes: both stakes minus the tax, rounded down (25 → 47, 100 → 190, 250 → 475).
+export const potFor = (stake: number): number => Math.floor(stake * 2 * (1 - HOUSE_TAX));
+
+// Leaving a room after joining and before the start: half your stake goes to the other player.
+export const leavePenaltyFor = (stake: number): number => Math.floor(stake / 2);
+
+// Can't afford the cheapest stake: topped back up. Credits are play money, never bought.
+export const refillIfBroke = (credits: number): number =>
+  credits < Math.min(...ENTRY_FEES) ? LIVE_REFILL_CREDITS : credits;

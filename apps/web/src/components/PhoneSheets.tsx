@@ -1,5 +1,7 @@
 import type { Bank } from "../game/bank/bank";
+import { useLiveMode } from "../hooks/useLiveMode";
 import type { RaceSession } from "../hooks/useRaceSession";
+import { LiveSheet } from "./LiveSheet";
 import { PitSheet } from "./PitSheet";
 import { ResultsSheet } from "./ResultsSheet";
 import "../styles/bottomSheet.css";
@@ -11,9 +13,14 @@ type PhoneSheetsProps = {
 };
 
 // Phone: the pit sheet at the line, the results sheet after the finish, nothing while racing.
-export const PhoneSheets = ({ session, bank, slotRef }: PhoneSheetsProps) => (
-  <div className="sheet-slot" ref={slotRef}>
-    {session.phase === "line" && <PitSheet session={session} bank={bank} />}
-    {session.phase === "done" && <ResultsSheet session={session} bank={bank} />}
-  </div>
-);
+// LIVE on: the live sheet instead (it hides itself during a live race).
+export const PhoneSheets = ({ session, bank, slotRef }: PhoneSheetsProps) => {
+  const live = useLiveMode((s) => s.live);
+  return (
+    <div className="sheet-slot" ref={slotRef}>
+      {live && <LiveSheet session={session} />}
+      {!live && session.phase === "line" && <PitSheet session={session} bank={bank} />}
+      {!live && session.phase === "done" && <ResultsSheet session={session} bank={bank} />}
+    </div>
+  );
+};

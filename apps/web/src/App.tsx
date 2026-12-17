@@ -2,66 +2,62 @@ import { useState } from "react";
 import { ClubPanel } from "./components/ClubPanel";
 import { ConfirmDialog } from "./components/ConfirmDialog";
 import { DailyButton } from "./components/DailyButton";
+import { LeaveDialog } from "./components/LeaveDialog";
+import { LiveBanner } from "./components/LiveBanner";
 import { LiveToggle } from "./components/LiveToggle";
 import { PhoneHeader } from "./components/PhoneHeader";
 import { PhoneSheets } from "./components/PhoneSheets";
+import { PrivateMatchDialog } from "./components/PrivateMatchDialog";
 import { RaceCanvas } from "./components/RaceCanvas";
 import { RightPanel } from "./components/RightPanel";
 import { ShellHeader } from "./components/ShellHeader";
 import { SoundButton } from "./components/SoundButton";
-import { useLocalBank } from "./hooks/useLocalBank";
 import { useElementHeight } from "./hooks/useElementHeight";
+import { useJoinLink } from "./hooks/useJoinLink";
+import { useLocalBank } from "./hooks/useLocalBank";
 import { usePhoneLayout } from "./hooks/usePhoneLayout";
 import { useRaceSession } from "./hooks/useRaceSession";
+import { useStageProps } from "./hooks/useStageProps";
 
 // Layout only. Desktop: three columns. Phone: header, the track, and a sheet over its bottom.
 // The track sits in the same spot either way, so crossing the breakpoint never restarts a race.
 export const App = () => {
   const bank = useLocalBank();
   const session = useRaceSession(bank);
+  const stage = useStageProps(session); // offline or live: what the race canvas gets
   const phone = usePhoneLayout();
   const [muted, setMuted] = useState(false);
   const [sheetRef, sheetPx] = useElementHeight();
-  const racing = session.phase === "racing";
   const toggleSound = () => setMuted((m) => !m);
+  useJoinLink(); // /j/CODE opens the join dialog
 
   return (
-    <main className={racing ? "shell racing" : "shell"}>
+    <main className={stage.racing ? "shell racing" : "shell"}>
       {phone ? (
-        <PhoneHeader bank={bank} racing={racing} onReset={session.requestReset}>
+        <PhoneHeader bank={bank} racing={stage.racing} onReset={session.requestReset}>
           <DailyButton
             done={session.dailyDone}
             active={session.daily !== null}
             disabled={!session.canEnterDaily}
             onClick={session.enterDaily}
           />
-          <LiveToggle />
+          <LiveToggle disabled={session.locked} />
           <SoundButton muted={muted} onToggle={toggleSound} />
         </PhoneHeader>
       ) : (
         <ShellHeader muted={muted} onToggleSound={toggleSound} onReset={session.requestReset}>
-          <LiveToggle />
+          <LiveToggle disabled={session.locked} />
         </ShellHeader>
       )}
 
       {!phone && <ClubPanel session={session} bank={bank} />}
 
       <section className="stage">
-        <RaceCanvas
-          setup={session.setup}
-          playerIndex={0}
-          started={session.phase !== "line"}
-          lineCue={session.lineCue}
-          tag={session.tag}
-          muted={muted}
-          liveGarage={session.daily === null} // the daily races another car: the garage panel stays still
-          coveredPx={phone ? sheetPx : 0}
-          onStartRequest={session.start}
-          onFinish={session.finish}
-          onResetRequest={session.requestReset}
-          abortSignal={session.abortSignal}
-          onAbort={session.abort}
-        />
+        <RaceCanvas {...stage.canvas} muted={muted} coveredPx={phone ? sheetPx : 0} />
+        <LiveBanner />
+        {/* the live dialogs sit over the track only, like the prototype (a bottom sheet on phones) */}
+        <PrivateMatchDialog config={session.config} />
+        <LeaveDialog />
       </section>
 
       {!phone && <RightPanel session={session} bank={bank} />}

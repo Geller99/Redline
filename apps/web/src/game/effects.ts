@@ -171,8 +171,9 @@ const animate = (fx: Effects, dt: number): void => {
 };
 
 // Called once per frame, right after the race advances.
+// ownVerdict false (live races): skip the race's own VICTORY/DEFEAT, the server's referee sends the real one.
 export const updateEffects = (
-  fx: Effects, run: RaceRun, playerIndex: number, layout: Layout, clockS: number,
+  fx: Effects, run: RaceRun, playerIndex: number, layout: Layout, clockS: number, ownVerdict = true,
 ): void => {
   const dt = fx.lastClockS === null ? 0 : Math.min(0.05, Math.max(0, clockS - fx.lastClockS));
   fx.lastClockS = clockS;
@@ -263,10 +264,7 @@ export const updateEffects = (
   }
 
   // Everyone is done: the verdict stays up until the next race.
-  if (isRaceOver(run) && !fx.sawRaceOver) {
-    fx.sawRaceOver = true;
-    onRaceOver(fx, run, playerIndex, clockS);
-  }
+  if (ownVerdict && isRaceOver(run) && !fx.sawRaceOver) onRaceOver(fx, run, playerIndex, clockS);
 
   if (fx.notice && clockS > fx.notice.untilS) fx.notice = null;
 };
@@ -279,9 +277,17 @@ const onRaceOver = (fx: Effects, run: RaceRun, playerIndex: number, clockS: numb
   const won = mine < theirs;
   const gap = Math.abs(mine - theirs);
   const detail = Number.isFinite(gap) ? `${gap.toFixed(3)}s ${won ? "AHEAD" : "BEHIND"}` : "DID NOT FINISH";
-  fx.sounds.push({ kind: "result", won });
-  show(fx, won ? "VICTORY" : "DEFEAT", detail, won ? "#60ffb9" : "#ff7186", clockS, Infinity);
-  if (won) {
+  showVerdict(fx, { title: won ? "VICTORY" : "DEFEAT", detail, won }, clockS);
+};
+
+// The verdict over the track: stays up until the next race. Confetti on a win.
+export type Verdict = { readonly title: string; readonly detail: string; readonly won: boolean };
+
+export const showVerdict = (fx: Effects, verdict: Verdict, clockS: number): void => {
+  fx.sawRaceOver = true;
+  fx.sounds.push({ kind: "result", won: verdict.won });
+  show(fx, verdict.title, verdict.detail, verdict.won ? "#60ffb9" : "#ff7186", clockS, Infinity);
+  if (verdict.won) {
     for (let i = 0; i < 7; i++) {
       burst(fx, between(40, 400), between(70, 350), CONFETTI[i % CONFETTI.length] ?? "#fff", 28, 230);
     }

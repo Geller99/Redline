@@ -1,6 +1,10 @@
 import type { CarProfile, Tier } from "@redline/shared";
 import type { Bank } from "../game/bank/bank";
+import { useLiveMode } from "../hooks/useLiveMode";
+import { selectInRoom, useLiveRoom } from "../hooks/useLiveRoom";
 import type { RaceSession } from "../hooks/useRaceSession";
+import { LivePanel } from "./LivePanel";
+import { LobbyBox } from "./LobbyBox";
 import { RacePanel } from "./RacePanel";
 import { SeriesBox } from "./SeriesBox";
 import { TracksideFeed } from "./TracksideFeed";
@@ -15,26 +19,39 @@ const TIER_NUMBER: Record<Tier, number> = { street: 1, sport: 2, elite: 3 };
 const carLine = (car: CarProfile): string => `${car.displayName} · ${car.engineName} · ${car.drivetrain}`;
 
 // The left panel: what you race, for how much, against whom, and what's happened at the track.
+// LIVE on: the series box becomes the live box (mode, entry, START GAME), then the room card once you're in a room.
 export const ClubPanel = ({ session, bank }: ClubPanelProps) => {
   const [you, rival] = session.setup.racers;
+  const live = useLiveMode((s) => s.live);
+  const inRoom = useLiveRoom(selectInRoom);
+
+  const moneyBox = !live ? (
+    <SeriesBox
+      config={session.config}
+      onChange={session.changeConfig}
+      bank={bank}
+      locked={session.locked}
+      note={session.note}
+      offer={session.offer}
+    />
+  ) : inRoom ? (
+    <LobbyBox />
+  ) : (
+    <LivePanel config={session.config} onChange={session.changeConfig} />
+  );
 
   return (
     <aside className="panel">
-      <p className="panel-title">RACE CLUB</p>
-      <RacePanel config={session.config} onChange={session.changeConfig} locked={session.locked} />
-      <SeriesBox
-        config={session.config}
-        onChange={session.changeConfig}
-        bank={bank}
-        locked={session.locked}
-        note={session.note}
-        offer={session.offer} // what these picks would pay, from your form
-      />
-      <div className="matchups">
-        {you && <p className="matchup you">07 / {carLine(you.driver.car)} · T{TIER_NUMBER[you.driver.car.tier]}</p>}
-        {rival && <p className="matchup rival">21 / {carLine(rival.driver.car)}</p>}
-      </div>
-      {/* The trackside feed fills the rest of the panel */}
+      <p className="panel-title">{live ? "RACE CLUB · LIVE" : "RACE CLUB"}</p>
+      {/* In a room the settings are the room's: locked here (your car is picked in the lobby). */}
+      <RacePanel config={session.config} onChange={session.changeConfig} locked={session.locked || inRoom} />
+      {moneyBox}
+      {!live && (
+        <div className="matchups">
+          {you && <p className="matchup you">07 / {carLine(you.driver.car)} · T{TIER_NUMBER[you.driver.car.tier]}</p>}
+          {rival && <p className="matchup rival">21 / {carLine(rival.driver.car)}</p>}
+        </div>
+      )}
       <TracksideFeed />
     </aside>
   );

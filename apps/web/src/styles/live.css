@@ -1,0 +1,559 @@
+/* Live panel bits, from the prototype: the big buttons, the room card, the timer, the result card. */
+
+.live-cta {
+  display: block;
+  width: 100%;
+  margin-top: 10px; /* breathing room under the stats in the live box */
+  padding: 12px 10px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 950;
+  letter-spacing: 0.5px;
+  color: #fff;
+  background: #c4485a;
+  border: 1px solid #c4485a;
+  border-radius: 8px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.live-cta:hover:not(:disabled) {
+  filter: brightness(1.12);
+}
+
+/* Keyboard focus: the prototype's blue ring. Mouse and touch focus show nothing
+   (that's what :focus-visible tells apart). */
+.live-cta:focus {
+  outline: none;
+}
+
+.live-cta:focus-visible {
+  outline: 2px solid #6fc8ff;
+  outline-offset: 2px;
+}
+
+.live-cta:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* the prototype's plain button: SHARE VIDEO, COPY LINK, SHARE THE CODE */
+.live-cta.ghost {
+  font-size: 11px;
+  font-weight: 900;
+  color: #f5f7ff;
+  background: #222d40;
+  border-color: #40506b;
+}
+
+.live-cta.ready {
+  color: #8affc8;
+  background: #142e27;
+  border-color: #459b78;
+}
+
+/* START GAME and the result card's buttons: 36px, quieter than the 44px slab */
+.live-cta.compact {
+  height: 36px;
+  margin-top: 0;
+  padding: 0 10px;
+  font-size: 12px;
+  letter-spacing: 1px;
+}
+
+/* The lobby box: everything on one even 8px rhythm */
+.seriesbox.lobby {
+  display: grid;
+  gap: 8px;
+}
+
+.lobby .live-cta {
+  margin-top: 0; /* the grid gap spaces it */
+}
+
+.lobby .seriesnote {
+  margin: 0;
+}
+
+.lobby-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 1.4px;
+  color: #a5b3ca;
+}
+
+.lobby-head button {
+  padding: 7px 10px;
+  font: inherit;
+  font-weight: 900;
+  color: #c8d4e5;
+  background: #222d40;
+  border: 1px solid #40506b;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+/* LEAVE turns red when the room's about to close */
+.lobby-head button.urgent {
+  color: #fff;
+  background: #a93649;
+  border-color: #c4485a;
+}
+
+.lobby-terms {
+  margin: 0;
+  font-size: 10px;
+  color: #9daac2;
+}
+
+/* The drivers: a colored bar on the left (you cyan, the rival orange), status on the right */
+.lobby-players {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lobby-players li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 48px;
+  padding: 9px 9px 9px 16px;
+  background: #111a26;
+  border: 1px solid #2f3d50;
+  border-radius: 7px;
+}
+
+.lobby-players li::before {
+  content: "";
+  position: absolute;
+  left: 7px;
+  top: 9px;
+  bottom: 9px;
+  width: 3px;
+  background: #57dfff;
+  border-radius: 3px;
+}
+
+.lobby-players li.them::before {
+  background: #ff976a;
+}
+
+.lobby-players span {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.lobby-players b {
+  font-size: 12px;
+  color: #edf4ff;
+}
+
+.lobby-players small {
+  font-size: 10px;
+  color: #a5b3ca;
+}
+
+.lobby-players em {
+  font-size: 9px;
+  font-style: normal;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+  color: #9daac2;
+}
+
+.lobby-players em.ready {
+  color: #65e6b0;
+}
+
+/* RACE STARTS IN 0:07, then a bar that empties */
+.lobby-timer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.8px;
+  color: #b7c6db;
+}
+
+.lobby-timer b {
+  color: #f3d083;
+  font-variant-numeric: tabular-nums;
+}
+
+.lobby-bar {
+  height: 5px;
+  overflow: hidden;
+  background: #2b3849;
+  border-radius: 4px;
+}
+
+.lobby-bar i {
+  display: block;
+  height: 100%;
+  background: #f3d083;
+  transition: width 0.3s linear;
+}
+
+/* "Waiting for a driver…" with a pulsing dot */
+.lobby-wait {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 12px;
+  color: #a9bad0;
+}
+
+/* the waiting room's closing countdown, pushed to the right */
+.lobby-wait span {
+  margin-left: auto;
+  font-weight: 900;
+  color: #ffcf6e;
+}
+
+.lobby-wait i {
+  width: 8px;
+  height: 8px;
+  background: #65e6b0;
+  border-radius: 50%;
+  animation: lobby-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes lobby-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lobby-wait i {
+    animation: none;
+  }
+}
+
+/* The lobby's car picker: same look as the other pickers */
+.lobby select {
+  width: 100%;
+  padding: 7px;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  color: #f5f7ff;
+  background: #202c3d;
+  border: 1px solid #40506b;
+  border-radius: 6px;
+}
+
+/* ── The result card ── */
+.live-result {
+  display: grid;
+  gap: 10px;
+}
+
+.live-result p {
+  margin: 0;
+}
+
+.live-result .won {
+  color: #65e6b0;
+}
+
+.live-result .lost {
+  color: #ff8e9e;
+}
+
+.live-result .even {
+  color: #c8d4e5;
+}
+
+/* +95 CR big on the left, "Won by 123.1 m · 12.965 s" on the right */
+.lr-money {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.lr-money b {
+  font-size: 22px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.lr-money small {
+  font-size: 11px;
+  text-align: right;
+  color: #9daac2;
+}
+
+/* phone only: VICTORY big (the track's banner is desktop only) */
+.lr-verdict {
+  display: none;
+}
+
+.lr-verdict strong {
+  font-size: 32px;
+  font-style: italic;
+  font-weight: 1000;
+  line-height: 1.1;
+  letter-spacing: -0.6px;
+}
+
+/* the little WINNER tag after a name */
+.lr-win {
+  margin-left: 6px;
+  padding: 1px 5px;
+  font-size: 8px;
+  font-style: normal;
+  font-weight: 900;
+  letter-spacing: 0.8px;
+  vertical-align: 2px;
+  color: #65e6b0;
+  border: 1px solid #2f6b55;
+  border-radius: 4px;
+}
+
+/* the rematch buttons on the other driver's row */
+.lr-act {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.lr-act button {
+  height: 28px;
+  padding: 0 10px;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.6px;
+  color: #fff;
+  background: #c4485a;
+  border: 1px solid #c4485a;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.lr-act button.ghost {
+  color: #cfd8e6;
+  background: #1d2736;
+  border-color: #33425a;
+}
+
+.lr-act button:focus {
+  outline: none;
+}
+
+.lr-act button:focus-visible {
+  outline: 2px solid #6fc8ff;
+  outline-offset: 2px;
+}
+
+.lr-act em.sent {
+  font-size: 9px;
+  font-style: normal;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+  color: #f3d083;
+}
+
+/* "Room closes in 0:42": amber, then red for the last 30 s */
+.lr-closing {
+  font-size: 11px;
+  color: #c8d4e5;
+}
+
+.lr-closing b {
+  color: #f3d083;
+  font-variant-numeric: tabular-nums;
+}
+
+.lr-closing.urgent b {
+  color: #ff8e9e;
+}
+
+.live-result .live-cta,
+.lr-pair .live-cta {
+  margin-top: 0;
+}
+
+.lr-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+/* ── The live box (left panel, no room yet): one 12px rhythm ── */
+.seriesbox.live-box {
+  display: grid;
+  gap: 12px;
+  padding: 12px;
+}
+
+.lb-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.lb-field {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+
+.lb-field span,
+.lb-stats span {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: #8796ae;
+}
+
+.lb-field select {
+  width: 100%;
+  min-width: 0;
+  height: 34px;
+  padding: 0 10px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  color: #eef3fb;
+  background: #19222f;
+  border: 1px solid #33425a;
+  border-radius: 7px;
+}
+
+.lb-field select:focus {
+  outline: none;
+}
+
+.lb-field select:focus-visible {
+  outline: 2px solid #6fc8ff;
+  outline-offset: 1px;
+}
+
+/* WALLET · STAKE · POT between two hairlines */
+.lb-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  padding: 10px 0;
+  text-align: center;
+  border-top: 1px solid #243041;
+  border-bottom: 1px solid #243041;
+}
+
+.lb-stats div {
+  display: grid;
+  gap: 3px;
+}
+
+.lb-stats b {
+  font-size: 16px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  color: #eef3fb;
+}
+
+.lb-stats b.pot {
+  color: #f3d083;
+}
+
+.lb-note {
+  margin: -4px 0 0;
+  font-size: 11px;
+  color: #ff9aa3;
+}
+
+/* ── Phone sheet, LIVE: PRIVATE MATCH | OPEN · SOON, the terms, START GAME ── */
+.mode-segment {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  background: #0e1623;
+  border: 1px solid #344055;
+  border-radius: 8px;
+}
+
+.mode-segment button {
+  padding: 7px 3px;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 900;
+  white-space: nowrap;
+  color: #f5f7ff;
+  background: #35445d;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.mode-segment button:disabled {
+  color: #9daac2;
+  background: transparent;
+  opacity: 0.55;
+  cursor: default;
+}
+
+.sheet-rules {
+  margin: 0;
+  font-size: 12px;
+  text-align: center;
+  color: #9daac2;
+}
+
+@media (max-width: 760px) {
+  .lr-verdict {
+    display: block;
+  }
+
+  /* in the sheet the room card has no box of its own, like the prototype */
+  .bottom-sheet .seriesbox.lobby {
+    padding: 0;
+    background: none;
+    border: 0;
+    gap: 10px;
+  }
+
+  .bottom-sheet .lobby-players li {
+    min-height: 44px;
+    padding-block: 7px;
+  }
+
+  .bottom-sheet .live-cta {
+    min-height: 44px;
+    font-size: 15px;
+  }
+
+  .bottom-sheet .live-cta.ghost {
+    font-size: 13px;
+  }
+
+  .bottom-sheet .live-cta.compact {
+    height: 42px;
+    min-height: 0;
+    font-size: 14px;
+  }
+
+  .lr-act button {
+    height: 34px;
+    padding: 0 12px;
+    font-size: 11px;
+  }
+}

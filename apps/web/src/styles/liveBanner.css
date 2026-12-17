@@ -1,0 +1,66 @@
+/* A short notice that drops in at the top of the track, then fades. Taps go through it to the track. */
+.live-banner {
+  position: absolute;
+  top: 44px;
+  left: 50%;
+  z-index: 6;
+  display: grid;
+  gap: 2px;
+  min-width: 220px;
+  max-width: calc(100% - 24px);
+  padding: 9px 14px;
+  text-align: center;
+  color: #edf4ff;
+  background: #08101aee;
+  border: 1px solid #44546e;
+  border-radius: 10px;
+  box-shadow: 0 10px 30px #0008;
+  transform: translateX(-50%);
+  pointer-events: none;
+  animation: live-banner 4s ease both;
+}
+
+.live-banner b {
+  font-size: 13px;
+  font-weight: 900;
+}
+
+.live-banner small {
+  font-size: 11px;
+  color: #a9bad0;
+}
+
+.live-banner.warn {
+  border-color: #f3d083;
+}
+
+.live-banner.bad {
+  border-color: #ff526b;
+}
+
+.live-banner.good {
+  border-color: #65e6b0;
+}
+
+/* in from above, hold, fade out */
+@keyframes live-banner {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -10px);
+  }
+  8%,
+  85% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-banner {
+    animation: none;
+  }
+}
