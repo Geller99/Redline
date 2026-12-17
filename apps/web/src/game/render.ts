@@ -83,10 +83,11 @@ export const drawFrame = (
   drawParticles(ctx, fx.particles);
 
   // Rival bar only while it fits on screen below the top banner.
+  // overlay.waiting tells the bars we're still at the line, so they show "G1" instead of "LAUNCH".
   if (rival && rivalOnScreen && rivalY - 79 > 58 && rivalY - 79 < layout.height - 12) {
-    drawRpmBar(ctx, rival, laneX(false), rivalY, run, false, fx.racers[rivalIndex]?.call ?? null);
+    drawRpmBar(ctx, rival, laneX(false), rivalY, run, overlay.waiting, false, fx.racers[rivalIndex]?.call ?? null);
   }
-  drawRpmBar(ctx, player, laneX(true), layout.baseY, run, true, null);
+  drawRpmBar(ctx, player, laneX(true), layout.baseY, run, overlay.waiting, true, null);
 
   if (!fx.notice && rival && run.green && player.state.finishTimeS === null) drawGap(ctx, player, rival);
   ctx.restore();

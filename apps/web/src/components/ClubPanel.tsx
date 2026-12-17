@@ -28,12 +28,13 @@ export const ClubPanel = ({ session, bank }: ClubPanelProps) => {
         bank={bank}
         locked={session.locked}
         note={session.note}
+        offer={session.offer} // what these picks would pay, from your form
       />
       <div className="matchups">
         {you && <p className="matchup you">07 / {carLine(you.driver.car)} · T{TIER_NUMBER[you.driver.car.tier]}</p>}
         {rival && <p className="matchup rival">21 / {carLine(rival.driver.car)}</p>}
       </div>
-      {/* New: the trackside feed fills the rest of the panel */}
+      {/* The trackside feed fills the rest of the panel */}
       <TracksideFeed />
     </aside>
   );

@@ -151,6 +151,7 @@
 .temp-track i {
   display: block;
   height: 100%;
+  transition: width 0.3s ease-out, background-color 0.3s; /* glides as the engine heats up mid-race */
 }
 
 .temp-track i.cool {

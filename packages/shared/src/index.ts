@@ -34,12 +34,10 @@ export {
 } from "./economy/daily";
 export {
   ENTRY_FEES,
-  PAYOUT_RATES,
   REFUND_CREDITS,
   STARTING_CREDITS,
   enterSeries,
   isSeriesOver,
-  payoutFor,
   recordRace,
   refundIfBroke,
   wonSeries,
@@ -49,3 +47,16 @@ export {
   type Series,
   type SeriesFormat,
 } from "./economy/series";
+// New: form-based odds (what a series pays you) and lifetime win-rate stats.
+export {
+  FORM_WINDOW,
+  MAX_PAYOUT_RATES,
+  MIN_PAYOUT_RATE,
+  formRate,
+  offerFor,
+  raceWinChance,
+  recordForm,
+  type Form,
+  type FormResult,
+} from "./economy/form";
+export { recordStats, type DifficultyStats, type Stats } from "./economy/stats";

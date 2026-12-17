@@ -1,5 +1,6 @@
-import { isSeriesOver, payoutFor, wonSeries, type Format, type Series } from "@redline/shared";
+import { isSeriesOver, wonSeries, type Format, type Series } from "@redline/shared";
 import type { Bank } from "../game/bank/bank";
+import { roundedPayout } from "../game/payoutText";
 import type { RaceConfig } from "../game/races";
 import { EntrySelect } from "./pickers/EntrySelect";
 import { FormatSelect } from "./pickers/FormatSelect";
@@ -18,14 +19,21 @@ type SeriesBoxProps = {
   readonly bank: Bank;
   readonly locked: boolean; // mid-series or mid-race: no changing the stakes
   readonly note: string | null; // the last payout or refund, if any
+  readonly offer: number | null; // estimated payout for these picks; null for practice
 };
 
-export const SeriesBox = ({ config, onChange, bank, locked, note }: SeriesBoxProps) => {
+// The payout stat: exact once a series locks it, "~" while it's an estimate, nothing for practice.
+const payoutStat = (running: Series | null, offer: number | null): { label: string; value: string } => {
+  if (running) return { label: "PAYOUT", value: `${running.payout} CR` };
+  if (offer === null) return { label: "PAYOUT", value: "—" };
+  return { label: "~PAYOUT", value: `${roundedPayout(offer)} CR` }; // an estimate: the ~ goes in the label
+};
+
+export const SeriesBox = ({ config, onChange, bank, locked, note, offer }: SeriesBoxProps) => {
   const running = bank.series && !isSeriesOver(bank.series) ? bank.series : null;
   const practice = config.format === "practice";
   const entry = running?.entry ?? (practice ? 0 : config.entry);
-  // A running series keeps the payout it was entered at; otherwise show what this pick would pay.
-  const payout = running?.payout ?? (practice ? 0 : payoutFor(config.entry, config.difficulty));
+  const payout = payoutStat(running, offer);
 
   return (
     <div className="seriesbox">
@@ -50,8 +58,8 @@ export const SeriesBox = ({ config, onChange, bank, locked, note }: SeriesBoxPro
           <b>{entry} CR</b>
         </div>
         <div>
-          <small>PAYOUT</small>
-          <b className="pot">{payout} CR</b>
+          <small>{payout.label}</small>
+          <b className="pot">{payout.value}</b>
         </div>
       </div>
 

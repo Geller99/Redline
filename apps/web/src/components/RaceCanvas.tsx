@@ -20,7 +20,7 @@ import { createFeedWatch, watchRace } from "../game/raceFeed";
 import { WORLD_W } from "../game/draw/primitives";
 import { drawFrame, fitCanvas, worldHeight } from "../game/render";
 import { summarize, type RaceSummary } from "../game/summary";
-import { useLiveWear } from "../hooks/useLiveWear";
+import { useLiveRace } from "../hooks/useLiveRace";
 import { useTrackside } from "../hooks/useTrackside";
 
 type Action = "tap" | "nos" | "downshift" | "restart";
@@ -44,7 +44,7 @@ type RaceCanvasProps = {
   readonly lineCue: string;
   readonly tag: string;
   readonly muted: boolean;
-  readonly wearCounts: boolean; // false for the daily: it costs the garage nothing, so no live wear
+  readonly liveGarage: boolean; // false for the daily: it races another car, so the garage stays still
   readonly coveredPx: number; // CSS px hidden at the bottom by a phone sheet; the camera lifts the cars above it
   readonly onStartRequest: () => void; // tapped at the line, or after the finish
   readonly onFinish: (summary: RaceSummary) => void;
@@ -93,7 +93,7 @@ export const RaceCanvas = (props: RaceCanvasProps) => {
     const run = startRace(setup);
     const fx = createEffects(run.racers.length);
     const feedWatch = createFeedWatch(run.racers.length); // live trackside lines for this race
-    useLiveWear.getState().clear(); // new race on the line: nothing worn yet
+    useLiveRace.getState().clear(); // new race on the line: nothing worn yet
     runRef.current = run;
     waitingRef.current = true;
     let reported = false;
@@ -113,7 +113,9 @@ export const RaceCanvas = (props: RaceCanvasProps) => {
       // Live panels. The loop isn't React, so it writes to the Zustand stores with getState().
       // Stops once the finish is reported: from then on the bank and the session own it.
       if (!waiting && !reported) {
-        if (latest.current.wearCounts) useLiveWear.getState().show(liveWear(run, playerIndex));
+        const me = run.racers[playerIndex]?.state;
+        // Garage panel: wear so far plus engine temp, straight from the sim.
+        if (latest.current.liveGarage && me) useLiveRace.getState().show(liveWear(run, playerIndex), me.heat);
         const { post } = useTrackside.getState();
         for (const line of watchRace(feedWatch, run, playerIndex)) post(line);
       }

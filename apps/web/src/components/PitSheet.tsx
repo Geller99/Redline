@@ -61,7 +61,8 @@ export const PitSheet = ({ session, bank }: PitSheetProps) => {
       )}
 
       <p className={blocker ? "pit-stakes blocked" : "pit-stakes"}>
-        {blocker ?? stakesSummary(config, running, daily !== null)}
+        {/* session.offer: the estimated payout from your form, shown as "~300" */}
+        {blocker ?? stakesSummary(config, running, daily !== null, session.offer)}
       </p>
       <button type="button" className="pit-start" disabled={blocker !== null} onClick={session.start}>
         {startLabel(running, daily !== null)}

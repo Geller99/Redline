@@ -54,7 +54,7 @@ export const App = () => {
           lineCue={session.lineCue}
           tag={session.tag}
           muted={muted}
-          wearCounts={session.daily === null} // the daily never touches the garage
+          liveGarage={session.daily === null} // the daily races another car: the garage panel stays still
           coveredPx={phone ? sheetPx : 0}
           onStartRequest={session.start}
           onFinish={session.finish}

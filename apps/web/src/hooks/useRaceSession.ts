@@ -4,6 +4,7 @@ import {
   dailyAccuracy,
   dailyMatchup,
   dayKey,
+  offerFor,
   raceWear,
   type Condition,
   type DailyMatchup,
@@ -26,7 +27,7 @@ import {
 import { DEFAULT_CONFIG, createDailyRace, createRace, dailyConfig, rivalIdOf, type RaceConfig } from "../game/races";
 import type { RaceSummary } from "../game/summary";
 import { useBestTimes } from "./useBestTimes";
-import { useLiveWear } from "./useLiveWear";
+import { useLiveRace } from "./useLiveRace";
 import { useTrackside } from "./useTrackside";
 
 // Everything the screen needs about the race on the line, and every way to change it.
@@ -36,6 +37,7 @@ export type RaceSession = {
   readonly phase: Phase;
   readonly condition: Condition;
   readonly running: Series | null; // the paid series in progress, if any
+  readonly offer: number | null; // what winning would pay back with your current form; null if nothing's at stake
   readonly locked: boolean; // no changing picks mid-race or mid-series
   readonly lineCue: string;
   readonly tag: string;
@@ -75,7 +77,7 @@ export const useRaceSession = (bank: Bank): RaceSession => {
   const [confirmingForfeit, setConfirmingForfeit] = useState(false);
   const bests = useBestTimes();
   const post = useTrackside((s) => s.post); // feed writer only: this hook never re-renders on new lines
-  const clearLiveWear = useLiveWear((s) => s.clear); // hands the live wear over to the bank
+  const clearLive = useLiveRace((s) => s.clear); // hands the live wear and temp over to the bank and session
   const starting = useRef(false); // blocks a double tap from paying the entry twice
   const forfeiting = useRef(false); // the race being aborted also forfeits the series
 
@@ -84,7 +86,11 @@ export const useRaceSession = (bank: Bank): RaceSession => {
   const dailyDone = bank.dailyDay === today;
   const condition = conditionOf(bank.garage, config.carId);
   const running = runningSeries(bank.series);
-  const line = { config, condition, credits: bank.credits, running, phase, daily: daily !== null };
+  // What these picks would pay back if you enter now: priced from your form at this difficulty.
+  const offer = daily || config.format === "practice"
+    ? null
+    : offerFor(bank.form, config.entry, config.difficulty, config.format);
+  const line = { config, condition, credits: bank.credits, running, phase, daily: daily !== null, offer };
   // Best times and the report go by the race actually on the line.
   const raceConfig = daily ? dailyConfig(daily) : config;
 
@@ -164,8 +170,9 @@ export const useRaceSession = (bank: Bank): RaceSession => {
     setHeat(summary.heat);
     setLastWear(raceWear(summary.wear, summary.finishM));
     // Clear the live wear in the same tick the bank saves it, so the tiles never count it twice.
-    clearLiveWear();
-    const result = await bank.settleRace(config.carId, summary.won, summary.wear, summary.finishM);
+    clearLive();
+    // The difficulty goes along so the bank can update your form and win-rate stats.
+    const result = await bank.settleRace(config.carId, config.difficulty, summary.won, summary.wear, summary.finishM);
     if (result.payout > 0 && result.series) setNote(seriesWonNote(result.series, result.payout));
     else if (result.refunded) setNote("Out of credits: the club spotted you a fresh stake");
     // Only a race inside a paid series has a score to report; practice has nothing at stake.
@@ -199,7 +206,7 @@ export const useRaceSession = (bank: Bank): RaceSession => {
   // The canvas handing back a race that was cut short. Wear still counts; a daily never counted.
   const abort = async (summary: RaceSummary) => {
     if (daily) return backToLine(config);
-    clearLiveWear(); // the race is over either way; the bank takes it from here
+    clearLive(); // the race is over either way; the bank takes it from here
     if (summary.started) {
       setHeat(summary.heat);
       setLastWear(raceWear(summary.wear, summary.finishM));
@@ -220,6 +227,7 @@ export const useRaceSession = (bank: Bank): RaceSession => {
     phase,
     condition,
     running,
+    offer,
     locked: running !== null || phase === "racing",
     lineCue: lineCueFor(line),
     tag: tagFor(running, daily !== null),

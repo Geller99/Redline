@@ -1,4 +1,5 @@
-import { canRace, isSeriesOver, payoutFor, type Condition, type Series } from "@redline/shared";
+import { canRace, isSeriesOver, type Condition, type Series } from "@redline/shared";
+import { approxPayout } from "./payoutText";
 import { FORMAT_LABELS, type RaceConfig } from "./races";
 
 // Where the player is: waiting on the line, mid-race, or looking at a result.
@@ -12,6 +13,7 @@ export type LineState = {
   readonly running: Series | null;
   readonly phase: Phase;
   readonly daily: boolean; // today's daily is on the line: free, no wear, its own cars
+  readonly offer: number | null; // estimated payout for these picks; null for practice and the daily
 };
 
 export const runningSeries = (series: Series | null): Series | null =>
@@ -21,8 +23,12 @@ const score = (series: Series): string => `${series.wins}–${series.losses}`;
 
 const seriesLabel = (series: Series): string => `${FORMAT_LABELS[series.format].toUpperCase()} · ${score(series)}`;
 
+// Just the parts of LineState that decide whether a race can start. Pick<> keeps callers
+// (like the phone pit sheet) from having to build the whole thing.
+type StartCheck = Pick<LineState, "config" | "condition" | "credits" | "running" | "phase" | "daily">;
+
 // Why a tap can't start a race right now, or null if it can.
-export const blockerFor = ({ config, condition, credits, running, daily }: LineState): string | null => {
+export const blockerFor = ({ config, condition, credits, running, daily }: StartCheck): string | null => {
   if (daily) return null; // a fresh car and free entry: nothing can block it
   if (!canRace(condition)) return "SERVICE REQUIRED · REPAIR IN GARAGE";
   if (config.format !== "practice" && !running && credits < config.entry) return "NOT ENOUGH CREDITS";
@@ -30,12 +36,11 @@ export const blockerFor = ({ config, condition, credits, running, daily }: LineS
 };
 
 // What's at stake, said on the track itself so nobody bets with the panel hidden.
-const stakesFor = ({ config, running, daily }: LineState): string => {
+const stakesFor = ({ config, running, daily, offer }: LineState): string => {
   if (daily) return " · DAILY · UP TO 150 CR";
   if (running) return ` · ${seriesLabel(running)}`;
-  if (config.format === "practice") return "";
-  const payout = payoutFor(config.entry, config.difficulty);
-  return ` · ${config.entry} CR TO WIN ${payout} · ${FORMAT_LABELS[config.format].toUpperCase()}`;
+  if (offer === null) return ""; // practice: nothing at stake
+  return ` · ${config.entry} CR TO WIN ${approxPayout(offer)} · ${FORMAT_LABELS[config.format].toUpperCase()}`;
 };
 
 // The big call-to-action on the track.

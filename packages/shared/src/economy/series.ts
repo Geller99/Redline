@@ -1,4 +1,5 @@
 import type { Difficulty } from "../sim/difficulty";
+import { offerFor, type Form } from "./form";
 
 export const STARTING_CREDITS = 1000;
 export const REFUND_CREDITS = 500;
@@ -8,18 +9,6 @@ export type Format = "practice" | "bestOf1" | "bestOf3";
 export type SeriesFormat = Exclude<Format, "practice">;
 
 const WINS_NEEDED: Record<SeriesFormat, number> = { bestOf1: 1, bestOf3: 2 };
-
-// What winning a series against the AI pays, as a multiple of the entry. Easy AI barely pays;
-// beating hard AI is where the money is. Break-even win rate is 1 / rate: Street needs 84%.
-export const PAYOUT_RATES: Record<Difficulty, number> = {
-  street: 1.2,
-  sport: 1.5,
-  elite: 1.9,
-  underground: 2.5,
-};
-
-export const payoutFor = (entry: number, difficulty: Difficulty): number =>
-  Math.round(entry * PAYOUT_RATES[difficulty]);
 
 // A paid series against one AI rival. The payout is fixed when you enter, so the odds can't change mid-series.
 export type Series = {
@@ -43,12 +32,12 @@ export type Entered = {
   readonly series: Series;
 };
 
-// Pays the entry and locks in the payout. Null when you can't afford it.
+// Pays the entry and locks in the payout your form earns right now. Null when you can't afford it.
 export const enterSeries = (
-  credits: number, format: SeriesFormat, entry: number, difficulty: Difficulty, rivalCarId: string,
+  credits: number, format: SeriesFormat, entry: number, difficulty: Difficulty, rivalCarId: string, form: Form,
 ): Entered | null => {
   if (entry > credits) return null;
-  const payout = payoutFor(entry, difficulty);
+  const payout = offerFor(form, entry, difficulty, format);
   return { credits: credits - entry, series: { format, entry, payout, rivalCarId, wins: 0, losses: 0 } };
 };
 

@@ -48,6 +48,7 @@ export const drawRpmBar = (
   x: number,
   y: number,
   run: RaceRun,
+  waiting: boolean, // at the line, before the player's first tap
   isPlayer: boolean,
   call: BarCall | null,
 ): void => {
@@ -56,7 +57,8 @@ export const drawRpmBar = (
   if (state.finishTimeS !== null) return;
 
   const colors = PALETTE[isPlayer ? "player" : "rival"];
-  const countdown = !run.green;
+  // Launch mode only once the 3-2-1 is running. Waiting at the line shows the gear, like V19 ("G1").
+  const countdown = !run.green && !waiting;
   const toBar = (rpm: number): number => Math.min(1, Math.max(0, rpm / car.revLimiterRpm));
   const rpm = displayRpm(r, run);
   const locked = countdown && rpm >= state.launch.rpm && state.launch.locked;

@@ -1,4 +1,4 @@
-import type { Difficulty, Garage, Series, SeriesFormat, Service, Wear } from "@redline/shared";
+import type { Difficulty, Form, Garage, Series, SeriesFormat, Service, Stats, Wear } from "@redline/shared";
 
 export type Settlement = {
   readonly payout: number; // what this race paid: the series payout if it won the series, else 0
@@ -14,10 +14,15 @@ export type Bank = {
   readonly garage: Garage;
   readonly series: Series | null; // the running series, or the last one finished
   readonly dailyDay: string | null; // the last UTC day you claimed the daily, e.g. "2026-12-16"
+  readonly form: Form; // recent paid results per difficulty: sets the payout you're offered
+  readonly stats: Stats; // lifetime races and wins per difficulty, practice included
   readonly enterSeries: (
     format: SeriesFormat, entry: number, difficulty: Difficulty, rivalCarId: string,
   ) => Promise<boolean>;
-  readonly settleRace: (carId: string, won: boolean, wear: Wear, finishM: number) => Promise<Settlement>;
+  // The difficulty comes along so the bank can update your form and stats.
+  readonly settleRace: (
+    carId: string, difficulty: Difficulty, won: boolean, wear: Wear, finishM: number,
+  ) => Promise<Settlement>;
   readonly addWear: (carId: string, wear: Wear, finishM: number) => Promise<void>;
   readonly repair: (carId: string, service: Service) => Promise<boolean>; // false if the shop refused
   readonly forfeitSeries: () => Promise<void>; // walk out of the running series; the entry stays lost

@@ -22,3 +22,9 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Wrangler's local cache (created by `npx wrangler deploy`)
+.wrangler/
+
+# TypeScript incremental-build cache (created by `tsc -b` during npm run build)
+*.tsbuildinfo

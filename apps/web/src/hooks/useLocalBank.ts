@@ -6,14 +6,18 @@ import {
   enterSeries as payEntry,
   isSeriesOver,
   raceWear,
+  recordForm,
   recordRace,
+  recordStats,
   refundIfBroke,
   repair as runService,
   type Difficulty,
+  type Form,
   type Garage,
   type Series,
   type SeriesFormat,
   type Service,
+  type Stats,
   type Wear,
 } from "@redline/shared";
 import type { Bank, Settlement } from "../game/bank/bank";
@@ -28,12 +32,23 @@ type Saved = {
   readonly garage: Garage;
   readonly series: Series | null;
   readonly dailyDay: string | null;
+  readonly form: Form;
+  readonly stats: Stats;
 };
 
-// Saves from before the daily existed have no dailyDay. Same version: we read them with a default.
-type OlderSave = Omit<Saved, "dailyDay"> & { readonly dailyDay?: unknown };
+// Older saves may lack the newer fields (daily, form, stats). Same version: we read them with defaults.
+type OlderSave = Omit<Saved, "dailyDay" | "form" | "stats"> & {
+  readonly dailyDay?: unknown;
+  readonly form?: unknown;
+  readonly stats?: unknown;
+};
 
-const FRESH: Saved = { credits: STARTING_CREDITS, garage: {}, series: null, dailyDay: null };
+const FRESH: Saved = { credits: STARTING_CREDITS, garage: {}, series: null, dailyDay: null, form: {}, stats: {} };
+
+// A plain object from storage, or an empty one. Hand edits can only cheat yourself offline;
+// v2 keeps form and stats on the server.
+const objectOr = <T>(value: unknown, fallback: T): T =>
+  typeof value === "object" && value !== null ? (value as T) : fallback;
 
 const isRunning = (series: Series | null): boolean => series !== null && !isSeriesOver(series);
 
@@ -53,7 +68,12 @@ const load = (): Saved => {
     const raw = localStorage.getItem(STORAGE_KEY);
     const data: unknown = raw ? JSON.parse(raw) : null;
     if (!isSaved(data)) return FRESH;
-    const saved: Saved = { ...data, dailyDay: typeof data.dailyDay === "string" ? data.dailyDay : null };
+    const saved: Saved = {
+      ...data,
+      dailyDay: typeof data.dailyDay === "string" ? data.dailyDay : null,
+      form: objectOr<Form>(data.form, {}),
+      stats: objectOr<Stats>(data.stats, {}),
+    };
     return isRunning(saved.series) ? saved : { ...saved, credits: refundIfBroke(saved.credits) };
   } catch {
     return FRESH;
@@ -80,19 +100,25 @@ export const useLocalBank = (): Bank => {
     format: SeriesFormat, entry: number, difficulty: Difficulty, rivalCarId: string,
   ): Promise<boolean> => {
     const now = latest.current;
-    const entered = payEntry(now.credits, format, entry, difficulty, rivalCarId);
+    // The payout is locked at what your form earns right now (see formRate in shared).
+    const entered = payEntry(now.credits, format, entry, difficulty, rivalCarId, now.form);
     if (!entered) return false;
     commit({ ...now, credits: entered.credits, series: entered.series });
     return true;
   };
 
-  const settleRace = async (carId: string, won: boolean, wear: Wear, finishM: number): Promise<Settlement> => {
+  const settleRace = async (
+    carId: string, difficulty: Difficulty, won: boolean, wear: Wear, finishM: number,
+  ): Promise<Settlement> => {
     const now = latest.current;
     const garage = applyWear(now.garage, carId, raceWear(wear, finishM));
+    const stats = recordStats(now.stats, difficulty, won); // every finished race, practice included
     let credits = now.credits;
     let series = now.series;
+    let form = now.form;
     let payout = 0;
     if (series && isRunning(series)) {
+      form = recordForm(form, difficulty, series.entry, won); // only paid races shape your odds
       const recorded = recordRace(credits, series, won);
       credits = recorded.credits;
       series = recorded.series;
@@ -100,7 +126,7 @@ export const useLocalBank = (): Bank => {
     }
     const refunded = !isRunning(series) && refundIfBroke(credits) !== credits;
     if (refunded) credits = refundIfBroke(credits);
-    commit({ ...now, credits, garage, series });
+    commit({ ...now, credits, garage, series, form, stats });
     return { payout, series, refunded };
   };
 
@@ -138,6 +164,8 @@ export const useLocalBank = (): Bank => {
     garage: saved.garage,
     series: saved.series,
     dailyDay: saved.dailyDay,
+    form: saved.form,
+    stats: saved.stats,
     enterSeries,
     settleRace,
     addWear,

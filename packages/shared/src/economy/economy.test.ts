@@ -1,23 +1,24 @@
 import { describe, expect, it } from "vitest";
 import { applyWear, canRace, conditionOf, quotes, raceWear, repair } from "./garage";
-import { enterSeries, isSeriesOver, payoutFor, recordRace, refundIfBroke, wonSeries, type Series } from "./series";
+import { offerFor } from "./form";
+import { enterSeries, isSeriesOver, recordRace, refundIfBroke, wonSeries, type Series } from "./series";
 
 describe("series", () => {
   const bestOf3: Series = { format: "bestOf3", entry: 50, payout: 75, rivalCarId: "camaro", wins: 0, losses: 0 };
 
   it("entering pays the entry and locks in the payout", () => {
-    const entered = enterSeries(1000, "bestOf3", 50, "sport", "camaro");
+    const entered = enterSeries(1000, "bestOf3", 50, "sport", "camaro", {}); // {} = a fresh player's form
     expect(entered?.credits).toBe(950);
     expect(entered?.series.payout).toBe(75);
   });
 
   it("can't enter without the credits", () => {
-    expect(enterSeries(40, "bestOf1", 50, "sport", "camaro")).toBeNull();
+    expect(enterSeries(40, "bestOf1", 50, "sport", "camaro", {})).toBeNull();
   });
 
-  it("harder AI pays more", () => {
-    expect(payoutFor(100, "street")).toBe(120);
-    expect(payoutFor(100, "underground")).toBe(250);
+  it("harder AI pays more (a fresh player is offered each difficulty's ceiling)", () => {
+    expect(offerFor({}, 100, "street", "bestOf1")).toBe(120);
+    expect(offerFor({}, 100, "underground", "bestOf1")).toBe(250);
   });
 
   it("best of 3 needs two wins, then pays the locked-in payout", () => {
