@@ -22,11 +22,11 @@ type SeriesBoxProps = {
   readonly offer: number | null; // estimated payout for these picks; null for practice
 };
 
-// The payout stat: exact once a series locks it, "~" while it's an estimate, nothing for practice.
+// The payout stat: exact once a series locks it, "APPROX" while it's an estimate, nothing for practice.
 const payoutStat = (running: Series | null, offer: number | null): { label: string; value: string } => {
   if (running) return { label: "PAYOUT", value: `${running.payout} CR` };
   if (offer === null) return { label: "PAYOUT", value: "—" };
-  return { label: "~PAYOUT", value: `${roundedPayout(offer)} CR` }; // an estimate: the ~ goes in the label
+  return { label: "APPROX PAYOUT", value: `${roundedPayout(offer)} CR` }; // an estimate until you enter
 };
 
 export const SeriesBox = ({ config, onChange, bank, locked, note, offer }: SeriesBoxProps) => {
