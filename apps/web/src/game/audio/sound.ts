@@ -18,6 +18,8 @@ type EngineVoice = {
 export type SoundSystem = {
   readonly ctx: AudioContext;
   readonly voices: readonly EngineVoice[]; // [0] is you, [1] is the rival
+  readonly bus: GainNode; // the final mix: engines and cues all end here
+  readonly tap: MediaStreamAudioDestinationNode | null; // the same mix as a stream, for the race video
   muted: boolean;
 };
 
@@ -93,6 +95,15 @@ const createVoice = (
   return { osc, low, lowGain, pulseOsc, noiseBand, noiseMix, filter, vol, carId: null };
 };
 
+// A stream of the mix for MediaRecorder. Older browsers lack it: the video is then silent.
+const recorderTap = (ctx: AudioContext): MediaStreamAudioDestinationNode | null => {
+  try {
+    return ctx.createMediaStreamDestination();
+  } catch {
+    return null;
+  }
+};
+
 // Browsers start audio suspended until the first tap. Call resumeSound from a tap or key press.
 export const createSoundSystem = (): SoundSystem | null => {
   try {
@@ -102,14 +113,18 @@ export const createSoundSystem = (): SoundSystem | null => {
     const compressor = ctx.createDynamicsCompressor();
     compressor.threshold.value = -14;
     compressor.ratio.value = 4;
-    master.connect(compressor).connect(ctx.destination);
+    // One bus feeds both the speakers and the recorder tap, so the video hears what you hear.
+    const bus = ctx.createGain();
+    master.connect(compressor).connect(bus).connect(ctx.destination);
+    const tap = recorderTap(ctx);
+    if (tap) bus.connect(tap);
     const noise = noiseBuffer(ctx);
     const curve = softClipCurve();
     const voices = [
       createVoice(ctx, master, noise, curve, -0.25, 0),
       createVoice(ctx, master, noise, curve, 0.35, 0.137),
     ];
-    return { ctx, voices, muted: false };
+    return { ctx, voices, bus, tap, muted: false };
   } catch (error) {
     console.warn("Engine audio unavailable", error);
     return null;

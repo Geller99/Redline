@@ -1,4 +1,5 @@
 import type { Tier } from "../cars/types";
+import type { Service } from "../economy/garage";
 import type { Difficulty } from "../sim/difficulty";
 import type { Condition } from "../sim/drivers";
 import type { InputType, RaceInput } from "../sim/inputs";
@@ -26,8 +27,9 @@ export type PlayerView = {
   readonly carId: string;
   readonly condition: Condition; // this car's engine and tires, from the server garage
   readonly ready: boolean;
-  readonly connected: boolean; // false: their socket closed (the host can be away sharing the link)
+  readonly connected: boolean; // false: their connection dropped; they keep the seat for a while
   readonly rematch: boolean; // after a race: they asked for a rematch
+  readonly carLocked: boolean; // picked a car in this pit stop: no more changes until the next race
 };
 
 // The whole room as one player sees it. Sent again whenever anything changes.
@@ -40,7 +42,7 @@ export type RoomView = {
   readonly credits: number; // your live wallet; only you see it
   readonly pot: number; // what the winner takes: both stakes minus the house tax
   readonly startsAt: number | null; // server time (ms) when the lobby timer runs out
-  readonly expiresAt: number | null; // server time (ms) the room closes: waiting with nobody joining, or a result with no rematch
+  readonly expiresAt: number | null; // server time (ms) the room closes: waiting with nobody joining, or a result with no rematch (90 s)
 };
 
 // Frozen at the start, so both phones simulate exactly the same cars.
@@ -51,7 +53,7 @@ export type LiveResult = {
   readonly winner: number | null; // seat; null if nobody finished
   readonly timesS: readonly (number | null)[];
   readonly marginM: number; // how far ahead the winner was at the line (0 for a forfeit)
-  readonly forfeit: boolean; // a driver quit mid-race: the one still racing won by default
+  readonly forfeit: boolean; // a driver left or dropped mid-race: the one still racing won by default
   readonly paid: number; // what you won: the pot, or 0
   readonly credits: number; // your wallet after the race
 };
@@ -59,26 +61,42 @@ export type LiveResult = {
 // nobody joined in time · nobody took the rematch in time · you opened the room somewhere else · the host left
 export type CloseReason = "expired" | "no_rematch" | "replaced" | "host_left";
 
-// Something that happened in the room that the player should be told about.
-export type RoomNotice = {
-  readonly kind: "left";
-  readonly name: string; // who left
-  readonly paid: number; // CR you received for it (half their stake if they left the lobby), or 0
-  readonly roomClosed: boolean; // true: it was the host, the room is over and you're going back
-};
+// Something that happened in the room that the player should be told about (a banner on the track).
+// left: someone left · joined: someone new is in · switched: a car change (the host's can move the room's tier)
+// pitted: a repair. byYou: you did it (a confirmation, not news). Car changes and repairs clear both rematch offers.
+export type RoomNotice =
+  | {
+      readonly kind: "left";
+      readonly name: string; // who left
+      readonly paid: number; // CR you received for it (half their stake if they left the lobby), or 0
+      readonly roomClosed: boolean; // true: it was the host, the room is over and you're going back
+    }
+  | { readonly kind: "joined"; readonly name: string }
+  | {
+      readonly kind: "switched";
+      readonly name: string; // who switched
+      readonly byYou: boolean;
+      readonly carId: string; // their new car
+      readonly tier: Tier | null; // the room's new tier, if this switch moved it
+      readonly yourCarId: string | null; // the tier moved and took your car with it: what you're in now
+    }
+  | { readonly kind: "pitted"; readonly name: string; readonly byYou: boolean; readonly service: Service };
 
-export type ErrorCode = "bad_message" | "not_found" | "room_full" | "wrong_tier" | "cant_afford" | "car_broken" | "not_now";
+export type ErrorCode =
+  | "bad_message" | "not_found" | "room_full" | "wrong_tier" | "cant_afford" | "car_broken" | "not_now"
+  | "car_locked"; // one car change per pit stop
 
 // ── Game → server ──
 export type ClientMessage =
   | { readonly type: "join"; readonly playerId: string; readonly name: string; readonly carId: string }
-  | { readonly type: "car"; readonly carId: string }
+  | { readonly type: "car"; readonly carId: string } // lobby, or the pit lane between races (the host's can change the tier)
+  | { readonly type: "repair"; readonly service: Service } // pit lane: fix your car, paid from your live wallet
   | { readonly type: "ready" }
   | { readonly type: "unready" }
-  | { readonly type: "leave" } // also how a rematch is cancelled or declined
-  | { readonly type: "ping"; readonly sentAt: number } // clock sync: the server answers with its time
+  | { readonly type: "leave" }
+  | { readonly type: "ping"; readonly sentAt: number } // clock sync
   | { readonly type: "tap"; readonly input: RaceInput } // the sim's own input format: nothing to translate
-  | { readonly type: "beat"; readonly t: number } // heartbeat, 10×/s while racing: 3 s without one and you've quit
+  | { readonly type: "beat"; readonly t: number } // heartbeat, 10×/s while racing: your race time
   | { readonly type: "rematch" };
 
 // ── Server → game ──
@@ -105,6 +123,7 @@ const isFiniteNumber = (v: unknown): v is number => typeof v === "number" && Num
 const isId = (v: unknown): v is string => typeof v === "string" && v.length > 0 && v.length <= ID_MAX;
 const isInputType = (v: unknown): v is InputType => v === "launch" || v === "shift" || v === "nos" || v === "downshift";
 const isRaceInput = (v: unknown): v is RaceInput => isRecord(v) && isFiniteNumber(v.t) && isInputType(v.type);
+const isService = (v: unknown): v is Service => v === "rebuild" || v === "patch" || v === "newTires" || v === "usedTires";
 
 // Trims and collapses spaces. Null if empty or too long.
 const cleanName = (v: unknown): string | null => {
@@ -133,6 +152,8 @@ export const parseClientMessage = (text: string): ClientMessage | null => {
     }
     case "car":
       return isId(data.carId) ? { type: "car", carId: data.carId } : null;
+    case "repair":
+      return isService(data.service) ? { type: "repair", service: data.service } : null;
     case "ready":
       return { type: "ready" };
     case "unready":

@@ -13,6 +13,7 @@ describe("parseClientMessage", () => {
     expect(parse({ type: "ping", sentAt: 1000 })).toEqual({ type: "ping", sentAt: 1000 });
     expect(parse({ type: "tap", input: { t: 1.5, type: "shift" } })).toEqual({ type: "tap", input: { t: 1.5, type: "shift" } });
     expect(parse({ type: "beat", t: 2.3 })).toEqual({ type: "beat", t: 2.3 });
+    expect(parse({ type: "repair", service: "newTires" })).toEqual({ type: "repair", service: "newTires" });
   });
 
   it("rejects text that isn't a JSON object", () => {
@@ -27,6 +28,7 @@ describe("parseClientMessage", () => {
     expect(parse({ type: "car" })).toBeNull();
     expect(parse({ type: "ping", sentAt: "now" })).toBeNull();
     expect(parse({ type: "beat" })).toBeNull();
+    expect(parse({ type: "repair", service: "turbo" })).toBeNull();
   });
 
   it("cleans names and rejects bad ones", () => {

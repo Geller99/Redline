@@ -27,7 +27,7 @@ const tone = (
   amp.gain.setValueAtTime(0.001, now);
   amp.gain.exponentialRampToValueAtTime(volume, now + 0.015);
   amp.gain.exponentialRampToValueAtTime(0.001, now + durationS);
-  osc.connect(amp).connect(ctx.destination);
+  osc.connect(amp).connect(sound.bus); // the bus: speakers + video
   osc.start(now);
   osc.stop(now + durationS + 0.01);
 };
@@ -49,7 +49,7 @@ const exhaustPop = (sound: SoundSystem, strength = 0.7): void => {
   filter.type = "lowpass";
   filter.frequency.value = 490;
   amp.gain.value = 0.25 * strength;
-  src.connect(filter).connect(amp).connect(ctx.destination);
+  src.connect(filter).connect(amp).connect(sound.bus);
   src.start(now);
   src.stop(now + 0.13);
 };

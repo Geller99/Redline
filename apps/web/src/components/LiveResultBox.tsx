@@ -3,6 +3,7 @@ import { carName, mmss, resultWords } from "../game/liveText";
 import { serverNow } from "../live/clock";
 import { copyRoomLink, shareClip, shareRoom, type ShareOutcome } from "../live/share";
 import { useClip } from "../hooks/useClip";
+import { useLivePit } from "../hooks/useLivePit";
 import { useLiveRoom } from "../hooks/useLiveRoom";
 import { useTicker } from "../hooks/useTicker";
 import "../styles/live.css";
@@ -12,7 +13,8 @@ const time = (t: number | null | undefined): string => (t == null ? "DNF" : `${t
 // The result card: the money, both drivers, and the rematch on the other driver's row.
 // Rematch is two-way: tap REMATCH on their name → they see ACCEPT / DECLINE on yours.
 // Both in → the next race starts at once. CANCEL or DECLINE = leave the room.
-// Nobody rematches → the room closes for both after a minute. The guest leaves → the host can invite someone new.
+// Nobody rematches → the room closes for both after 90 s. The guest leaves → the host can invite someone new.
+// PIT LANE swaps this card for the pit lane (repairs, car, the host's tier) in the same spot.
 export const LiveResultBox = () => {
   const result = useLiveRoom((s) => s.result);
   const seat = useLiveRoom((s) => s.resultSeat);
@@ -22,6 +24,7 @@ export const LiveResultBox = () => {
   const clock = useLiveRoom((s) => s.clock);
   const send = useLiveRoom((s) => s.send);
   const leave = useLiveRoom((s) => s.leave);
+  const openPit = useLivePit((s) => s.show);
   const clip = useClip((s) => s.status);
   const blob = useClip((s) => s.blob);
   const ext = useClip((s) => s.ext);
@@ -91,7 +94,7 @@ export const LiveResultBox = () => {
         </li>
       </ul>
 
-      {/* the guest left: the host has the rest of the minute to bring someone new in */}
+      {/* the guest left: the host has the rest of the 90 s to bring someone new in */}
       {!them && (
         <>
           <p className={closesIn !== null && closesIn <= 30_000 ? "lr-closing urgent" : "lr-closing"}>
@@ -112,17 +115,20 @@ export const LiveResultBox = () => {
         </p>
       )}
 
-      {/* the race video: filmed on this device, ready a moment after the verdict */}
-      {clip !== "none" && (
-        <button
-          type="button"
-          className="live-cta compact ghost"
-          disabled={clip !== "ready" || !blob}
-          onClick={() => blob && void shareClip(blob, ext, room.code).then(setVideo)}
-        >
-          {clip === "recording" ? "PREPARING VIDEO…" : clip === "unsupported" ? "VIDEO NOT SUPPORTED HERE" : video === "saved" ? "VIDEO SAVED ✓" : "SHARE VIDEO"}
-        </button>
-      )}
+      {/* PIT LANE next to the race video (filmed on this device, ready a moment after the verdict) */}
+      <div className={clip !== "none" ? "lr-pair" : ""}>
+        <button type="button" className="live-cta compact pit" onClick={openPit}>PIT LANE</button>
+        {clip !== "none" && (
+          <button
+            type="button"
+            className="live-cta compact ghost"
+            disabled={clip !== "ready" || !blob}
+            onClick={() => blob && void shareClip(blob, ext, room.code).then(setVideo)}
+          >
+            {clip === "recording" ? "PREPARING VIDEO…" : clip === "unsupported" ? "NO VIDEO HERE" : video === "saved" ? "VIDEO SAVED ✓" : "SHARE VIDEO"}
+          </button>
+        )}
+      </div>
     </div>
   );
 };

@@ -1,0 +1,156 @@
+/* The live pit lane: same look as the offline pit drawer (pitSheet.css, conditionStrip.css). */
+
+.live-pit {
+  display: grid;
+  gap: 9px;
+}
+
+/* STREET | SPORT | ELITE: lit = the tier you're looking at */
+.tier-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tier-seg {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 3px;
+  background: #141c29;
+  border: 1px solid #44546e;
+  border-radius: 9px;
+}
+
+.tier-seg button {
+  padding: 8px 0;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.8px;
+  color: #9daac2;
+  background: transparent;
+  border: 0;
+  border-radius: 7px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.tier-seg button.on {
+  color: #c9f3ff;
+  background: #2a3a55;
+  outline: 1px solid #57dfff;
+}
+
+.tier-seg button:disabled {
+  cursor: default;
+}
+
+/* the guest's bar: same tiers, greyed, a HOST tag on the right */
+.tier-bar.locked .tier-seg {
+  opacity: 0.6;
+}
+
+.tier-bar em {
+  font-style: normal;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.8px;
+  color: #9daac2;
+  border: 1px solid #44546e;
+  border-radius: 4px;
+  padding: 1px 5px;
+}
+
+/* the car picker: the offline pit's big select */
+.live-pit select {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 11px;
+  font: inherit;
+  font-size: 16px; /* 16px stops iPhones zooming in on tap */
+  font-weight: 800;
+  color: #f5f7ff;
+  background: #28344a;
+  border: 1px solid #44546e;
+  border-radius: 9px;
+}
+
+/* picked a car this pit stop: name on the left, NEXT RACE on the right */
+.pit-locked {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 11px;
+  background: #28344a;
+  border: 1px solid #44546e;
+  border-radius: 9px;
+  opacity: 0.8;
+}
+
+.pit-locked b {
+  font-size: 16px;
+}
+
+.pit-locked span {
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.8px;
+  color: #a5b3ca;
+}
+
+/* ENGINE · TIRES, each with its price under the bar */
+.pit-tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.pit-tiles .mini-tile em {
+  margin-top: 3px;
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.6px;
+  white-space: nowrap;
+  color: #ffb3bc;
+}
+
+.pit-terms,
+.pit-error {
+  margin: 2px 0 0;
+  font-size: 13px;
+  text-align: center;
+  color: #c8d4e5;
+}
+
+.pit-error {
+  color: #ff8e9e;
+}
+
+.live-pit .live-cta {
+  margin-top: 0;
+  padding: 13px;
+  font-size: 16px;
+}
+
+/* the guest left: SHARE LINK + LEAVE ROOM side by side */
+.pit-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+/* the room card's header while the pit lane is open: PIT LANE · wallet, ← RESULT */
+.lobby-head .pit-wallet {
+  color: #f3d083;
+  letter-spacing: 0.5px;
+}
+
+/* PIT LANE on the result card: the prototype's cyan outline */
+.live-cta.pit {
+  color: #c9f3ff;
+  background: #2a3a55;
+  border-color: #57dfff;
+}

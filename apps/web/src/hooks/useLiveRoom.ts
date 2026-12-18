@@ -11,13 +11,14 @@ import {
   type ServerMessage,
 } from "@redline/shared";
 import type { FeedEntry } from "../game/feed";
-import { CLOSED_ENTRY, LOST_ENTRY, leftEntry, rematchEntry } from "../game/liveText";
+import { CLOSED_ENTRY, LOST_ENTRY, noticeEntry, rematchEntry } from "../game/liveText";
 import { bestSample, sampleFrom, type ClockSample } from "../live/clock";
 import { connect, type Connection } from "../live/connection";
 import { getIdentity } from "../live/identity";
 import { markHeard, pushOppTap, resetRemote } from "../live/remote";
 import { useBanner } from "./useBanner";
 import { useLiveGears } from "./useLiveGears";
+import { useLivePit } from "./useLivePit";
 import { useLiveRace } from "./useLiveRace";
 import { useTrackside } from "./useTrackside";
 
@@ -89,6 +90,7 @@ export const useLiveRoom = create<LiveRoomState>()((set, get) => {
     conn?.close();
     useLiveRace.getState().clear(); // the garage goes back to your offline car
     useLiveGears.getState().clear();
+    useLivePit.getState().hide(); // next room starts on its result, not the pit lane
     set({ ...CLEAR, status: "idle" });
     void get().loadWallet();
   };
@@ -102,6 +104,7 @@ export const useLiveRoom = create<LiveRoomState>()((set, get) => {
         const rival = msg.room.players.find((_, i) => i !== msg.room.you);
         const offeredBefore = before?.players.find((_, i) => i !== before.you)?.rematch ?? false;
         if (msg.room.phase === "result" && rival?.rematch && !offeredBefore) announce(rematchEntry(rival.name));
+        if (msg.room.phase === "lobby") useLivePit.getState().hide(); // someone new joined: the lobby takes over
         set({ room: msg.room, wallet: msg.room.credits, error: null });
         return;
       }
@@ -110,6 +113,7 @@ export const useLiveRoom = create<LiveRoomState>()((set, get) => {
         return;
       case "start":
         resetRemote(); // a fresh race: no leftover taps from the last one
+        useLivePit.getState().hide(); // out of the pit lane and onto the line
         set({ start: { seed: msg.seed, startAt: msg.startAt, racers: msg.racers }, result: null });
         return;
       case "result": {
@@ -127,9 +131,13 @@ export const useLiveRoom = create<LiveRoomState>()((set, get) => {
       case "oppBeat":
         markHeard(); // they're still there: their car stays solid
         return;
-      case "notice":
-        announce(leftEntry(msg.notice)); // "Jay left the room · +50 CR"
+      case "notice": {
+        // "Jay left the room", "Havoc switched to Lexus LFA", "Jay pitted · new tires"...
+        const room = get().room;
+        const rival = room?.players.find((_, i) => i !== room.you)?.name ?? get().rivalName;
+        announce(noticeEntry(msg.notice, rival || "Your rival"));
         return;
+      }
       case "closed":
         // host_left was already announced by its notice; the others get their own line
         if (msg.reason !== "host_left") announce(CLOSED_ENTRY[msg.reason]);
@@ -231,6 +239,7 @@ export const useLiveRoom = create<LiveRoomState>()((set, get) => {
     send: (msg) => connection?.send(msg),
 
     // Tell the room, then go back to the live panel. Also how a rematch is declined or cancelled.
+    // Pit lane: car changes ({ type: "car" }) and repairs ({ type: "repair" }) go through send too.
     leave: () => {
       connection?.send({ type: "leave" });
       backToPanel();

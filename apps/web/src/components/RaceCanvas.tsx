@@ -134,7 +134,6 @@ export const RaceCanvas = (props: RaceCanvasProps) => {
         advanceRace(run, raceClockS(startedAtRef.current, nowMs));
         updateEffects(fx, run, playerIndex, layout, clockS, !remote); // live: the verdict is the referee's, below
       }
-      // Live: VICTORY/DEFEAT comes from the server's referee, once its result arrives.
       const { verdict, record } = latest.current;
       if (remote && verdict && !fx.sawRaceOver) showVerdict(fx, verdict, clockS);
       // The video ends a moment after the verdict, so it's in the clip.
@@ -190,8 +189,10 @@ export const RaceCanvas = (props: RaceCanvasProps) => {
     if (!started) return;
     waitingRef.current = false;
     startedAtRef.current = startAtMs ?? performance.now();
-    // Live: start filming now, from the line through the countdown to the verdict.
-    if (latest.current.record && canvasRef.current) useClip.getState().start(canvasRef.current);
+    const sound = soundRef.current;
+    if (sound) resumeSound(sound); // a rematch starts with no tap on the track, so wake the audio here
+    // Live: start filming now, from the line through the countdown to the verdict, with the race's sound.
+    if (latest.current.record && canvasRef.current) useClip.getState().start(canvasRef.current, sound?.tap?.stream ?? null);
   }, [setup, started, startAtMs]);
 
   // App asked to end the race (↻ or R): hand back what happened so far, wear included.

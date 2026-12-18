@@ -1,24 +1,29 @@
 import { roster } from "../cars/roster";
-import { applyWear, canRace, conditionOf, type Garage, type Wear } from "../economy/garage";
+import type { Tier } from "../cars/types";
+import { applyWear, canRace, conditionOf, repair as repairCar, type Garage, type Service, type Wear } from "../economy/garage";
 import { COUNTDOWN_SECONDS, isValidLog, type RaceInput } from "../sim/inputs";
 import { MAX_RACE_S } from "../sim/race";
 import { leavePenaltyFor, potFor, refillIfBroke } from "./money";
 import { acceptTap, judge, liveSetup, raceTimeAt, standingsAt } from "./referee";
-import type { ClientMessage, CloseReason, ErrorCode, RacerSetup, RoomPhase, RoomSettings, RoomView, ServerMessage } from "./protocol";
+import type { ClientMessage, CloseReason, ErrorCode, RacerSetup, RoomNotice, RoomPhase, RoomSettings, RoomView, ServerMessage } from "./protocol";
 
 // The rules of a live room, as pure functions: (room, event, now) → new room + messages to send + money to save.
 // No sockets, no database, no clock. The Durable Object does those and calls this, so every rule is testable.
 
 export const LOBBY_MS = 10_000; // ready timer: the race starts when it runs out, or sooner if both are ready
 export const START_LEAD_MS = 1_500; // the start message goes out this long before the countdown, so it arrives first
-export const WAITING_MS = 60_000; // a room closes after a minute: one driver and nobody joins, or a result and no rematch
+export const WAITING_MS = 90_000; // a room closes after 90 s: one driver and nobody joins, or a result and no rematch (time to pit)
 export const QUIT_MS = 3_000; // racing: this long without a heartbeat (they come 10×/s) and you've quit
 
 // Who's in the room:
 // · Racing: your socket closes, you tap LEAVE, or 3 s without a heartbeat → you quit. You forfeit on the spot.
 // · Lobby: gone when the 10 s timer ends → you left (half your stake to the other driver).
 // · Result: gone → you left.
-// · Waiting: the host's room stays open while they're away (sharing the link), until its minute is up.
+// · Waiting: the host's room stays open while they're away (sharing the link), until its 90 s are up.
+//
+// The pit lane (waiting or result): repairs any time; one car change per pit stop (carLocked until the next race).
+// The host's car from another tier moves the room to that tier, and the guest's car moves with it.
+// Any car change or repair clears both rematch offers: nobody races a car they didn't see.
 
 // ── State ──
 
@@ -30,6 +35,7 @@ export type LivePlayer = {
   readonly garage: Garage; // same
   readonly ready: boolean;
   readonly rematch: boolean;
+  readonly carLocked: boolean; // changed car in this pit stop: locked until the next race (or a new opponent)
   readonly goneSince: number | null; // null: connected. Otherwise when their socket closed.
   readonly lastSeen: number; // their last message: racing, 3 s past this means they quit
 };
@@ -76,7 +82,7 @@ export type RaceOutcome = {
 export type RoomEvent =
   | { readonly kind: "join"; readonly joining: Joining }
   | { readonly kind: "message"; readonly playerId: string; readonly msg: ClientMessage }
-  | { readonly kind: "disconnect"; readonly playerId: string } // the socket closed (not a LEAVE tap)
+  | { readonly kind: "disconnect"; readonly playerId: string } // the socket dropped (not a LEAVE tap)
   | { readonly kind: "tick" } // the room's alarm went off
   | { readonly kind: "raceOver"; readonly outcome: RaceOutcome };
 
@@ -84,6 +90,7 @@ export type Outgoing = { readonly to: string; readonly msg: ServerMessage }; // 
 
 // Money and wear for the database, as changes (+90 CR, −2% engine), never totals.
 // Deltas stay correct even if something else (the repair shop) changed the row meanwhile.
+// A repair is wear below zero: −30 tires puts 30% back.
 export type Change = {
   readonly playerId: string;
   readonly credits: number;
@@ -117,7 +124,7 @@ const viewFor = (room: Room, me: LivePlayer, you: number): RoomView => ({
   settings: room.settings,
   phase: room.phase,
   players: room.players.map((p) => ({
-    name: p.name, carId: p.carId, condition: conditionNow(p), ready: p.ready, connected: isHere(p), rematch: p.rematch,
+    name: p.name, carId: p.carId, condition: conditionNow(p), ready: p.ready, connected: isHere(p), rematch: p.rematch, carLocked: p.carLocked,
   })),
   you,
   credits: me.credits,
@@ -150,11 +157,25 @@ const update = (room: Room, playerId: string, patch: Partial<LivePlayer>): Room 
 const closedTo = (players: readonly LivePlayer[], reason: CloseReason): Outgoing[] =>
   players.filter(isHere).map((p) => ({ to: p.playerId, msg: { type: "closed", reason } }));
 
-// Back to waiting for a friend, with whoever's left. The room closes in a minute unless someone joins.
+// Back to waiting for a friend, with whoever's left. The room closes in 90 s unless someone joins.
+// A new opponent means a fresh pit stop: the car unlocks.
 const waitingAgain = (room: Room, players: readonly LivePlayer[], now: number): Room => ({
   ...room, phase: "waiting", startsAt: null, expiresAt: now + WAITING_MS,
-  players: players.map((p) => ({ ...p, ready: false, rematch: false })),
+  players: players.map((p) => ({ ...p, ready: false, rematch: false, carLocked: false })),
 });
+
+// Everyone un-ready, every rematch offer withdrawn: something about the matchup changed.
+const clearOffers = (players: readonly LivePlayer[]): LivePlayer[] => players.map((p) => ({ ...p, ready: false, rematch: false }));
+
+// The tier moved: a car from it for this player. The first one A to Z that isn't broken in their garage.
+const firstCarOf = (tier: Tier, garage: Garage): string => {
+  const cars = roster.filter((c) => c.tier === tier).sort((a, b) => a.displayName.localeCompare(b.displayName));
+  return (cars.find((c) => canRace(conditionOf(garage, c.id))) ?? cars[0])?.id ?? "";
+};
+
+// A notice for everyone still connected, built per player (byYou, yourCarId differ).
+const noticeAll = (players: readonly LivePlayer[], build: (p: LivePlayer) => RoomNotice): Outgoing[] =>
+  players.filter(isHere).map((p) => ({ to: p.playerId, msg: { type: "notice", notice: build(p) } }));
 
 // A car this player may race here: exists, right tier, not broken. Null when it's fine.
 const carProblem = (room: Room, carId: string, garage: Garage): ErrorCode | null => {
@@ -172,7 +193,8 @@ const startRace = (room: Room, now: number): Step => {
   const { stake } = room.settings;
   const round = room.round + 1;
   // lastSeen from the countdown's start: heartbeats begin as soon as each phone gets the start message
-  const players = room.players.map((p) => ({ ...p, credits: p.credits - stake, ready: false, rematch: false, lastSeen: now + START_LEAD_MS }));
+  // A race ends the pit stop: everyone's car unlocks for the next one.
+  const players = room.players.map((p) => ({ ...p, credits: p.credits - stake, ready: false, rematch: false, carLocked: false, lastSeen: now + START_LEAD_MS }));
   const race: LiveRace = {
     seed: `${room.code}-${round}`,
     startAt: now + START_LEAD_MS,
@@ -186,8 +208,8 @@ const startRace = (room: Room, now: number): Step => {
   return changed(next, starts, players.map((p) => ({ playerId: p.playerId, credits: -stake })));
 };
 
-// A driver who's gone when the race is decided (quit mid-race) forfeits: no finish time, no pay.
-// The one still here wins the pot. Both gone: nobody wins, stakes go back.
+// A driver who's gone when the race is decided (left, or dropped and never came back) forfeits:
+// no finish time, no pay. The one still here wins the pot. Both gone: nobody wins, stakes go back.
 const withForfeits = (room: Room, race: LiveRace, outcome: RaceOutcome): RaceOutcome & { readonly forfeit: boolean } => {
   const here = race.playerIds.map((id) => room.players.some((p) => p.playerId === id && isHere(p)));
   if (here.every(Boolean)) return { ...outcome, forfeit: false };
@@ -204,7 +226,7 @@ const withForfeits = (room: Room, race: LiveRace, outcome: RaceOutcome): RaceOut
 
 // The referee's verdict: pay the pot (or refund a no-finish), apply wear, refill anyone broke.
 // Anyone gone by now forfeits, then leaves right away: no seat held after a race.
-// The result then stands for a minute: a rematch from both starts the next race, otherwise the room closes.
+// The result then stands for 90 s: a rematch from both starts the next race, otherwise the room closes.
 const settle = (room: Room, raw: RaceOutcome, now: number): Step => {
   const { race } = room;
   if (room.phase !== "racing" || !race) return nothing(room);
@@ -277,13 +299,56 @@ const leaveAll = (room: Room, leavers: readonly LivePlayer[], now: number): Step
   leavers.reduce<Step>((step, p) => (step.room ? merge(step, leave(step.room, p.playerId, now)) : step), nothing(room));
 
 // The socket closed. Racing: you quit. Result: you left. Lobby: un-readied, and if you're still gone when the
-// 10 s timer ends you've left. Waiting (the host alone): the room holds until its minute is up.
+// 10 s timer ends you've left. Waiting (the host alone): the room holds until its 90 s are up.
 const disconnect = (room: Room, playerId: string, now: number): Step => {
   const me = room.players.find((p) => p.playerId === playerId);
   if (!me || !isHere(me)) return nothing(room);
   if (room.phase === "racing") return quit(room, [playerId], now);
   if (room.phase === "result") return leave(room, playerId, now);
   return changed(update(room, playerId, { goneSince: now, ready: false }));
+};
+
+// ── The pit lane ──
+
+// A new car. Lobby: same tier, as often as you like. Pit lane (waiting or result): once per pit stop,
+// and the host's car from another tier moves the room there, taking the guest's car with it.
+const switchCar = (room: Room, me: LivePlayer, carId: string): Step => {
+  if (room.phase === "racing") return fail(room, me.playerId, "not_now");
+  const car = carById(carId);
+  if (!car) return fail(room, me.playerId, "bad_message");
+  const pit = room.phase !== "lobby";
+  if (pit && me.carLocked) return fail(room, me.playerId, "car_locked");
+  const newTier = car.tier !== room.settings.tier ? car.tier : null;
+  if (newTier && (!pit || me.playerId !== room.hostId)) return fail(room, me.playerId, "wrong_tier"); // only the host, only in the pit
+  if (!canRace(conditionOf(me.garage, carId))) return fail(room, me.playerId, "car_broken");
+
+  const settings = newTier ? { ...room.settings, tier: newTier } : room.settings;
+  const moved = new Map<string, string>(); // playerId → the car the tier change put them in
+  const players = clearOffers(room.players).map((p) => {
+    if (p.playerId === me.playerId) return { ...p, carId, carLocked: pit };
+    if (!newTier || carById(p.carId)?.tier === newTier) return p;
+    const theirs = firstCarOf(newTier, p.garage);
+    moved.set(p.playerId, theirs);
+    return { ...p, carId: theirs }; // not their pick: they still get their one change
+  });
+  const notices = noticeAll(players, (p) => ({
+    kind: "switched", name: me.name, byYou: p.playerId === me.playerId, carId, tier: newTier, yourCarId: moved.get(p.playerId) ?? null,
+  }));
+  return changed({ ...room, settings, players }, notices);
+};
+
+// A repair from the pit lane, re-priced here (never trust a price from the game). Paid from the live wallet.
+const repairMine = (room: Room, me: LivePlayer, service: Service): Step => {
+  if (room.phase === "racing") return fail(room, me.playerId, "not_now");
+  const done = repairCar(me.credits, me.garage, me.carId, service);
+  if (!done) return fail(room, me.playerId, "cant_afford");
+  const before = conditionNow(me);
+  const after = conditionOf(done.garage, me.carId);
+  const wear: Wear = { engine: before.engineHealth - after.engineHealth, tires: before.tireHealth - after.tireHealth }; // below zero: a fix
+  const players = clearOffers(room.players).map((p) => (p.playerId === me.playerId ? { ...p, credits: done.credits, garage: done.garage } : p));
+  const change: Change = { playerId: me.playerId, credits: done.credits - me.credits, wear: { carId: me.carId, wear } };
+  const notices = noticeAll(players, (p) => ({ kind: "pitted", name: me.name, byYou: p.playerId === me.playerId, service }));
+  return changed({ ...room, players }, notices, [change]);
 };
 
 // ── Taps and the referee ──
@@ -325,7 +390,7 @@ const join = (room: Room, j: Joining, now: number): Step => {
   const credits = refillIfBroke(j.credits);
   if (credits < room.settings.stake) return fail(room, j.playerId, "cant_afford");
 
-  const player: LivePlayer = { ...j, credits, ready: false, rematch: false, goneSince: null, lastSeen: now };
+  const player: LivePlayer = { ...j, credits, ready: false, rematch: false, carLocked: false, goneSince: null, lastSeen: now };
   const players = [...room.players, player];
   const full = players.length === 2;
   const next: Room = {
@@ -336,7 +401,9 @@ const join = (room: Room, j: Joining, now: number): Step => {
     expiresAt: full ? null : room.expiresAt,
   };
   const refill: Change[] = credits !== j.credits ? [{ playerId: j.playerId, credits: credits - j.credits }] : [];
-  return changed(next, [], refill);
+  // The one already here (the host, sharing the link) hears who joined.
+  const hello: Outgoing[] = room.players.filter(isHere).map((p) => ({ to: p.playerId, msg: { type: "notice", notice: { kind: "joined", name: j.name } } }));
+  return changed(next, hello, refill);
 };
 
 const onMessage = (room: Room, playerId: string, msg: ClientMessage, now: number): Step => {
@@ -353,12 +420,11 @@ const handleMessage = (room: Room, playerId: string, msg: ClientMessage, now: nu
     case "join":
       return fail(room, playerId, "not_now"); // already in: joins arrive as their own event
 
-    case "car": {
-      if (room.phase === "racing") return fail(room, playerId, "not_now");
-      const problem = carProblem(room, msg.carId, me.garage);
-      if (problem) return fail(room, playerId, problem);
-      return changed(update(room, playerId, { carId: msg.carId, ready: false })); // new car: ready again
-    }
+    case "car":
+      return switchCar(room, me, msg.carId);
+
+    case "repair":
+      return repairMine(room, me, msg.service);
 
     case "ready": {
       if (room.phase !== "lobby") return fail(room, playerId, "not_now");
@@ -391,6 +457,7 @@ const handleMessage = (room: Room, playerId: string, msg: ClientMessage, now: nu
       if (room.phase !== "result") return fail(room, playerId, "not_now");
       if (me.credits < room.settings.stake) return fail(room, playerId, "cant_afford");
       if (!canRace(conditionNow(me))) return fail(room, playerId, "car_broken");
+      if (carById(me.carId)?.tier !== room.settings.tier) return fail(room, playerId, "wrong_tier");
       const next = update(room, playerId, { rematch: true });
       if (next.players.length < 2 || !next.players.every((p) => p.rematch)) return changed(next);
       return startRace(next, now);
@@ -403,7 +470,7 @@ const handleMessage = (room: Room, playerId: string, msg: ClientMessage, now: nu
 
 // The alarm. Racing: anyone 3 s silent has quit; otherwise the referee's safety check.
 // Lobby timer ran out: start, unless someone's still gone (then they count as leaving).
-// Waiting or result: the room's minute is up.
+// Waiting or result: the room's 90 s are up.
 const tick = (room: Room, now: number): Step => {
   if (room.phase === "racing") {
     const silent = room.players.filter((p) => isHere(p) && now >= p.lastSeen + QUIT_MS);
@@ -419,7 +486,7 @@ const tick = (room: Room, now: number): Step => {
   if (room.phase === "waiting" && room.expiresAt !== null && now >= room.expiresAt) {
     return { room: null, out: closedTo(room.players, "expired"), changes: [] };
   }
-  // A result nobody rematched in a minute: the room closes for both.
+  // A result nobody rematched in 90 s: the room closes for both.
   if (room.phase === "result" && room.expiresAt !== null && now >= room.expiresAt) {
     return { room: null, out: closedTo(room.players, "no_rematch"), changes: [] };
   }
@@ -452,5 +519,5 @@ export const nextAlarm = (room: Room): number | null => {
     return Math.min(...quitLines, room.race.startAt + (COUNTDOWN_SECONDS + MAX_RACE_S + 1) * 1000);
   }
   if (room.phase === "lobby") return room.startsAt; // gone players are settled when it runs out
-  return room.expiresAt; // waiting or result: the room's minute
+  return room.expiresAt; // waiting or result: the room's 90 s
 };

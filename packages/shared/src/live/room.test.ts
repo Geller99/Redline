@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { roster } from "../cars/roster";
 import { LIVE_REFILL_CREDITS, potFor } from "./money";
 import type { ClientMessage } from "./protocol";
 import { LOBBY_MS, QUIT_MS, START_LEAD_MS, WAITING_MS, createRoom, nextAlarm, stepRoom, type Joining, type Room, type RoomEvent, type Step } from "./room";
@@ -93,13 +94,13 @@ describe("leaving", () => {
     ]);
   });
 
-  it("the host's room holds while they're away sharing the link, until its minute is up", () => {
+  it("the host's room holds while they're away sharing the link, until its 90 s are up", () => {
     const r = stepRoom(run(room(), [join(havoc), 0]).room!, { kind: "disconnect", playerId: "havoc" }, 1000).room!;
     expect(r.players[0]?.goneSince).toBe(1000);
     expect(nextAlarm(r)).toBe(WAITING_MS);
     const back = stepRoom(r, join(havoc), 30_000).room!; // back from WhatsApp: same room
     expect(back.players[0]?.goneSince).toBeNull();
-    expect(stepRoom(r, { kind: "tick" }, WAITING_MS).room).toBeNull(); // never came back: the room's minute is up
+    expect(stepRoom(r, { kind: "tick" }, WAITING_MS).room).toBeNull(); // never came back: the room's 90 s are up
   });
 
   it("still gone when the lobby timer ends: that counts as leaving", () => {
@@ -116,12 +117,12 @@ describe("leaving", () => {
     expect(step.room?.phase).toBe("waiting"); // Jay's out; Havoc (the host) keeps the room
   });
 
-  it("a room nobody joins closes after a minute", () => {
+  it("a room nobody joins closes after 90 s", () => {
     const r = run(room(), [join(havoc), 0]).room!;
     expect(stepRoom(r, { kind: "tick" }, WAITING_MS).room).toBeNull();
   });
 
-  it("a driver who drops after the race leaves at once: the room waits a minute for someone new", () => {
+  it("a driver who drops after the race leaves at once: the room waits 90 s for someone new", () => {
     const wear = [{ engine: 1, tires: 1 }, { engine: 1, tires: 1 }];
     const done = stepRoom(racing(), { kind: "raceOver", outcome: { winner: 1, timesS: [8, 7.5], marginM: 9, wear } }, 15000).room!;
     const step = stepRoom(done, { kind: "disconnect", playerId: "jay" }, 16000);
@@ -200,7 +201,7 @@ describe("racing and settling", () => {
     expect(step.out.filter((o) => o.msg.type === "start").length).toBe(2);
   });
 
-  it("a result nobody rematches closes the room for both after a minute", () => {
+  it("a result nobody rematches closes the room for both after 90 s", () => {
     const none = { engine: 0, tires: 0 };
     const done = stepRoom(racing(), { kind: "raceOver", outcome: { winner: 1, timesS: [8, 7], marginM: 2, wear: [none, none] } }, 15000).room!;
     expect(done.expiresAt).toBe(15000 + WAITING_MS);
@@ -218,5 +219,68 @@ describe("racing and settling", () => {
     expect(step.room?.phase).toBe("waiting");
     expect(step.room?.players.map((p) => p.playerId)).toEqual(["havoc"]);
     expect(step.room?.expiresAt).toBe(17000 + WAITING_MS);
+  });
+});
+
+describe("the pit lane", () => {
+  // A finished race: Havoc won, both cars took a little wear (Havoc's tires are at 94%).
+  const wear = [{ engine: 2, tires: 6 }, { engine: 1, tires: 5 }];
+  const result = () => stepRoom(racing(), { kind: "raceOver", outcome: { winner: 0, timesS: [7.4, 7.7], marginM: 3, wear } }, 15000).room!;
+  const tierOf = (carId: string | undefined) => roster.find((c) => c.id === carId)?.tier;
+
+  it("someone joining tells the host who it is", () => {
+    const step = stepRoom(run(room(), [join(havoc), 0]).room!, join(jay), 1000);
+    expect(step.out.find((o) => o.to === "havoc" && o.msg.type === "notice")?.msg).toEqual({ type: "notice", notice: { kind: "joined", name: "Jay" } });
+  });
+
+  it("a repair is paid from the live wallet, saved as a negative delta, and clears both rematch offers", () => {
+    const offered = stepRoom(result(), say("jay", { type: "rematch" }), 16000).room!;
+    const step = stepRoom(offered, say("havoc", { type: "repair", service: "newTires" }), 17000);
+    const me = step.room?.players[0];
+    expect(me?.garage["corvette-z06"]?.tireHealth).toBe(100);
+    expect(me?.credits).toBe(900 + potFor(100) - 3); // 6% of tires at 0.5 CR a percent
+    expect(step.changes).toEqual([{ playerId: "havoc", credits: -3, wear: { carId: "corvette-z06", wear: { engine: 0, tires: -6 } } }]);
+    expect(step.room?.players.every((p) => !p.rematch)).toBe(true);
+    expect(step.out.find((o) => o.to === "jay" && o.msg.type === "notice")?.msg).toMatchObject({ notice: { kind: "pitted", name: "Havoc", byYou: false } });
+  });
+
+  it("one car change per pit stop; the next race unlocks it", () => {
+    const switched = stepRoom(result(), say("jay", { type: "car", carId: "supra-mk4" }), 16000);
+    expect(switched.room?.players[1]).toMatchObject({ carId: "supra-mk4", carLocked: true });
+    expect(switched.out.find((o) => o.to === "havoc" && o.msg.type === "notice")?.msg).toMatchObject({ notice: { kind: "switched", name: "Jay", carId: "supra-mk4", tier: null } });
+    expect(stepRoom(switched.room!, say("jay", { type: "car", carId: "mustang-gt" }), 16500).out[0]?.msg).toEqual({ type: "error", code: "car_locked" });
+    const next = run(switched.room!, [say("havoc", { type: "rematch" }), 17000], [say("jay", { type: "rematch" }), 17500]).room!;
+    expect(next.phase).toBe("racing");
+    expect(next.players.every((p) => !p.carLocked)).toBe(true);
+  });
+
+  it("only the host can change the tier", () => {
+    expect(stepRoom(result(), say("jay", { type: "car", carId: "lexus-lfa" }), 16000).out[0]?.msg).toEqual({ type: "error", code: "wrong_tier" });
+  });
+
+  it("the host's elite car moves the room to elite and takes the guest's car with it", () => {
+    const step = stepRoom(result(), say("havoc", { type: "car", carId: "lexus-lfa" }), 16000);
+    expect(step.room?.settings.tier).toBe("elite");
+    const jaysCar = step.room?.players[1]?.carId;
+    expect(tierOf(jaysCar)).toBe("elite");
+    expect(step.room?.players[1]?.carLocked).toBe(false); // the move wasn't Jay's pick: he still gets one
+    expect(step.out.find((o) => o.to === "jay" && o.msg.type === "notice")?.msg).toEqual({
+      type: "notice", notice: { kind: "switched", name: "Havoc", byYou: false, carId: "lexus-lfa", tier: "elite", yourCarId: jaysCar },
+    });
+    // Both can rematch straight away in the new tier.
+    const next = run(step.room!, [say("havoc", { type: "rematch" }), 17000], [say("jay", { type: "rematch" }), 17500]).room!;
+    expect(next.phase).toBe("racing");
+  });
+
+  it("the guest leaving unlocks the host's car: a new opponent is a fresh pit stop", () => {
+    const locked = stepRoom(result(), say("havoc", { type: "car", carId: "supra-mk4" }), 16000).room!;
+    const step = stepRoom(locked, say("jay", { type: "leave" }), 17000);
+    expect(step.room?.phase).toBe("waiting");
+    expect(step.room?.players[0]?.carLocked).toBe(false);
+  });
+
+  it("no pit work mid-race", () => {
+    expect(stepRoom(racing(), say("havoc", { type: "repair", service: "newTires" }), 9000).out[0]?.msg).toEqual({ type: "error", code: "not_now" });
+    expect(stepRoom(racing(), say("havoc", { type: "car", carId: "supra-mk4" }), 9000).out[0]?.msg).toEqual({ type: "error", code: "not_now" });
   });
 });

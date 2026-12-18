@@ -1,9 +1,11 @@
 import { serverNow } from "../live/clock";
-import { carName, mmss, termsLine } from "../game/liveText";
+import { carName, credits, mmss, termsLine } from "../game/liveText";
 import { useLiveGears } from "../hooks/useLiveGears";
 import { useLiveMode } from "../hooks/useLiveMode";
+import { useLivePit } from "../hooks/useLivePit";
 import { useLiveRoom } from "../hooks/useLiveRoom";
 import { useTicker } from "../hooks/useTicker";
+import { LivePitBox } from "./LivePitBox";
 import { LiveResultBox } from "./LiveResultBox";
 import { TierCarSelect } from "./TierCarSelect";
 import "../styles/live.css";
@@ -12,7 +14,8 @@ const LOBBY_S = 10; // matches the server's LOBBY_MS: the bar is full at 10 s
 const URGENT_MS = 30_000; // the last 30 s before the room closes: LEAVE turns red
 
 // The room card (left panel on desktop, the sheet on a phone), like the prototype:
-// waiting → who's in + invite · lobby → timer, car, READY · racing → gears · result → the result card.
+// waiting → who's in + invite · lobby → timer, car, READY · racing → gears · result → the result card,
+// or the pit lane in its place (PIT LANE on the result card; ← RESULT goes back).
 export const LobbyBox = () => {
   const room = useLiveRoom((s) => s.room);
   const result = useLiveRoom((s) => s.result);
@@ -22,6 +25,8 @@ export const LobbyBox = () => {
   const gears = useLiveGears((s) => s.gears);
   const askLeave = useLiveMode((s) => s.askLeave);
   const openDialog = useLiveMode((s) => s.openDialog);
+  const pitOpen = useLivePit((s) => s.open);
+  const hidePit = useLivePit((s) => s.hide);
   useTicker(room !== null && room.phase !== "racing"); // re-render 5×/s while a timer runs
 
   if (!room) return null;
@@ -31,6 +36,7 @@ export const LobbyBox = () => {
   const secondsLeft = room.startsAt === null ? LOBBY_S : Math.max(0, (room.startsAt - serverNow(clock)) / 1000);
   const closesIn = room.expiresAt === null ? null : room.expiresAt - serverNow(clock);
   const urgent = closesIn !== null && closesIn <= URGENT_MS && phase !== "lobby";
+  const inPit = afterRace && pitOpen;
   const heading = `ROOM ${room.code}${phase === "racing" ? " · RACING" : afterRace ? " · RESULT" : ""}${reconnecting ? " · RECONNECTING…" : ""}`;
 
   // Each driver's status on the right: ready or not in the lobby, their gear mid-race.
@@ -39,13 +45,23 @@ export const LobbyBox = () => {
 
   return (
     <div className="seriesbox lobby">
-      <div className="lobby-head">
-        <b>{heading}</b>
-        {/* no LEAVE mid-race here: the LIVE pill asks, since leaving then forfeits. Red when the room's about to close. */}
-        {phase !== "racing" && <button type="button" className={urgent ? "urgent" : ""} onClick={askLeave}>LEAVE</button>}
-      </div>
+      {inPit ? (
+        <div className="lobby-head">
+          <b>PIT LANE · <span className="pit-wallet">{credits(room.credits)}</span></b>
+          {/* back to the result: the result is still there, the pit lane just sat on top of it */}
+          {result && <button type="button" onClick={hidePit}>← RESULT</button>}
+        </div>
+      ) : (
+        <div className="lobby-head">
+          <b>{heading}</b>
+          {/* no LEAVE mid-race here: the LIVE pill asks, since leaving then forfeits. Red when the room's about to close. */}
+          {phase !== "racing" && <button type="button" className={urgent ? "urgent" : ""} onClick={askLeave}>LEAVE</button>}
+        </div>
+      )}
 
-      {afterRace ? (
+      {inPit ? (
+        <LivePitBox />
+      ) : afterRace ? (
         <LiveResultBox />
       ) : (
         <>

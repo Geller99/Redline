@@ -8,20 +8,23 @@ type TierCarSelectProps = {
 };
 
 // Cars of one tier only, A to Z: what you can race in this room.
-export const TierCarSelect = ({ tier, carId, disabled, onPick }: TierCarSelectProps) => (
-  <select
-    value={carId}
-    disabled={disabled}
-    onChange={(e) => {
-      e.currentTarget.blur(); // Space shifts, it doesn't reopen the dropdown
-      onPick(e.currentTarget.value);
-    }}
-  >
-    {roster
-      .filter((c) => c.tier === tier)
-      .sort((a, b) => a.displayName.localeCompare(b.displayName))
-      .map((car) => (
+// The host browsing another tier in the pit lane isn't in one of these cars yet: "Pick a car…" shows until they do.
+export const TierCarSelect = ({ tier, carId, disabled, onPick }: TierCarSelectProps) => {
+  const cars = roster.filter((c) => c.tier === tier).sort((a, b) => a.displayName.localeCompare(b.displayName));
+  const inList = cars.some((c) => c.id === carId);
+  return (
+    <select
+      value={inList ? carId : ""}
+      disabled={disabled}
+      onChange={(e) => {
+        e.currentTarget.blur(); // Space shifts, it doesn't reopen the dropdown
+        if (e.currentTarget.value) onPick(e.currentTarget.value);
+      }}
+    >
+      {!inList && <option value="" disabled>Pick a car…</option>}
+      {cars.map((car) => (
         <option key={car.id} value={car.id}>{car.displayName} · {car.engineName}</option>
       ))}
-  </select>
-);
+    </select>
+  );
+};
