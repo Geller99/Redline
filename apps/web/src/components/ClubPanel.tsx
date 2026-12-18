@@ -1,5 +1,6 @@
 import type { CarProfile, Tier } from "@redline/shared";
 import type { Bank } from "../game/bank/bank";
+import { selectSignInStep, useAccount } from "../hooks/useAccount";
 import { useLiveMode } from "../hooks/useLiveMode";
 import { selectInRoom, useLiveRoom } from "../hooks/useLiveRoom";
 import type { RaceSession } from "../hooks/useRaceSession";
@@ -7,6 +8,7 @@ import { LivePanel } from "./LivePanel";
 import { LobbyBox } from "./LobbyBox";
 import { RacePanel } from "./RacePanel";
 import { SeriesBox } from "./SeriesBox";
+import { SignInFlow } from "./SignInFlow";
 import { TracksideFeed } from "./TracksideFeed";
 
 type ClubPanelProps = {
@@ -20,10 +22,23 @@ const carLine = (car: CarProfile): string => `${car.displayName} · ${car.engine
 
 // The left panel: what you race, for how much, against whom, and what's happened at the track.
 // LIVE on: the series box becomes the live box (mode, entry, START GAME), then the room card once you're in a room.
+// LIVE on but signed out (DeskAccEmail/Code/Name): just the sign-in steps in the live box, then Trackside.
 export const ClubPanel = ({ session, bank }: ClubPanelProps) => {
   const [you, rival] = session.setup.racers;
   const live = useLiveMode((s) => s.live);
   const inRoom = useLiveRoom(selectInRoom);
+  const signingIn = useAccount(selectSignInStep) !== null;
+
+  if (live && signingIn) {
+    return (
+      <aside className="panel">
+        <div className="seriesbox live-box">
+          <SignInFlow />
+        </div>
+        <TracksideFeed />
+      </aside>
+    );
+  }
 
   const moneyBox = !live ? (
     <SeriesBox

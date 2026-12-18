@@ -1,10 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
-import { NAME_MAX } from "@redline/shared";
 import { liveErrorText, mmss, picksLine, termsLine } from "../game/liveText";
 import type { RaceConfig } from "../game/races";
 import { serverNow } from "../live/clock";
-import { getIdentity, setName } from "../live/identity";
 import { copyRoomLink, linkFor, shareRoom } from "../live/share";
 import { useLiveMode } from "../hooks/useLiveMode";
 import { useLiveRoom } from "../hooks/useLiveRoom";
@@ -34,7 +32,6 @@ export const PrivateMatchDialog = ({ config }: PrivateMatchDialogProps) => {
   const joinByCode = useLiveRoom((s) => s.joinByCode);
   const leave = useLiveRoom((s) => s.leave);
   const phone = usePhoneLayout();
-  const [name, setNameField] = useState(() => getIdentity().name);
   const [code, setCode] = useState("");
   const [copied, setCopied] = useState(false);
   const [slow, setSlow] = useState(false); // the room is taking too long to open
@@ -56,21 +53,16 @@ export const PrivateMatchDialog = ({ config }: PrivateMatchDialogProps) => {
     if (step && room && room.phase !== "waiting") closeDialog();
   }, [step, room, closeDialog]);
 
-  const saveName = () => setNameField(setName(name || getIdentity().name).name);
   const busy = status === "connecting";
   const roomCode = room?.code ?? "";
 
   const onCreate = async () => {
-    saveName();
     setSlow(false);
     await create({ finishM: config.distanceM, difficulty: config.difficulty, stake: config.entry, carId: config.carId });
     if (useLiveRoom.getState().status !== "ended") openDialog("room"); // failed: stay here so the error shows
   };
 
-  const onJoin = () => {
-    saveName();
-    void joinByCode(code, config.carId);
-  };
+  const onJoin = () => void joinByCode(code, config.carId);
 
   // Closing while you're the only one in your room cancels it (nothing at stake yet).
   const onClose = useCallback(() => {
@@ -91,19 +83,11 @@ export const PrivateMatchDialog = ({ config }: PrivateMatchDialogProps) => {
 
   const close = <button type="button" className="sd-close" aria-label="Close" onClick={onClose}>×</button>;
 
-  const nameField = (
-    <label className="sd-field">
-      YOUR NAME
-      <input value={name} maxLength={NAME_MAX} onChange={(e) => setNameField(e.currentTarget.value)} onBlur={saveName} />
-    </label>
-  );
-
   return (
     <StageModal open={step !== null} label="Private match" wide={step === "room"} onClose={onClose}>
       {step === "choose" && (
         <>
           <div className="sd-head"><span>PRIVATE MATCH</span>{close}</div>
-          {nameField}
           <button type="button" className="sd-choice sd-primary" disabled={busy} onClick={() => void onCreate()}>
             <b>CREATE ROOM</b>
             <small>Uses your picks: {picksLine(config.distanceM, config.difficulty, config.entry)}</small>
@@ -122,7 +106,6 @@ export const PrivateMatchDialog = ({ config }: PrivateMatchDialogProps) => {
             {phone ? <span>JOIN A ROOM</span> : <button type="button" className="sd-back" onClick={() => openDialog("choose")}>← BACK</button>}
             {close}
           </div>
-          {nameField}
           <span className="sd-label">ENTER ROOM CODE</span>
           <CodeDigits value={joinCode} onChange={setCode} />
           <button type="button" className="sd-primary" disabled={!/^\d{5}$/.test(code) || busy} onClick={onJoin}>

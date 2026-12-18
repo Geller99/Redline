@@ -14,8 +14,8 @@ import type { FeedEntry } from "../game/feed";
 import { CLOSED_ENTRY, LOST_ENTRY, noticeEntry, rematchEntry } from "../game/liveText";
 import { bestSample, sampleFrom, type ClockSample } from "../live/clock";
 import { connect, type Connection } from "../live/connection";
-import { getIdentity } from "../live/identity";
 import { markHeard, pushOppTap, resetRemote } from "../live/remote";
+import { useAccount } from "./useAccount";
 import { useBanner } from "./useBanner";
 import { useLiveGears } from "./useLiveGears";
 import { useLivePit } from "./useLivePit";
@@ -158,14 +158,10 @@ export const useLiveRoom = create<LiveRoomState>()((set, get) => {
     ...CLEAR,
     wallet: null,
 
-    // GET /api/players/:id: your live credits before you're in a room.
+    // Your live credits before you're in a room: the account's CR balance. Signed out: none.
     loadWallet: async () => {
-      try {
-        const res = await fetch(`/api/players/${getIdentity().playerId}`);
-        if (res.ok) set({ wallet: ((await res.json()) as { credits: number }).credits });
-      } catch {
-        // offline: the wallet just shows "—"
-      }
+      const me = await useAccount.getState().load();
+      set({ wallet: me ? me.balance : null });
     },
 
     // POST /api/rooms, then join the room we just made.
@@ -201,7 +197,6 @@ export const useLiveRoom = create<LiveRoomState>()((set, get) => {
 
     join: (code, carId) => {
       connection?.close(); // one room at a time
-      const { playerId, name } = getIdentity();
       set({ ...CLEAR, status: "connecting", code });
 
       const conn: Connection = connect(code, {
@@ -211,7 +206,7 @@ export const useLiveRoom = create<LiveRoomState>()((set, get) => {
           // On a reconnect, rejoin with the car you picked in the lobby, not the one you came in with.
           const room = get().room;
           const myCar = room ? room.players[room.you]?.carId : undefined;
-          conn.send({ type: "join", playerId, name, carId: myCar ?? carId });
+          conn.send({ type: "join", carId: myCar ?? carId }); // who you are rides on the session cookie
           for (let i = 0; i < PINGS; i++) setTimeout(() => ping(conn), i * PING_GAP_MS);
         },
         onMessage: (msg) => {

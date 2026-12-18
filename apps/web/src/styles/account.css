@@ -1,0 +1,192 @@
+/* Sign in to go live (AccEmail · AccCode · AccName). The same steps sit in the phone drawer and
+   in the desktop live box. Buttons reuse .live-cta, code boxes reuse .sd-digit (stageModal.css). */
+
+.acc-step {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+
+/* the grid gap spaces the buttons; .live-cta's own top margin (made for the live box) would double it */
+.acc-step .live-cta {
+  margin-top: 0;
+}
+
+/* Title on the left, ← BACK on the right: the sheet head's look */
+.acc-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 24px;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 1.6px;
+  color: #a5b3ca;
+}
+
+.acc-back,
+.acc-link {
+  padding: 4px 0;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  color: #6fc8ff;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.acc-link:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* EMAIL / DRIVER NAME over a full-width field */
+.acc-field {
+  display: grid;
+  gap: 6px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: #8796ae;
+}
+
+.acc-field input {
+  width: 100%;
+  min-width: 0;
+  height: 46px;
+  padding: 0 14px;
+  font: inherit;
+  font-size: 16px; /* 16px: iOS doesn't zoom in on focus */
+  font-weight: 800;
+  letter-spacing: 0;
+  color: #f5f7ff;
+  background: #0e1623;
+  border: 1px solid #40506b;
+  border-radius: 8px;
+}
+
+.acc-field input:focus {
+  outline: none;
+  border-color: #6fc8ff;
+}
+
+/* the driver name is typed the way it will look on the cards */
+.acc-field input.acc-name {
+  font-size: 18px;
+  font-style: italic;
+  font-weight: 900;
+}
+
+/* "6-digit code sent to havoc@gmail.com" */
+.acc-sent {
+  margin: -2px 0 0;
+  font-size: 12px;
+  color: #9daac2;
+}
+
+.acc-sent b {
+  color: #f5f7ff;
+}
+
+/* six boxes instead of the room code's five */
+.acc-code .sd-digits {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+/* Resend in 0:28 ........ WRONG EMAIL? */
+.acc-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  color: #93a2b8;
+}
+
+.acc-error,
+.acc-check {
+  margin: -4px 0 0;
+  font-size: 11px;
+  font-weight: 700;
+  color: #ff9aa3;
+}
+
+.acc-check.ok {
+  color: #8affc8;
+}
+
+/* ── OR ── between two hairlines */
+.acc-or {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 1.5px;
+  color: #66758c;
+}
+
+.acc-or::before,
+.acc-or::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: #2b3648;
+}
+
+/* Discord and Phantom: their colors, greyed out, with a SOON tag */
+.acc-soon {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 40px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.8px;
+  color: #c6cdf3;
+  border: 0;
+  border-radius: 8px;
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.acc-soon.discord {
+  background: #4a52b8;
+}
+
+.acc-soon.phantom {
+  background: #6f5fb0;
+}
+
+.acc-soon i {
+  padding: 2px 6px;
+  font-size: 8px;
+  font-style: normal;
+  letter-spacing: 1px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+}
+
+.acc-note {
+  margin: 0;
+  font-size: 11px;
+  text-align: center;
+  color: #8796ae;
+}
+
+.acc-note.left {
+  text-align: left; /* the name step's note, under GO LIVE like the prototype */
+}
+
+/* Phone drawer: the slab buttons, like the rest of the sheet */
+@media (max-width: 760px) {
+  .acc-soon {
+    height: 44px;
+    font-size: 13px;
+  }
+}

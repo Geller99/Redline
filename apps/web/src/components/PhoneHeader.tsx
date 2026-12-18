@@ -23,8 +23,12 @@ export const PhoneHeader = ({ bank, racing, onReset, children }: PhoneHeaderProp
         <h1>
           RED<b>LINE</b>
         </h1>
-        {/* LIVE on: the live wallet; offline: the local one */}
-        <WalletBadge source={live ? "live" : bank.source} credits={live ? (liveWallet ?? 0) : bank.credits} />
+        {/* LIVE on and signed in: the live wallet. Offline, or still signing in: the local one */}
+        {live && liveWallet !== null ? (
+          <WalletBadge source="live" credits={liveWallet} />
+        ) : (
+          <WalletBadge source={bank.source} credits={bank.credits} />
+        )}
         {racing && (
           <button type="button" className="header-button reset" aria-label="Back to the line" onClick={onReset}>
             ↻
