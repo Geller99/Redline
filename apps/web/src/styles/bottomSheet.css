@@ -8,19 +8,28 @@
   z-index: 10;
 }
 
+/* The race has priority: the drawer never covers more than half the screen. Longer content scrolls
+   inside it, with no visible scroll bar, and 40px of breathing room at the bottom. */
 .bottom-sheet {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  max-height: 78dvh;
+  max-height: 50dvh;
+  min-height: 300px;
+  box-sizing: border-box;
   overflow-y: auto;
-  padding: 6px 14px calc(14px + env(safe-area-inset-bottom));
+  scrollbar-width: none; /* Firefox */
+  padding: 6px 14px calc(40px + env(safe-area-inset-bottom));
   background: #1b2433;
   border: 1px solid #3e4c63;
   border-bottom: 0;
   border-radius: 16px 16px 0 0;
   box-shadow: 0 -12px 40px #0009;
   animation: sheet-in 0.22s ease-out;
+}
+
+.bottom-sheet::-webkit-scrollbar {
+  display: none; /* Chrome, Safari */
 }
 
 @keyframes sheet-in {

@@ -18,6 +18,10 @@ type ClubPanelProps = {
 
 const TIER_NUMBER: Record<Tier, number> = { street: 1, sport: 2, elite: 3 };
 
+// A result is up and the room is between races (result, or waiting after the guest left).
+const inRoomAfterRace = (hasResult: boolean, phase: string | undefined): boolean =>
+  hasResult && (phase === "result" || phase === "waiting");
+
 const carLine = (car: CarProfile): string => `${car.displayName} · ${car.engineName} · ${car.drivetrain}`;
 
 // The left panel: what you race, for how much, against whom, and what's happened at the track.
@@ -28,6 +32,8 @@ export const ClubPanel = ({ session, bank }: ClubPanelProps) => {
   const live = useLiveMode((s) => s.live);
   const inRoom = useLiveRoom(selectInRoom);
   const signingIn = useAccount(selectSignInStep) !== null;
+  // After a live race (DeskRoomResult): the room card and Trackside only, no title or race settings.
+  const afterRace = useLiveRoom((s) => inRoomAfterRace(s.result !== null, s.room?.phase));
 
   if (live && signingIn) {
     return (
@@ -54,6 +60,15 @@ export const ClubPanel = ({ session, bank }: ClubPanelProps) => {
   ) : (
     <LivePanel config={session.config} onChange={session.changeConfig} />
   );
+
+  if (live && inRoom && afterRace) {
+    return (
+      <aside className="panel">
+        <LobbyBox />
+        <TracksideFeed />
+      </aside>
+    );
+  }
 
   return (
     <aside className="panel">

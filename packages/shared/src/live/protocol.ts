@@ -3,6 +3,7 @@ import type { Service } from "../economy/garage";
 import type { Difficulty } from "../sim/difficulty";
 import type { Condition } from "../sim/drivers";
 import type { InputType, RaceInput } from "../sim/inputs";
+import type { RankStanding } from "../ranks/ranks";
 
 // The live protocol: every message the game and the server send each other over a room's WebSocket.
 // Written once, imported by both sides, so a misspelled message is a compile error, not a silent bug.
@@ -48,6 +49,12 @@ export type RoomView = {
 // Frozen at the start, so both phones simulate exactly the same cars.
 export type RacerSetup = { readonly carId: string; readonly condition: Condition };
 
+// Your rank before and after a race. The same twice when the race didn't count (nobody won).
+export type RankChange = {
+  readonly before: RankStanding;
+  readonly after: RankStanding;
+};
+
 // The server's verdict.
 export type LiveResult = {
   readonly winner: number | null; // seat; null if nobody finished
@@ -56,6 +63,7 @@ export type LiveResult = {
   readonly forfeit: boolean; // a driver left or dropped mid-race: the one still racing won by default
   readonly paid: number; // what you won: the pot, or 0
   readonly credits: number; // your wallet after the race
+  readonly rank: RankChange; // drives the rank bar, and old badge → new badge on a rank-up
 };
 
 // nobody joined in time · nobody took the rematch in time · you opened the room somewhere else · the host left
@@ -95,6 +103,7 @@ export type ClientMessage =
   | { readonly type: "unready" }
   | { readonly type: "leave" }
   | { readonly type: "ping"; readonly sentAt: number } // clock sync
+  | { readonly type: "echo"; readonly at: number } // answers the server's probe straight away, so it can time your ping
   | { readonly type: "tap"; readonly input: RaceInput } // the sim's own input format: nothing to translate
   | { readonly type: "beat"; readonly t: number } // heartbeat, 10×/s while racing: your race time
   | { readonly type: "rematch" };
@@ -103,6 +112,7 @@ export type ClientMessage =
 export type ServerMessage =
   | { readonly type: "room"; readonly room: RoomView }
   | { readonly type: "pong"; readonly sentAt: number; readonly serverNow: number }
+  | { readonly type: "probe"; readonly at: number } // the server timing your ping itself: echo `at` back at once
   | { readonly type: "start"; readonly seed: string; readonly startAt: number; readonly racers: readonly RacerSetup[] }
   | { readonly type: "oppTap"; readonly input: RaceInput }
   | { readonly type: "oppBeat"; readonly t: number }
@@ -122,7 +132,7 @@ const isFiniteNumber = (v: unknown): v is number => typeof v === "number" && Num
 const isId = (v: unknown): v is string => typeof v === "string" && v.length > 0 && v.length <= ID_MAX;
 const isInputType = (v: unknown): v is InputType => v === "launch" || v === "shift" || v === "nos" || v === "downshift";
 const isRaceInput = (v: unknown): v is RaceInput => isRecord(v) && isFiniteNumber(v.t) && isInputType(v.type);
-const isService = (v: unknown): v is Service => v === "rebuild" || v === "patch" || v === "newTires" || v === "usedTires";
+export const isService = (v: unknown): v is Service => v === "rebuild" || v === "patch" || v === "newTires" || v === "usedTires";
 
 // Raw text from the socket → a valid message, or null. Builds a fresh object each time,
 // so extra fields a client sneaks in never reach the room.
@@ -152,6 +162,8 @@ export const parseClientMessage = (text: string): ClientMessage | null => {
       return { type: "rematch" };
     case "ping":
       return isFiniteNumber(data.sentAt) ? { type: "ping", sentAt: data.sentAt } : null;
+    case "echo":
+      return isFiniteNumber(data.at) ? { type: "echo", at: data.at } : null;
     case "tap":
       return isRaceInput(data.input) ? { type: "tap", input: { t: data.input.t, type: data.input.type } } : null;
     case "beat":

@@ -11,12 +11,14 @@ import {
   type ServerMessage,
 } from "@redline/shared";
 import type { FeedEntry } from "../game/feed";
+import type { RaceReport } from "../game/report";
 import { CLOSED_ENTRY, LOST_ENTRY, noticeEntry, rematchEntry } from "../game/liveText";
 import { bestSample, sampleFrom, type ClockSample } from "../live/clock";
 import { connect, type Connection } from "../live/connection";
 import { markHeard, pushOppTap, resetRemote } from "../live/remote";
 import { useAccount } from "./useAccount";
 import { useBanner } from "./useBanner";
+import { useBests } from "./useBestTimes";
 import { useLiveGears } from "./useLiveGears";
 import { useLivePit } from "./useLivePit";
 import { useLiveRace } from "./useLiveRace";
@@ -38,6 +40,12 @@ export type LiveStart = {
 // Everything that can go wrong, as shown to the player: the server's codes plus our own.
 export type LiveError = ErrorCode | "network" | "no_room";
 
+// Your record for this car, distance and difficulty, checked against the server's time for you.
+export type LiveBest = {
+  readonly bestS: number | null;
+  readonly newBest: boolean;
+};
+
 type LiveRoomState = {
   readonly status: LiveStatus;
   readonly code: string | null;
@@ -47,6 +55,9 @@ type LiveRoomState = {
   readonly resultSeat: number; // your seat in that race (result.winner is a seat)
   readonly rivalName: string; // who you raced, kept for after they've left
   readonly resultStake: number; // what each driver put in
+  readonly resultBest: LiveBest; // NEW BEST, or your best so far, on the result screen
+  readonly ownReport: RaceReport | null; // your shifts and launch from this phone's run: accuracy and RACE REPORT
+  readonly matchView: boolean; // false: the result screen (screen 1) · true: BACK TO MATCH (screen 2)
   readonly error: LiveError | null; // the last thing that went wrong
   readonly clock: ClockSample | null;
   readonly wallet: number | null; // live credits; null until loaded
@@ -56,9 +67,15 @@ type LiveRoomState = {
   readonly join: (code: string, carId: string) => void;
   readonly send: (msg: ClientMessage) => void;
   readonly leave: () => void;
+  readonly setOwnReport: (report: RaceReport | null) => void; // the race canvas, when your car crosses the line
+  readonly showMatch: () => void; // BACK TO MATCH
 };
 
-const CLEAR = { code: null, room: null, start: null, result: null, resultSeat: 0, rivalName: "", resultStake: 0, error: null, clock: null } as const;
+const NO_BEST: LiveBest = { bestS: null, newBest: false };
+const CLEAR = {
+  code: null, room: null, start: null, result: null, resultSeat: 0, rivalName: "", resultStake: 0,
+  resultBest: NO_BEST, ownReport: null, matchView: false, error: null, clock: null,
+} as const;
 const PINGS = 5; // clock-sync round trips on every (re)connect
 const PING_GAP_MS = 150;
 
@@ -95,6 +112,19 @@ export const useLiveRoom = create<LiveRoomState>()((set, get) => {
     void get().loadWallet();
   };
 
+  // Records the server's time for you (the referee's, not this phone's) against your best for the car you raced.
+  const bestAfter = (timeS: number | null | undefined): LiveBest => {
+    const { start, resultSeat, room } = get();
+    const carId = start?.racers[room?.you ?? resultSeat]?.carId;
+    if (!carId || !room) return NO_BEST;
+    const key = { carId, distanceM: room.settings.finishM, difficulty: room.settings.difficulty };
+    const bests = useBests.getState();
+    const before = bests.bestFor(key);
+    if (timeS == null) return { bestS: before, newBest: false };
+    const newBest = bests.record(key, timeS);
+    return { bestS: newBest ? timeS : before, newBest };
+  };
+
   // Every message from the server lands here.
   const handle = (msg: ServerMessage): void => {
     switch (msg.type) {
@@ -111,18 +141,22 @@ export const useLiveRoom = create<LiveRoomState>()((set, get) => {
       case "pong":
         set({ clock: bestSample(get().clock, sampleFrom(msg.sentAt, msg.serverNow, Date.now())) });
         return;
+      case "probe":
+        connection?.send({ type: "echo", at: msg.at }); // straight back: the server is timing this round trip
+        return;
       case "start":
         resetRemote(); // a fresh race: no leftover taps from the last one
         useLivePit.getState().hide(); // out of the pit lane and onto the line
-        set({ start: { seed: msg.seed, startAt: msg.startAt, racers: msg.racers }, result: null });
+        set({ start: { seed: msg.seed, startAt: msg.startAt, racers: msg.racers }, result: null, ownReport: null, matchView: false });
         return;
       case "result": {
         // Remember who you were and who you raced: the room can change (or close) while the result is up.
         const room = get().room;
         const rival = room?.players.find((_, i) => i !== room.you)?.name ?? "Rival";
         const resultStake = room?.settings.stake ?? 0;
+        const seat = room?.you ?? 0;
         useLiveRace.getState().clear(); // the server applied this race's wear: the room's condition has it now
-        set({ result: msg.result, resultSeat: room?.you ?? 0, rivalName: rival, resultStake, wallet: msg.result.credits });
+        set({ result: msg.result, resultSeat: seat, rivalName: rival, resultStake, resultBest: bestAfter(msg.result.timesS[seat]), matchView: false, wallet: msg.result.credits });
         return;
       }
       case "oppTap":
@@ -239,6 +273,10 @@ export const useLiveRoom = create<LiveRoomState>()((set, get) => {
       connection?.send({ type: "leave" });
       backToPanel();
     },
+
+    setOwnReport: (report) => set({ ownReport: report }),
+
+    showMatch: () => set({ matchView: true }),
   };
 });
 

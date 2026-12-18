@@ -1,0 +1,57 @@
+/* The rank bar on a live result: a badge and a glowing bar, no text, no border. */
+.rk {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 2px 4px;
+}
+
+.rank-badge {
+  flex-shrink: 0;
+}
+
+.rk-up {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.rk-arrow {
+  color: #8c9db5;
+}
+
+.rk-track {
+  position: relative;
+  flex: 1;
+  height: 8px;
+  background: #222d40;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+/* Slides once from --from to --to, a beat after the result appears. */
+.rk-track i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: var(--to);
+  border-radius: 4px;
+  animation: rk-slide 1.4s ease-in-out 0.4s both;
+}
+
+@keyframes rk-slide {
+  from {
+    width: var(--from);
+  }
+  to {
+    width: var(--to);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rk-track i {
+    animation: none;
+  }
+}

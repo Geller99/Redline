@@ -7,6 +7,7 @@ import { useLiveRoom } from "../hooks/useLiveRoom";
 import { useTicker } from "../hooks/useTicker";
 import { LivePitBox } from "./LivePitBox";
 import { LiveResultBox } from "./LiveResultBox";
+import { MatchBox } from "./MatchBox";
 import { TierCarSelect } from "./TierCarSelect";
 import "../styles/live.css";
 
@@ -14,11 +15,13 @@ const LOBBY_S = 10; // matches the server's LOBBY_MS: the bar is full at 10 s
 const URGENT_MS = 30_000; // the last 30 s before the room closes: LEAVE turns red
 
 // The room card (left panel on desktop, the sheet on a phone), like the prototype:
-// waiting → who's in + invite · lobby → timer, car, READY · racing → gears · result → the result card,
-// or the pit lane in its place (PIT LANE on the result card; ← RESULT goes back).
+// waiting → who's in + invite · lobby → timer, car, READY · racing → gears ·
+// after a race → screen 1, the result (its own head, no LEAVE) → BACK TO MATCH → screen 2 (ROOM code + LEAVE,
+// rematch, PIT LANE) → PIT LANE swaps in the pit lane in the same spot (← RESULT goes back to screen 2).
 export const LobbyBox = () => {
   const room = useLiveRoom((s) => s.room);
   const result = useLiveRoom((s) => s.result);
+  const matchView = useLiveRoom((s) => s.matchView);
   const reconnecting = useLiveRoom((s) => s.status === "reconnecting");
   const clock = useLiveRoom((s) => s.clock);
   const send = useLiveRoom((s) => s.send);
@@ -37,7 +40,16 @@ export const LobbyBox = () => {
   const closesIn = room.expiresAt === null ? null : room.expiresAt - serverNow(clock);
   const urgent = closesIn !== null && closesIn <= URGENT_MS && phase !== "lobby";
   const inPit = afterRace && pitOpen;
-  const heading = `ROOM ${room.code}${phase === "racing" ? " · RACING" : afterRace ? " · RESULT" : ""}${reconnecting ? " · RECONNECTING…" : ""}`;
+  const heading = `ROOM ${room.code}${phase === "racing" ? " · RACING" : ""}${reconnecting ? " · RECONNECTING…" : ""}`;
+
+  // Screen 1: the result brings its own head (RESULT · ROOM code, RACE REPORT), so no LEAVE here.
+  if (afterRace && !matchView) {
+    return (
+      <div className="seriesbox lobby">
+        <LiveResultBox />
+      </div>
+    );
+  }
 
   // Each driver's status on the right: ready or not in the lobby, their gear mid-race.
   const status = (seat: number, connected: boolean, ready: boolean): string =>
@@ -62,7 +74,7 @@ export const LobbyBox = () => {
       {inPit ? (
         <LivePitBox />
       ) : afterRace ? (
-        <LiveResultBox />
+        <MatchBox />
       ) : (
         <>
           {phase !== "racing" && <p className="lobby-terms">{termsLine(room.settings)} · pot {room.pot}</p>}

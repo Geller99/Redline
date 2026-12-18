@@ -1,4 +1,4 @@
-import type { Currency } from "@redline/shared";
+import type { Currency, LedgerReason } from "@redline/shared";
 
 // The ledger: every change of money as its own row. A balance is never stored, only added up,
 // so it can't drift from the history that explains it.
@@ -16,8 +16,8 @@ export type LedgerEntry = {
   readonly userId: string;
   readonly currency: Currency;
   readonly amount: number; // + in, − out
-  readonly reason: "signup" | "room";
-  readonly ref: string | null; // what caused it (a room code)
+  readonly reason: LedgerReason; // signup, stake, pot, refund, penalty, repair, refill
+  readonly ref: string | null; // what caused it: a race id, a room code or a car id
 };
 
 // One row, prepared but not run: callers put it in a db.batch() with the change that caused it,

@@ -103,25 +103,47 @@ export const mmss = (ms: number): string => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 };
 
-// ── A live result in words ──
+// ── A live result in words (screen 1, styled like the offline results sheet) ──
 
-export type ResultWords = {
+export type LiveResultText = {
   readonly title: string; // VICTORY · DEFEAT · NO FINISH
-  readonly won: boolean;
-  readonly line: string; // "Won by 3.4 m · 7.452 s"
+  readonly tone: "win" | "loss"; // result-head colours
+  readonly time: string; // "6.412s", or "DNF"
+  readonly margin: string; // "0.043s AHEAD OF JAY"
   readonly money: string; // "+190 CR" · "−100 CR" · "±0 CR"
+  readonly moneyTone: "gain" | "loss"; // result-money colours
+  readonly moneyLine: string; // "YOU TAKE THE POT" · "JAY TAKES THE POT" · "STAKES RETURNED"
 };
 
-export const resultWords = (result: LiveResult, seat: number, rival: string, stake: number): ResultWords => {
+// Everything here comes from the server's result: its times, not this phone's.
+export const liveResultText = (result: LiveResult, seat: number, rival: string, stake: number): LiveResultText => {
+  const name = rival.toUpperCase();
+  const mine = result.timesS[seat] ?? null;
+  const theirs = result.timesS.find((_, i) => i !== seat) ?? null;
+  const time = mine === null ? "DNF" : `${mine.toFixed(3)}s`;
+  if (result.winner === null) {
+    return { title: "NO FINISH", tone: "loss", time, margin: "NOBODY FINISHED", money: "±0 CR", moneyTone: "gain", moneyLine: "STAKES RETURNED" };
+  }
   const won = result.winner === seat;
-  const mine = result.timesS[seat];
-  const time = mine == null ? "DNF" : `${mine.toFixed(3)} s`;
-  if (result.winner === null) return { title: "NO FINISH", won: false, line: "Nobody finished · stakes returned", money: "±0 CR" };
-  const line = result.forfeit
-    ? won ? `${rival} left mid-race · you win` : "You left mid-race · forfeit"
-    : `${won ? "Won" : "Lost"} by ${result.marginM.toFixed(1)} m · ${time}`;
-  return { title: won ? "VICTORY" : "DEFEAT", won, line, money: won ? `+${result.paid} CR` : `−${stake} CR` };
+  const margin = result.forfeit
+    ? won ? `${name} LEFT · WIN BY FORFEIT` : "YOU LEFT · FORFEIT"
+    : mine === null ? "YOU DID NOT FINISH"
+    : theirs === null ? `${name} DID NOT FINISH`
+    : `${Math.abs(mine - theirs).toFixed(3)}s ${won ? "AHEAD OF" : "BEHIND"} ${name}`;
+  return {
+    title: won ? "VICTORY" : "DEFEAT",
+    tone: won ? "win" : "loss",
+    time,
+    margin,
+    money: won ? `+${result.paid} CR` : `−${stake} CR`,
+    moneyTone: won ? "gain" : "loss",
+    moneyLine: won ? "YOU TAKE THE POT" : `${name} TAKES THE POT`,
+  };
 };
+
+// The car check's "...worn from your last 4 races": races since its last repair. None counted yet: nothing.
+export const wornSince = (races: number): string =>
+  races === 0 ? "" : ` from your last ${races === 1 ? "race" : `${races} races`}`;
 
 // The referee's verdict over the track: "VICTORY" / "WON BY 3.4 m · 7.452s".
 export const verdictFor = (result: LiveResult, seat: number, rival: string): Verdict => {

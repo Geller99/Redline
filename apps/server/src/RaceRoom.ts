@@ -6,6 +6,7 @@ import {
   stepRoom,
   type Change,
   type Joining,
+  type RaceRecord,
   type Room,
   type RoomEvent,
   type RoomInfo,
@@ -15,6 +16,7 @@ import {
 import { USER_HEADER } from "./env";
 import { loadGarage, wearRow } from "./db/garage";
 import { balanceOf, ledgerRow } from "./db/ledger";
+import { loadRankRaces, raceRows } from "./db/races";
 import { loadName } from "./db/users";
 
 // One live room = one Durable Object: a tiny server Cloudflare creates per room code.
@@ -104,22 +106,28 @@ export class RaceRoom extends DurableObject<Env> {
     await this.apply({ kind: "tick" });
   }
 
-  // Everything the room needs to let a user in: their name, CR balance and garage. Null without a name.
+  // Everything the room needs to let a user in: their name, CR balance, garage and last 20 races (for rank).
+  // Null without a name.
   private loadJoining = async (userId: string, carId: string): Promise<Joining | null> => {
     const db = this.env.DB;
-    const [name, credits, garage] = await Promise.all([loadName(db, userId), balanceOf(db, userId, "CR"), loadGarage(db, userId)]);
-    return name ? { playerId: userId, name, carId, credits, garage } : null;
+    const [name, credits, garage, rankRaces] = await Promise.all([
+      loadName(db, userId), balanceOf(db, userId, "CR"), loadGarage(db, userId), loadRankRaces(db, userId),
+    ]);
+    return name ? { playerId: userId, name, carId, credits, garage, rankRaces } : null;
   };
 
-  // The room's money and wear changes, all in one batch (all or nothing). Money goes to the ledger,
-  // tagged with the room code so every CR row says where it came from.
-  private saveChanges = async (changes: readonly Change[], ref: string): Promise<void> => {
+  // A step's finished race, money and wear, all in one batch (all or nothing): a race is never saved
+  // without the money it moved, or the other way round. Each ledger row carries the rules' reason and ref.
+  private saveChanges = async (records: readonly RaceRecord[], changes: readonly Change[]): Promise<void> => {
     const db = this.env.DB;
     const now = Date.now();
-    const statements = changes.flatMap((c) => [
-      ...(c.credits !== 0 ? [ledgerRow(db, { userId: c.playerId, currency: "CR", amount: c.credits, reason: "room", ref }, now)] : []),
-      ...(c.wear ? [wearRow(db, c.playerId, c.wear.carId, c.wear.wear)] : []),
-    ]);
+    const statements = [
+      ...records.flatMap((r) => raceRows(db, r)), // first: the race the money below points at
+      ...changes.flatMap((c) => [
+        ...(c.credits !== 0 ? [ledgerRow(db, { userId: c.playerId, currency: "CR", amount: c.credits, reason: c.reason, ref: c.ref }, now)] : []),
+        ...(c.wear ? [wearRow(db, c.playerId, c.wear.carId, c.wear.wear, now)] : []),
+      ]),
+    ];
     if (statements.length > 0) await db.batch(statements);
   };
 
@@ -127,12 +135,11 @@ export class RaceRoom extends DurableObject<Env> {
   private apply = async (event: RoomEvent): Promise<void> => {
     if (!this.room) return;
     const step = stepRoom(this.room, event, Date.now()); // synchronous: nothing can interleave here
-    const ref = this.room.code; // kept: a room that just closed is null below
     this.room = step.room;
     for (const { to, msg } of step.out) for (const ws of this.socketsOf(to)) this.send(ws, msg);
     this.closeLeavers();
     await this.save();
-    await this.saveChanges(step.changes, ref);
+    await this.saveChanges(step.records, step.changes);
   };
 
   // Close sockets whose player left (or was turned away). Mid-race leavers stay in the room, greyed out.

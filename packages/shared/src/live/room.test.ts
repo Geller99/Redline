@@ -6,12 +6,12 @@ import { LOBBY_MS, QUIT_MS, START_LEAD_MS, WAITING_MS, createRoom, nextAlarm, st
 
 // Sport-tier room, 100 CR stake. Havoc creates it, Jay joins.
 const SETTINGS = { finishM: 402.336, difficulty: "sport", tier: "sport", stake: 100 } as const;
-const havoc: Joining = { playerId: "havoc", name: "Havoc", carId: "corvette-z06", credits: 1000, garage: {} };
-const jay: Joining = { playerId: "jay", name: "Jay", carId: "mustang-gt", credits: 1000, garage: {} };
+const havoc: Joining = { playerId: "havoc", name: "Havoc", carId: "corvette-z06", credits: 1000, garage: {}, rankRaces: [] };
+const jay: Joining = { playerId: "jay", name: "Jay", carId: "mustang-gt", credits: 1000, garage: {}, rankRaces: [] };
 
 // Runs events in order at the given times; returns the last step.
 const run = (room: Room, ...events: [RoomEvent, number][]): Step => {
-  let step: Step = { room, out: [], changes: [] };
+  let step: Step = { room, out: [], changes: [], records: [] };
   for (const [event, now] of events) {
     if (!step.room) throw new Error("room closed early");
     step = stepRoom(step.room, event, now);
@@ -43,7 +43,7 @@ describe("joining", () => {
   it("refills a broke player on the way in", () => {
     const step = stepRoom(room(), join({ ...havoc, credits: 10 }), 0);
     expect(step.room?.players[0]?.credits).toBe(LIVE_REFILL_CREDITS);
-    expect(step.changes).toEqual([{ playerId: "havoc", credits: LIVE_REFILL_CREDITS - 10 }]);
+    expect(step.changes).toEqual([{ playerId: "havoc", credits: LIVE_REFILL_CREDITS - 10, reason: "refill", ref: "48217" }]);
   });
 
   it("a rejoin keeps the same seat", () => {
@@ -57,7 +57,12 @@ describe("starting", () => {
     const step = run(lobby(), [say("havoc", { type: "ready" }), 2000], [say("jay", { type: "ready" }), 3000]);
     expect(step.room?.phase).toBe("racing");
     expect(step.room?.players.map((p) => p.credits)).toEqual([900, 900]);
-    expect(step.changes).toEqual([{ playerId: "havoc", credits: -100 }, { playerId: "jay", credits: -100 }]);
+    const raceId = `48217-${3000 + START_LEAD_MS}`;
+    expect(step.room?.race?.id).toBe(raceId);
+    expect(step.changes).toEqual([
+      { playerId: "havoc", credits: -100, reason: "stake", ref: raceId },
+      { playerId: "jay", credits: -100, reason: "stake", ref: raceId },
+    ]);
     const start = step.out.find((o) => o.to === "jay")?.msg;
     expect(start).toMatchObject({ type: "start", startAt: 3000 + START_LEAD_MS });
   });
@@ -79,7 +84,10 @@ describe("leaving", () => {
     const step = stepRoom(lobby(), say("jay", { type: "leave" }), 2000);
     expect(step.room?.phase).toBe("waiting");
     expect(step.room?.players.map((p) => [p.playerId, p.credits])).toEqual([["havoc", 1050]]);
-    expect(step.changes).toEqual([{ playerId: "jay", credits: -50 }, { playerId: "havoc", credits: 50 }]);
+    expect(step.changes).toEqual([
+      { playerId: "jay", credits: -50, reason: "penalty", ref: "48217" },
+      { playerId: "havoc", credits: 50, reason: "penalty", ref: "48217" },
+    ]);
     expect(step.out.find((o) => o.msg.type === "notice")).toEqual({
       to: "havoc", msg: { type: "notice", notice: { kind: "left", name: "Jay", paid: 50, roomClosed: false } },
     });
@@ -107,7 +115,10 @@ describe("leaving", () => {
     const r = stepRoom(lobby(), { kind: "disconnect", playerId: "jay" }, 2000).room!;
     const step = stepRoom(r, { kind: "tick" }, 1000 + LOBBY_MS);
     expect(step.room?.phase).toBe("waiting");
-    expect(step.changes).toEqual([{ playerId: "jay", credits: -50 }, { playerId: "havoc", credits: 50 }]);
+    expect(step.changes).toEqual([
+      { playerId: "jay", credits: -50, reason: "penalty", ref: "48217" },
+      { playerId: "havoc", credits: 50, reason: "penalty", ref: "48217" },
+    ]);
   });
 
   it("quitting mid-race (socket closed) forfeits on the spot: the other driver takes the pot", () => {
@@ -179,7 +190,7 @@ describe("racing and settling", () => {
     expect(step.room?.phase).toBe("result");
     expect(step.room?.players.map((p) => p.credits)).toEqual([900 + potFor(100), 900]);
     expect(step.room?.players[0]?.garage["corvette-z06"]).toEqual({ engineHealth: 98, tireHealth: 94 });
-    expect(step.changes[0]).toEqual({ playerId: "havoc", credits: 190, wear: { carId: "corvette-z06", wear: wear[0] } });
+    expect(step.changes[0]).toEqual({ playerId: "havoc", credits: 190, reason: "pot", ref: step.room?.race?.id, wear: { carId: "corvette-z06", wear: wear[0] } });
     expect(step.out.find((o) => o.to === "jay")?.msg).toMatchObject({ type: "result", result: { winner: 0, paid: 0, credits: 900 } });
   });
 
@@ -239,7 +250,7 @@ describe("the pit lane", () => {
     const me = step.room?.players[0];
     expect(me?.garage["corvette-z06"]?.tireHealth).toBe(100);
     expect(me?.credits).toBe(900 + potFor(100) - 3); // 6% of tires at 0.5 CR a percent
-    expect(step.changes).toEqual([{ playerId: "havoc", credits: -3, wear: { carId: "corvette-z06", wear: { engine: 0, tires: -6 } } }]);
+    expect(step.changes).toEqual([{ playerId: "havoc", credits: -3, reason: "repair", ref: "48217", wear: { carId: "corvette-z06", wear: { engine: 0, tires: -6 } } }]);
     expect(step.room?.players.every((p) => !p.rematch)).toBe(true);
     expect(step.out.find((o) => o.to === "jay" && o.msg.type === "notice")?.msg).toMatchObject({ notice: { kind: "pitted", name: "Havoc", byYou: false } });
   });
@@ -282,5 +293,71 @@ describe("the pit lane", () => {
   it("no pit work mid-race", () => {
     expect(stepRoom(racing(), say("havoc", { type: "repair", service: "newTires" }), 9000).out[0]?.msg).toEqual({ type: "error", code: "not_now" });
     expect(stepRoom(racing(), say("havoc", { type: "car", carId: "supra-mk4" }), 9000).out[0]?.msg).toEqual({ type: "error", code: "not_now" });
+  });
+});
+describe("V2: lag, ranks and the race record", () => {
+  const none = { engine: 0, tires: 0 };
+  const green = 3000 + START_LEAD_MS + 3000;
+  const win = (r: Room, now = 15000) => stepRoom(r, { kind: "raceOver", outcome: { winner: 0, timesS: [7.4, 7.7], marginM: 3, wear: [none, none] } }, now);
+
+  it("probes a driver's ping when they join and again at every start", () => {
+    expect(stepRoom(room(), join(havoc), 500).out.find((o) => o.msg.type === "probe")).toEqual({ to: "havoc", msg: { type: "probe", at: 500 } });
+    const start = run(lobby(), [say("havoc", { type: "ready" }), 2000], [say("jay", { type: "ready" }), 3000]);
+    expect(start.out.filter((o) => o.msg.type === "probe").map((o) => o.to)).toEqual(["havoc", "jay"]);
+  });
+
+  it("an echo adds a round trip timed on the server's clock; a made-up one is ignored", () => {
+    const r = stepRoom(lobby(), say("jay", { type: "echo", at: 1000 }), 1120).room!;
+    expect(r.players[1]?.lagMs).toEqual([120]);
+    expect(stepRoom(r, say("jay", { type: "echo", at: 9000 }), 1200).room?.players[1]?.lagMs).toEqual([120]); // from the future
+  });
+
+  it("a late tap is moved back by the measured lag only", () => {
+    // Jay's phone: 200 ms round trips → 100 ms one way. His tap claims 400 ms ago.
+    const r = run(racing(), [say("jay", { type: "echo", at: 7000 }), 7200]).room!;
+    const step = stepRoom(r, say("jay", { type: "tap", input: { t: 1.0, type: "shift" } }), green + 1400);
+    expect(step.room?.race?.logs[1]?.[0]?.t).toBeCloseTo(1.3);
+  });
+
+  it("sends each driver their rank before and after; the loser's bar moves down", () => {
+    const step = win(racing());
+    const havocs = step.out.find((o) => o.to === "havoc" && o.msg.type === "result")?.msg;
+    const jays = step.out.find((o) => o.to === "jay" && o.msg.type === "result")?.msg;
+    expect(havocs).toMatchObject({ result: { rank: { before: { rank: "ROOKIE", races: 0 }, after: { rank: "ROOKIE", races: 1, score: 1 } } } });
+    expect(jays).toMatchObject({ result: { rank: { after: { races: 1, score: -1 } } } });
+    expect(step.room?.players[0]?.rankRaces).toEqual([{ won: true, vsCrew: false }]);
+  });
+
+  it("only the last 20 races count", () => {
+    const placed = { ...havoc, rankRaces: Array.from({ length: 19 }, () => ({ won: true, vsCrew: false })) };
+    const r = run(room(), [join(placed), 0], [join(jay), 1000], [say("havoc", { type: "ready" }), 2000], [say("jay", { type: "ready" }), 3000]).room!;
+    const msg = win(r).out.find((o) => o.to === "havoc" && o.msg.type === "result")?.msg;
+    expect(msg).toMatchObject({ result: { rank: { before: { rank: "WANTED", races: 19 }, after: { rank: "WANTED", races: 20, score: 20 } } } });
+  });
+
+  it("a race nobody won doesn't count for rank", () => {
+    const step = stepRoom(racing(), { kind: "raceOver", outcome: { winner: null, timesS: [null, null], marginM: 0, wear: [none, none] } }, 70000);
+    expect(step.room?.players.map((p) => p.rankRaces.length)).toEqual([0, 0]);
+    expect(step.changes.filter((c) => c.reason === "refund").map((c) => c.credits)).toEqual([100, 100]);
+  });
+
+  it("saves the finished race with its seed and every accepted tap", () => {
+    const tapped = stepRoom(racing(), say("havoc", { type: "tap", input: { t: 1.2, type: "shift" } }), green + 1200).room!;
+    const step = win(tapped);
+    expect(step.records).toHaveLength(1);
+    expect(step.records[0]).toMatchObject({
+      id: tapped.race?.id, roomCode: "48217", round: 1, seed: "48217-1", currency: "CR", winner: 0, forfeit: false, endedAt: 15000,
+      entries: [
+        { playerId: "havoc", carId: "corvette-z06", timeS: 7.4, won: true, taps: [{ t: 1.2, type: "shift" }] },
+        { playerId: "jay", carId: "mustang-gt", timeS: 7.7, won: false, taps: [] },
+      ],
+    });
+  });
+
+  it("a broke loser is refilled with a row of its own", () => {
+    const poor = { ...jay, credits: 100 }; // the stake leaves 0
+    const r = run(room(), [join(havoc), 0], [join(poor), 1000], [say("havoc", { type: "ready" }), 2000], [say("jay", { type: "ready" }), 3000]).room!;
+    const step = win(r);
+    expect(step.changes.filter((c) => c.playerId === "jay").map((c) => [c.reason, c.credits])).toEqual([["pot", 0], ["refill", LIVE_REFILL_CREDITS]]);
   });
 });

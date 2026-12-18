@@ -1,6 +1,16 @@
-import { parseAuthError, parseMe, parseNameCheck, type AuthError, type Me, type NameCheck } from "@redline/shared";
+import {
+  parseAuthError,
+  parseGarageReport,
+  parseMe,
+  parseNameCheck,
+  type AuthError,
+  type GarageReport,
+  type Me,
+  type NameCheck,
+  type RepairRequest,
+} from "@redline/shared";
 
-// The sign-in API from the browser's side. Every answer is parsed before the game uses it,
+// The account API from the browser's side (sign-in, and the live garage). Every answer is parsed before the game uses it,
 // and every failure comes back as a value (never a thrown error), so callers can't forget to handle it.
 
 export type ApiFailure = {
@@ -51,3 +61,11 @@ export const claimName = (name: string): Promise<ApiResult<Me>> => call("/api/au
 // GET /api/auth/names/:name → { free }
 export const checkName = (name: string): Promise<ApiResult<NameCheck>> =>
   call(`/api/auth/names/${encodeURIComponent(name)}`, {}, parseNameCheck);
+// ── The live garage (the car check) ──
+
+// GET /api/garage → your live garage and balance
+export const fetchGarage = (): Promise<ApiResult<GarageReport>> => call("/api/garage", {}, parseGarageReport);
+
+// POST /api/garage/repair → the garage after the fix (one part, or FIX BOTH in one go)
+export const repairCar = (request: RepairRequest): Promise<ApiResult<GarageReport>> =>
+  call("/api/garage/repair", post(request), parseGarageReport);

@@ -74,7 +74,8 @@ export const useStageProps = (session: RaceSession): StageProps => {
         tag: stage.tag,
         liveGarage: true, // the garage panel shows your live car (RightPanel swaps it in) ticking down as you drive
         onStartRequest: noop,
-        onFinish: noop, // the server's referee decides; its result arrives as a message
+        // The server's referee decides the result; this phone keeps its own run for accuracy and RACE REPORT.
+        onFinish: (summary) => useLiveRoom.getState().setOwnReport(summary.report),
         onResetRequest: noop, // ↻ / R can't abandon a live race: the LIVE pill does that
         abortSignal: 0,
         onAbort: noop,

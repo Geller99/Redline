@@ -9,6 +9,7 @@ describe("parseClientMessage", () => {
     expect(parse({ type: "car", carId: "mustang-gt" })).toEqual({ type: "car", carId: "mustang-gt" });
     for (const type of ["ready", "unready", "leave", "rematch"]) expect(parse({ type })).toEqual({ type });
     expect(parse({ type: "ping", sentAt: 1000 })).toEqual({ type: "ping", sentAt: 1000 });
+    expect(parse({ type: "echo", at: 1000 })).toEqual({ type: "echo", at: 1000 });
     expect(parse({ type: "tap", input: { t: 1.5, type: "shift" } })).toEqual({ type: "tap", input: { t: 1.5, type: "shift" } });
     expect(parse({ type: "beat", t: 2.3 })).toEqual({ type: "beat", t: 2.3 });
     expect(parse({ type: "repair", service: "newTires" })).toEqual({ type: "repair", service: "newTires" });
@@ -26,6 +27,8 @@ describe("parseClientMessage", () => {
     expect(parse({ type: "car" })).toBeNull();
     expect(parse({ type: "ping", sentAt: "now" })).toBeNull();
     expect(parse({ type: "beat" })).toBeNull();
+    expect(parse({ type: "echo" })).toBeNull();
+    expect(parse({ type: "echo", at: "soon" })).toBeNull();
     expect(parse({ type: "repair", service: "turbo" })).toBeNull();
   });
 

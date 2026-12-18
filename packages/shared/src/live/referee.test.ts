@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { IDLE_RPM } from "../sim/carState";
 import { roster } from "../cars/roster";
 import type { InputLog } from "../sim/inputs";
-import { LATE_TAP_S, acceptTap, judge, liveSetup, raceTimeAt } from "./referee";
+import { DEFAULT_LAG_S, LAG_SAMPLES, LATE_TAP_S, acceptTap, addLagSample, judge, lagSeconds, liveSetup, raceTimeAt } from "./referee";
 
 const SETTINGS = { finishM: 402.336, difficulty: "sport", tier: "sport", stake: 100 } as const;
 const fresh = { engineHealth: 100, tireHealth: 100 };
@@ -19,11 +19,38 @@ describe("referee", () => {
     expect(raceTimeAt(10_000, 13_000)).toBe(0);
   });
 
-  it("taps count when made, unless too late or from the future", () => {
-    expect(acceptTap({ t: 2.0, type: "shift" }, 2.3)).toEqual({ t: 2.0, type: "shift" }); // 0.3 s late: fine
-    expect(acceptTap({ t: 2.0, type: "shift" }, 2.0 + LATE_TAP_S + 0.1)).toEqual({ t: 2.6, type: "shift" }); // too late: counts now
-    expect(acceptTap({ t: 5, type: "shift" }, 2)).toEqual({ t: 2, type: "shift" }); // from the future: counts now
-    expect(acceptTap({ t: -0.2, type: "launch" }, 0.5)).toBeNull(); // a launch that lands after the green is dropped
+  it("a tap counts when made if it arrived within the measured lag", () => {
+    expect(acceptTap({ t: 2.0, type: "shift" }, 2.08, 0.1)).toEqual({ t: 2.0, type: "shift" }); // 80 ms late, 100 ms lag: fine
+  });
+
+  it("a tap older than the lag is moved back by the lag only", () => {
+    const tap = acceptTap({ t: 2.0, type: "shift" }, 2.3, 0.1)!; // claims 300 ms ago, the phone's lag is 100 ms
+    expect(tap.t).toBeCloseTo(2.2);
+  });
+
+  it("never moves a tap back more than LATE_TAP_S, whatever the lag", () => {
+    const tap = acceptTap({ t: 1.0, type: "shift" }, 3.0, 2)!;
+    expect(tap.t).toBeCloseTo(3.0 - LATE_TAP_S);
+  });
+
+  it("a tap from the future counts now; a launch after the green is dropped", () => {
+    expect(acceptTap({ t: 5, type: "shift" }, 2, 0.1)).toEqual({ t: 2, type: "shift" });
+    expect(acceptTap({ t: -0.2, type: "launch" }, 0.5, 0.1)).toBeNull();
+  });
+
+  it("lag is half the middle round trip of the last 5, capped", () => {
+    expect(lagSeconds([])).toBe(DEFAULT_LAG_S); // nothing measured yet
+    expect(lagSeconds([80, 120, 900])).toBeCloseTo(0.06); // the 900 ms spike doesn't count
+    expect(lagSeconds([5000])).toBe(LATE_TAP_S);
+  });
+
+  it("keeps the last 5 echoes and ignores ones that can't be real", () => {
+    let samples: readonly number[] = [];
+    for (let i = 1; i <= 7; i++) samples = addLagSample(samples, 1000, 1000 + i * 10)!;
+    expect(samples).toEqual([30, 40, 50, 60, 70]);
+    expect(samples.length).toBe(LAG_SAMPLES);
+    expect(addLagSample([], 2000, 1000)).toBeNull(); // from the future
+    expect(addLagSample([], 0, 10_000)).toBeNull(); // too old
   });
 
   it("waits until it's decided, then names the winner with a margin in meters", () => {

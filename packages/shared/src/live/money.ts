@@ -1,5 +1,11 @@
 import { ENTRY_FEES } from "../economy/series";
 
+// Why a ledger row exists. A balance is the sum of the rows, and each one says what caused it.
+// signup: the 1,000 CR every driver starts with · stake: put in at the start of a race · pot: the winner's take
+// refund: nobody won, the stake comes back · penalty: leaving a lobby (half your stake) or receiving that half
+// repair: the pit lane or the car check · refill: topped back up after going broke
+export type LedgerReason = "signup" | "stake" | "pot" | "refund" | "penalty" | "repair" | "refill";
+
 // Live play money. Every player starts with 1,000 CR on the server; real wallets replace this later.
 export const LIVE_START_CREDITS = 1000;
 export const LIVE_REFILL_CREDITS = 500; // what a broke player is topped back up to
