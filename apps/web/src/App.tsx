@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { ClubPanel } from "./components/ClubPanel";
-import { ConfirmDialog } from "./components/ConfirmDialog";
 import { DailyButton } from "./components/DailyButton";
 import { LeaveDialog } from "./components/LeaveDialog";
 import { LiveBanner } from "./components/LiveBanner";
@@ -22,6 +21,8 @@ import { useStageProps } from "./hooks/useStageProps";
 
 // Layout only. Desktop: three columns. Phone: header, the track, and a sheet over its bottom.
 // The track sits in the same spot either way, so crossing the breakpoint never restarts a race.
+// Both headers: logo and balance, then DAILY · LIVE · speaker. There's no ↻: R goes back to the line
+// in offline races (RaceCanvas), and the results sheet's PIT does on a phone.
 export const App = () => {
   const bank = useLocalBank();
   const session = useRaceSession(bank);
@@ -30,27 +31,24 @@ export const App = () => {
   const [muted, setMuted] = useState(false);
   const [sheetRef, sheetPx] = useElementHeight();
   const toggleSound = () => setMuted((m) => !m);
+  const headerButtons = (
+    <>
+      <DailyButton
+        done={session.dailyDone}
+        active={session.daily !== null}
+        disabled={!session.canEnterDaily}
+        onClick={session.enterDaily}
+      />
+      <LiveToggle disabled={session.locked} />
+      <SoundButton muted={muted} onToggle={toggleSound} />
+    </>
+  );
   useJoinLink(); // /j/CODE opens the join dialog
   usePresenceSocket(); // signed in: your hub socket (online status, FOR YOU)
 
   return (
     <main className={stage.racing ? "shell racing" : "shell"}>
-      {phone ? (
-        <PhoneHeader bank={bank} racing={stage.racing} onReset={session.requestReset}>
-          <DailyButton
-            done={session.dailyDone}
-            active={session.daily !== null}
-            disabled={!session.canEnterDaily}
-            onClick={session.enterDaily}
-          />
-          <LiveToggle disabled={session.locked} />
-          <SoundButton muted={muted} onToggle={toggleSound} />
-        </PhoneHeader>
-      ) : (
-        <ShellHeader muted={muted} onToggleSound={toggleSound} onReset={session.requestReset}>
-          <LiveToggle disabled={session.locked} />
-        </ShellHeader>
-      )}
+      {phone ? <PhoneHeader bank={bank}>{headerButtons}</PhoneHeader> : <ShellHeader bank={bank}>{headerButtons}</ShellHeader>}
 
       {!phone && <ClubPanel session={session} bank={bank} />}
 
@@ -64,16 +62,6 @@ export const App = () => {
 
       {!phone && <RightPanel session={session} bank={bank} />}
       {phone && <PhoneSheets session={session} bank={bank} slotRef={sheetRef} />}
-
-      <ConfirmDialog
-        open={session.confirmingForfeit}
-        title="Forfeit this series?"
-        body="You go back to the line and the series counts as lost. Your entry is not returned."
-        confirmLabel="FORFEIT"
-        cancelLabel="KEEP RACING"
-        onConfirm={session.confirmForfeit}
-        onCancel={session.cancelForfeit}
-      />
     </main>
   );
 };

@@ -13,7 +13,7 @@ import {
   type Wear,
 } from "@redline/shared";
 import type { Bank } from "../game/bank/bank";
-import { REFUND_ENTRY, dailyExtras, forfeitEntry, raceEntry, seriesText } from "../game/feedText";
+import { REFUND_ENTRY, dailyExtras, raceEntry, seriesText } from "../game/feedText";
 import type { RaceReport } from "../game/report";
 import {
   blockerFor,
@@ -55,10 +55,7 @@ export type RaceSession = {
   readonly changeConfig: (next: RaceConfig) => void;
   readonly start: () => Promise<void>;
   readonly finish: (summary: RaceSummary) => Promise<void>;
-  readonly requestReset: () => void; // ↻ or R
-  readonly confirmingForfeit: boolean; // the "forfeit this series?" dialog is open
-  readonly confirmForfeit: () => Promise<void>;
-  readonly cancelForfeit: () => void;
+  readonly requestReset: () => void; // R (offline races) or the results sheet's PIT
   readonly abortSignal: number; // bumped to tell the canvas to end the race in progress
   readonly abort: (summary: RaceSummary) => Promise<void>; // the canvas's answer
 };
@@ -74,12 +71,10 @@ export const useRaceSession = (bank: Bank): RaceSession => {
   const [daily, setDaily] = useState<DailyMatchup | null>(null);
   const [heat, setHeat] = useState<number | null>(null);
   const [abortSignal, setAbortSignal] = useState(0);
-  const [confirmingForfeit, setConfirmingForfeit] = useState(false);
   const bests = useBestTimes();
   const post = useTrackside((s) => s.post); // feed writer only: this hook never re-renders on new lines
   const clearLive = useLiveRace((s) => s.clear); // hands the live wear and temp over to the bank and session
   const starting = useRef(false); // blocks a double tap from paying the entry twice
-  const forfeiting = useRef(false); // the race being aborted also forfeits the series
 
   const today = dayKey(new Date());
   const todaysDaily = dailyMatchup(today);
@@ -181,25 +176,13 @@ export const useRaceSession = (bank: Bank): RaceSession => {
     if (result.refunded) post(REFUND_ENTRY); // went broke: say the club stepped in
   };
 
-  // ↻ or R. Mid-series, going back to the line means forfeiting, so ask first (V19 did too).
+  // R (offline races only) or PIT on the results sheet. A series can't be forfeited partway any more:
+  // during a series race R does nothing, and PIT between races just goes back to the line for the next one.
   const requestReset = () => {
-    if (running) return setConfirmingForfeit(true);
-    if (phase === "racing") return setAbortSignal((n) => n + 1); // the canvas answers with abort()
-    backToLine(config);
-  };
-
-  const cancelForfeit = () => setConfirmingForfeit(false);
-
-  const confirmForfeit = async () => {
-    setConfirmingForfeit(false);
-    if (!running) return backToLine(config); // the series ended while the dialog was open
     if (phase === "racing") {
-      forfeiting.current = true;
-      return setAbortSignal((n) => n + 1);
+      if (!running) setAbortSignal((n) => n + 1); // the canvas answers with abort()
+      return;
     }
-    await bank.forfeitSeries();
-    setNote("SERIES FORFEITED · entry lost");
-    post(forfeitEntry(running.entry)); // trackside line
     backToLine(config);
   };
 
@@ -211,12 +194,6 @@ export const useRaceSession = (bank: Bank): RaceSession => {
       setHeat(summary.heat);
       setLastWear(raceWear(summary.wear, summary.finishM));
       await bank.addWear(config.carId, summary.wear, summary.finishM);
-    }
-    if (forfeiting.current) {
-      forfeiting.current = false;
-      await bank.forfeitSeries();
-      setNote("SERIES FORFEITED · entry lost");
-      if (running) post(forfeitEntry(running.entry)); // trackside line
     }
     backToLine(config);
   };
@@ -246,9 +223,6 @@ export const useRaceSession = (bank: Bank): RaceSession => {
     start,
     finish,
     requestReset,
-    confirmingForfeit,
-    confirmForfeit,
-    cancelForfeit,
     abortSignal,
     abort,
   };

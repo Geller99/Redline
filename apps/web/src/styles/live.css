@@ -422,124 +422,107 @@
   cursor: default;
 }
 
-/* ── The live box (left panel, no room yet): one 12px rhythm ── */
+/* ── The live box (left panel): the desktop sign-in steps and the car check sit in it ── */
 .seriesbox.live-box {
   display: grid;
   gap: 12px;
   padding: 12px;
 }
 
-.lb-fields {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-
-.lb-field {
-  display: grid;
-  gap: 5px;
-  min-width: 0;
-}
-
-.lb-field span,
-.lb-stats span {
-  font-size: 9px;
-  font-weight: 800;
-  letter-spacing: 1px;
-  color: #8796ae;
-}
-
-.lb-field select {
-  width: 100%;
-  min-width: 0;
-  height: 34px;
-  padding: 0 10px;
-  font: inherit;
-  font-size: 12px;
-  font-weight: 700;
-  color: #eef3fb;
-  background: #19222f;
-  border: 1px solid #33425a;
-  border-radius: 7px;
-}
-
-.lb-field select:focus {
-  outline: none;
-}
-
-.lb-field select:focus-visible {
-  outline: 2px solid #6fc8ff;
-  outline-offset: 1px;
-}
-
-/* WALLET · STAKE · POT between two hairlines */
-.lb-stats {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  padding: 10px 0;
-  text-align: center;
-  border-top: 1px solid #243041;
-  border-bottom: 1px solid #243041;
-}
-
-.lb-stats div {
-  display: grid;
-  gap: 3px;
-}
-
-.lb-stats b {
-  font-size: 16px;
-  font-weight: 900;
-  font-variant-numeric: tabular-nums;
-  color: #eef3fb;
-}
-
-.lb-stats b.pot {
-  color: #f3d083;
-}
-
-.lb-note {
-  margin: -4px 0 0;
-  font-size: 11px;
-  color: #ff9aa3;
-}
-
-/* ── Phone sheet, LIVE: PRIVATE MATCH | OPEN · SOON, the terms, START GAME ── */
+/* ── The RACE tab (phone drawer and desktop panel): PRIVATE MATCH | OPEN · SOON, the terms, two buttons ── */
 .mode-segment {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 4px;
-  padding: 4px;
-  background: #0e1623;
-  border: 1px solid #344055;
-  border-radius: 8px;
+  padding: 3px;
+  background: #141c29;
+  border: 1px solid #44546e;
+  border-radius: 9px;
 }
 
 .mode-segment button {
-  padding: 7px 3px;
+  padding: 8px 0;
   font: inherit;
   font-size: 11px;
   font-weight: 900;
+  letter-spacing: 0.8px;
   white-space: nowrap;
-  color: #f5f7ff;
-  background: #35445d;
+  color: #9daac2;
+  background: none;
   border: 0;
-  border-radius: 6px;
+  border-radius: 7px;
   cursor: pointer;
 }
 
+/* the mode you're on: blue, outlined */
+.mode-segment button.on {
+  color: #c9f3ff;
+  background: #2a3a55;
+  outline: 1px solid #57dfff;
+}
+
 .mode-segment button:disabled {
-  color: #9daac2;
-  background: transparent;
-  opacity: 0.55;
   cursor: default;
 }
 
+.mode-segment button.on:disabled {
+  opacity: 0.45;
+}
+
+/* "¼ mile · Sport · 100 CR each · pot 190" */
 .sheet-rules {
-  margin: 0;
-  font-size: 12px;
+  margin: 2px 0 0;
+  font-size: 13px;
   text-align: center;
-  color: #9daac2;
+  color: #c8d4e5;
+}
+
+/* START GAME | BEAT MY BEST, side by side */
+.race-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.race-start,
+.race-best {
+  min-height: 50px;
+  padding: 9px 12px;
+  font: inherit;
+  font-weight: 1000;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.race-start {
+  font-size: 15px;
+  color: #fff;
+  background: #c74a5c;
+  border: 0;
+  border-radius: 10px;
+}
+
+.race-best {
+  font-size: 14px;
+  font-weight: 900;
+  color: #c9f3ff;
+  background: #2a3a55;
+  border: 1px solid #57dfff;
+  border-radius: 8px;
+}
+
+.race-start:disabled,
+.race-best:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.race-start:focus-visible,
+.race-best:focus-visible {
+  outline: 2px solid #6fc8ff;
+  outline-offset: 2px;
 }
 
 @media (max-width: 760px) {

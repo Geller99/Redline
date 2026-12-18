@@ -1,29 +1,22 @@
 import type { ReactNode } from "react";
-import { SoundButton } from "./SoundButton";
+import type { Bank } from "../game/bank/bank";
+import { WalletBadge } from "./WalletBadge";
 import "../styles/header.css";
 
 type ShellHeaderProps = {
-  readonly muted: boolean;
-  readonly onToggleSound: () => void;
-  readonly onReset: () => void; // ↻: back to the line (asks first if it would forfeit a series)
-  readonly children?: ReactNode; // extra header buttons, placed before ↻ (the LIVE pill)
+  readonly bank: Bank;
+  readonly children: ReactNode; // DAILY · LIVE · speaker
 };
 
-// Desktop top bar: logo left; LIVE, ↻ and ♪ right.
-export const ShellHeader = ({ muted, onToggleSound, onReset, children }: ShellHeaderProps) => (
+// Desktop top bar, the same as the phone's: the logo with your balance under it, then DAILY · LIVE · speaker.
+export const ShellHeader = ({ bank, children }: ShellHeaderProps) => (
   <header className="shell-header">
-    <div className="brand">
+    <div className="header-brand">
       <h1>
         RED<b>LINE</b>
       </h1>
-      <small>SHIFT CLUB</small>
+      <WalletBadge bank={bank} />
     </div>
-    <div className="header-actions">
-      {children}
-      <button type="button" className="header-button reset" aria-label="Back to the line" onClick={onReset}>
-        ↻
-      </button>
-      <SoundButton muted={muted} onToggle={onToggleSound} />
-    </div>
+    <div className="header-actions">{children}</div>
   </header>
 );

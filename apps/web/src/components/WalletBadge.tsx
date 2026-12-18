@@ -1,14 +1,16 @@
 import type { Bank } from "../game/bank/bank";
+import { credits } from "../game/liveText";
+import { useLiveMode } from "../hooks/useLiveMode";
+import { useLiveRoom } from "../hooks/useLiveRoom";
 
 type WalletBadgeProps = {
-  readonly source: Bank["source"]; // "local" or "live"
-  readonly credits: number;
+  readonly bank: Bank; // the local (offline) wallet
 };
 
-// "LOCAL WALLET 1,250 CR" in the phone header. LIVE WALLET once v2 signs you in.
-export const WalletBadge = ({ source, credits }: WalletBadgeProps) => (
-  <div className="wallet-badge">
-    <small>{source === "local" ? "LOCAL" : "LIVE"} WALLET</small>
-    <b>{credits.toLocaleString()} CR</b>
-  </div>
-);
+// The balance under the REDLINE logo, in gold: "1,190 CR". LIVE on and signed in: your live credits.
+// Offline, or still signing in: the local wallet.
+export const WalletBadge = ({ bank }: WalletBadgeProps) => {
+  const live = useLiveMode((s) => s.live);
+  const liveWallet = useLiveRoom((s) => s.wallet);
+  return <b className="wallet-badge">{credits(live && liveWallet !== null ? liveWallet : bank.credits)}</b>;
+};

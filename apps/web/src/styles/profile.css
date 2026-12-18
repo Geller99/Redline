@@ -1,0 +1,251 @@
+/* The time-slip card (yours and theirs), TOP RIVALS, and someone else's profile (PfOnline, PfSent, PfOffline). */
+
+.slip {
+  flex-shrink: 0;
+  padding: 12px 14px 10px;
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  background: #0f1520;
+  border: 1px solid #2f3b4f;
+  border-radius: 10px;
+}
+
+.slip-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  min-height: 27px;
+}
+
+.slip-name {
+  font-family: system-ui, sans-serif;
+  font-weight: 1000;
+  font-style: italic;
+  letter-spacing: -0.5px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+/* Fixed 140px and flush right: the badge starts on the same line on every card */
+.slip-rank {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 140px;
+  flex-shrink: 0;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+}
+
+.slip-rank .rank-badge {
+  flex-shrink: 0;
+}
+
+.slip-rule {
+  margin: 9px 0 8px;
+  border-top: 1px dashed #3e4c63;
+}
+
+.slip-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.slip-stats small {
+  display: block;
+  font-size: 9px;
+  letter-spacing: 1px;
+  color: #7f8ea8;
+}
+
+.slip-stats b {
+  font-size: 16px;
+  color: #f5f7ff;
+}
+
+.slip-stats b.win {
+  color: #6ee6b3;
+}
+
+.slip-stats b.loss {
+  color: #ff7186;
+}
+
+/* ── TOP RIVALS ── */
+.rivals {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+/* Desktop (DeskMe): its own scroll area, no visible bar. On a phone the drawer scrolls instead. */
+.panel .rivals {
+  max-height: 260px;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.panel .rivals::-webkit-scrollbar {
+  display: none;
+}
+
+.rival-row {
+  padding: 10px 12px;
+}
+
+.rival-row b {
+  font-size: 15px;
+  font-weight: 1000;
+  font-style: italic;
+  letter-spacing: -0.3px;
+  text-transform: uppercase;
+}
+
+.rival-row span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.rival-row i {
+  font-style: normal;
+  font-weight: 900;
+  color: #a5b3ca;
+}
+
+/* ── Someone else's profile ── */
+.pf-status {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pf-on {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0;
+  color: #6ee6b3;
+}
+
+.pf-seen {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0;
+  color: #7f8ea8;
+}
+
+.pf-follow {
+  padding: 5px 10px;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  color: #f5f7ff;
+  background: #1f2939;
+  border: 1px solid #44546e;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+/* YOU VS JAY ........ 4–3 */
+.pf-h2h {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-shrink: 0;
+  padding: 10px 12px;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 1.2px;
+  color: #a5b3ca;
+  background: #141c29;
+  border: 1px solid #2f3b4f;
+  border-radius: 10px;
+}
+
+.pf-h2h b {
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 22px;
+  letter-spacing: 0;
+  color: #f5f7ff;
+}
+
+.pf-terms {
+  margin: 0;
+  font-size: 12px;
+  text-align: center;
+  color: #a5b3ca;
+}
+
+.pf-actions {
+  display: flex;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.pf-go,
+.pf-ghost {
+  flex: 1;
+  padding: 13px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 1000;
+  letter-spacing: 0.6px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.pf-go {
+  color: #fff;
+  background: #c9475c;
+  border: 0;
+}
+
+.pf-ghost {
+  color: #f5f7ff;
+  background: #1f2939;
+  border: 1px solid #57dfff;
+}
+
+.pf-ghost.quiet {
+  border-color: #44546e;
+}
+
+.pf-go:disabled,
+.pf-ghost:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* Challenge sent · waiting for Jay ........ 0:52 */
+.pf-wait {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  padding: 12px;
+  font-size: 13px;
+  font-weight: 800;
+  background: #141c29;
+  border: 1px solid #57dfff;
+  border-radius: 10px;
+}
+
+.pf-wait i {
+  width: 10px;
+  height: 10px;
+  flex-shrink: 0;
+  background: #57dfff;
+  border-radius: 50%;
+  box-shadow: 0 0 10px #57dfff;
+}
+
+.pf-wait span {
+  margin-left: auto;
+  font-family: ui-monospace, Menlo, monospace;
+  color: #f3d083;
+}

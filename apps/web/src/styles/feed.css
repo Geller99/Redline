@@ -1,0 +1,72 @@
+/* FEED (TabInbox, DeskFeed): FOR YOU, then ON THE STRIP. Row cards come from tabs.css (.social-row). */
+
+.feed-online {
+  letter-spacing: 1px;
+  color: #6ee6b3;
+}
+
+.strip-head {
+  margin-top: 2px;
+}
+
+/* FOR YOU: waiting on you, so a red edge, and JOIN in red */
+.social-row.for-you {
+  border-color: #c4485a;
+}
+
+.fy-join {
+  min-height: 36px;
+  padding: 9px 12px;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+  color: #fff;
+  background: #c4485a;
+  border: 1px solid #c4485a;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.fy-join:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* ON THE STRIP: a 3px coloured edge. Green a win, gold a record, red going broke. */
+.strip-row {
+  padding-left: 10px;
+  border-left: 3px solid #6ee6b3;
+}
+
+.strip-row.record {
+  border-left-color: #f3c55a;
+}
+
+.strip-row.broke {
+  border-left-color: #ff7186;
+}
+
+/* "412 RACES ON THE STRIP RIGHT NOW": not tappable, just a pulse */
+.races-now {
+  margin: 2px 0;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+  text-align: center;
+  color: #7f8ea8;
+}
+
+/* ⬢ NIGHTSHIFT after a crew driver's name */
+.crew-tag {
+  margin-left: 6px;
+  padding: 1px 4px;
+  font-size: 9px;
+  font-style: normal;
+  font-weight: 900;
+  letter-spacing: 1px;
+  vertical-align: 1px;
+  color: #9d8cff;
+  border: 1px solid #5b4f9e;
+  border-radius: 4px;
+}

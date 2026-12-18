@@ -207,3 +207,39 @@ export {
   type ProfileStats,
   type RivalRow,
 } from "./social/profile";
+
+// V2 P5: the FEED tab (ON THE STRIP, online count) and RANKINGS (quickest today).
+export {
+  BROKE_LOOKBACK,
+  ONLINE_BEAT_MS,
+  ONLINE_STALE_MS,
+  RACES_NOW_MS,
+  STRIP_LIMIT,
+  STRIP_LINE_AFTER,
+  agoText,
+  isDayRecord,
+  lossesInARow,
+  mergeStrip,
+  parseFeed,
+  parseFeedDriver,
+  raceEvent,
+  utcDayStart,
+  type BrokeEvent,
+  type Feed,
+  type FeedDriver,
+  type FeedEvent,
+  type RaceEvent,
+  type StripRace,
+} from "./social/feed";
+export {
+  RANKINGS_LIMIT,
+  RANKING_DISTANCES,
+  parseRankingDistance,
+  parseRankings,
+  pinnedRow,
+  placeRows,
+  rankingMeters,
+  type RankingDistance,
+  type RankingRow,
+  type Rankings,
+} from "./social/rankings";

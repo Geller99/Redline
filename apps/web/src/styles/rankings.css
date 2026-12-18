@@ -1,0 +1,62 @@
+/* RANKINGS (TabRankings): QUICKEST TODAY, a plain list, your row pinned under it. */
+
+.rank-live {
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  color: #ff526b;
+}
+
+.rank-list {
+  flex-shrink: 0;
+}
+
+/* place · name · time. Every row is a button: tapping a name opens their profile. */
+.rank-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 4px;
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  color: #f5f7ff;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid #263244;
+  cursor: pointer;
+}
+
+.rank-row:disabled {
+  cursor: default;
+}
+
+.rank-place {
+  width: 18px;
+  flex-shrink: 0;
+  color: #7f8ea8;
+}
+
+.rank-name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 800;
+}
+
+.rank-time {
+  font-family: ui-monospace, Menlo, monospace;
+}
+
+/* Your row: boxed in blue, in the list or pinned under it */
+.rank-row.me {
+  flex-shrink: 0;
+  padding: 10px;
+  background: #1e2c40;
+  border: 1px solid #57dfff;
+  border-radius: 9px;
+}
+
+.rank-row.me .rank-place {
+  color: #57dfff;
+}

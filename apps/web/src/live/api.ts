@@ -2,13 +2,18 @@ import {
   parseAuthError,
   parseGarageReport,
   parseMe,
+  parseFeed,
   parseNameCheck,
   parseProfile,
+  parseRankings,
   type AuthError,
+  type Feed,
   type GarageReport,
   type Me,
   type NameCheck,
   type Profile,
+  type RankingDistance,
+  type Rankings,
   type RepairRequest,
 } from "@redline/shared";
 
@@ -100,3 +105,12 @@ export const sendChallenge = async (id: string, code: string): Promise<Challenge
 // DELETE /api/players/:id/challenge → 204: CANCEL
 export const cancelChallenge = (id: string): Promise<ApiResult<true>> =>
   call(`/api/players/${encodeURIComponent(id)}/challenge`, { method: "DELETE" }, () => true);
+
+// ── The FEED and RANKINGS tabs ──
+
+// GET /api/feed → who's online, races right now, ON THE STRIP
+export const fetchFeed = (): Promise<ApiResult<Feed>> => call("/api/feed", {}, parseFeed);
+
+// GET /api/rankings/:distance → QUICKEST TODAY, with your own row
+export const fetchRankings = (distance: RankingDistance): Promise<ApiResult<Rankings>> =>
+  call(`/api/rankings/${distance}`, {}, parseRankings);

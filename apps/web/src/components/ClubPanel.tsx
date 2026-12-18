@@ -1,11 +1,18 @@
+import { useEffect } from "react";
 import type { CarProfile, Tier } from "@redline/shared";
 import type { Bank } from "../game/bank/bank";
 import { selectSignInStep, useAccount } from "../hooks/useAccount";
+import { useCarCheck } from "../hooks/useCarCheck";
 import { useLiveMode } from "../hooks/useLiveMode";
 import { selectInRoom, useLiveRoom } from "../hooks/useLiveRoom";
+import { useProfile } from "../hooks/useProfile";
 import type { RaceSession } from "../hooks/useRaceSession";
-import { LivePanel } from "./LivePanel";
+import { useTabs } from "../hooks/useTabs";
+import { CarCheck } from "./CarCheck";
+import { DriverProfile } from "./DriverProfile";
+import { LiveTabs } from "./LiveTabs";
 import { LobbyBox } from "./LobbyBox";
+import { ProfileCard } from "./ProfileCard";
 import { RacePanel } from "./RacePanel";
 import { SeriesBox } from "./SeriesBox";
 import { SignInFlow } from "./SignInFlow";
@@ -24,18 +31,53 @@ const inRoomAfterRace = (hasResult: boolean, phase: string | undefined): boolean
 
 const carLine = (car: CarProfile): string => `${car.displayName} · ${car.engineName} · ${car.drivetrain}`;
 
-// The left panel: what you race, for how much, against whom, and what's happened at the track.
-// LIVE on: the series box becomes the live box (mode, entry, START GAME), then the room card once you're in a room.
-// LIVE on but signed out (DeskAccEmail/Code/Name): just the sign-in steps in the live box, then Trackside.
+// The desktop left panel. Offline: what you race, for how much, against whom, then Trackside.
+// LIVE on, signed out (DeskAccEmail/Code/Name): the sign-in steps, then Trackside.
+// LIVE on, signed in: your card on top, then the tabs and the open tab (DeskRace, DeskMe, DeskFeed),
+// then Trackside (hidden on FEED). In a room the tabs go: the room card instead (DeskRoomResult).
 export const ClubPanel = ({ session, bank }: ClubPanelProps) => {
   const [you, rival] = session.setup.racers;
   const live = useLiveMode((s) => s.live);
+  const openDialog = useLiveMode((s) => s.openDialog);
   const inRoom = useLiveRoom(selectInRoom);
-  const signingIn = useAccount(selectSignInStep) !== null;
-  // After a live race (DeskRoomResult): the room card and Trackside only, no title or race settings.
+  const result = useLiveRoom((s) => s.result);
   const afterRace = useLiveRoom((s) => inRoomAfterRace(s.result !== null, s.room?.phase));
+  const signingIn = useAccount(selectSignInStep) !== null;
+  const checking = useCarCheck((s) => s.carId !== null);
+  const me = useProfile((s) => s.me);
+  const viewing = useProfile((s) => s.viewing !== null);
+  const challengeWaiting = useProfile((s) => s.sent !== null);
+  const loadMe = useProfile((s) => s.loadMe);
+  const tab = useTabs((s) => s.tab);
 
-  if (live && signingIn) {
+  // A live race just ended: your card's rank and stats have moved.
+  useEffect(() => {
+    if (live && result) void loadMe();
+  }, [live, result, loadMe]);
+
+  if (!live) {
+    return (
+      <aside className="panel">
+        <p className="panel-title">RACE CLUB</p>
+        <RacePanel config={session.config} onChange={session.changeConfig} locked={session.locked} />
+        <SeriesBox
+          config={session.config}
+          onChange={session.changeConfig}
+          bank={bank}
+          locked={session.locked}
+          note={session.note}
+          offer={session.offer}
+        />
+        <div className="matchups">
+          {you && <p className="matchup you">07 / {carLine(you.driver.car)} · T{TIER_NUMBER[you.driver.car.tier]}</p>}
+          {rival && <p className="matchup rival">21 / {carLine(rival.driver.car)}</p>}
+        </div>
+        <TracksideFeed />
+      </aside>
+    );
+  }
+
+  if (signingIn) {
     return (
       <aside className="panel">
         <div className="seriesbox live-box">
@@ -46,25 +88,44 @@ export const ClubPanel = ({ session, bank }: ClubPanelProps) => {
     );
   }
 
-  const moneyBox = !live ? (
-    <SeriesBox
-      config={session.config}
-      onChange={session.changeConfig}
-      bank={bank}
-      locked={session.locked}
-      note={session.note}
-      offer={session.offer}
-    />
-  ) : inRoom ? (
-    <LobbyBox />
-  ) : (
-    <LivePanel config={session.config} onChange={session.changeConfig} />
-  );
+  // Your card on top. Someone else's profile shows their card instead, so yours steps aside.
+  const card = me && !viewing ? <ProfileCard profile={me} /> : null;
 
-  if (live && inRoom && afterRace) {
+  // Your challenge is out: their profile with the timer, while your room waits for them.
+  if (inRoom && challengeWaiting) {
     return (
       <aside className="panel">
+        <DriverProfile config={session.config} />
+        <TracksideFeed />
+      </aside>
+    );
+  }
+
+  if (inRoom) {
+    return (
+      <aside className="panel">
+        {card}
+        {!afterRace && (
+          <>
+            <p className="panel-title">RACE CLUB · LIVE</p>
+            {/* the room's settings: locked here (your car is picked in the lobby) */}
+            <RacePanel config={session.config} onChange={session.changeConfig} locked />
+          </>
+        )}
         <LobbyBox />
+        <TracksideFeed />
+      </aside>
+    );
+  }
+
+  // A worn car: the car check in the live box, the same steps as the phone's drawer. No tabs meanwhile.
+  if (checking) {
+    return (
+      <aside className="panel">
+        {card}
+        <div className="seriesbox live-box">
+          <CarCheck onGo={() => openDialog("choose")} />
+        </div>
         <TracksideFeed />
       </aside>
     );
@@ -72,17 +133,9 @@ export const ClubPanel = ({ session, bank }: ClubPanelProps) => {
 
   return (
     <aside className="panel">
-      <p className="panel-title">{live ? "RACE CLUB · LIVE" : "RACE CLUB"}</p>
-      {/* In a room the settings are the room's: locked here (your car is picked in the lobby). */}
-      <RacePanel config={session.config} onChange={session.changeConfig} locked={session.locked || inRoom} />
-      {moneyBox}
-      {!live && (
-        <div className="matchups">
-          {you && <p className="matchup you">07 / {carLine(you.driver.car)} · T{TIER_NUMBER[you.driver.car.tier]}</p>}
-          {rival && <p className="matchup rival">21 / {carLine(rival.driver.car)}</p>}
-        </div>
-      )}
-      <TracksideFeed />
+      {card}
+      <LiveTabs session={session} desktop />
+      {(viewing || tab !== "feed") && <TracksideFeed />}
     </aside>
   );
 };

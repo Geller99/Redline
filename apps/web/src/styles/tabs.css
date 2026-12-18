@@ -1,0 +1,110 @@
+/* RACE · FEED · PROFILE · RANKINGS, and RANKINGS' ⅛ · ¼ · ½ MILE (.three). The column widths
+   give the longer words a little more room, so every label sits centred. */
+.drawer-tabs {
+  display: grid;
+  grid-template-columns: 0.9fr 1.05fr 1.05fr 1.15fr;
+  gap: 4px;
+  flex-shrink: 0;
+  padding: 3px;
+  background: #141c29;
+  border: 1px solid #44546e;
+  border-radius: 10px;
+}
+
+.drawer-tabs.three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.drawer-tabs button {
+  padding: 9px 0;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.8px;
+  white-space: nowrap;
+  color: #9daac2;
+  background: none;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.drawer-tabs button.on {
+  color: #c9f3ff;
+  background: #2a3a55;
+  outline: 1px solid #57dfff;
+}
+
+.drawer-tabs button:focus-visible {
+  outline: 2px solid #6fc8ff;
+}
+
+/* FEED's badge: how many FOR YOU items wait */
+.drawer-tabs i {
+  display: inline-block;
+  min-width: 15px;
+  height: 15px;
+  margin-left: 4px;
+  padding: 0 3px;
+  vertical-align: 1px;
+  font-size: 9px;
+  font-style: normal;
+  line-height: 15px;
+  letter-spacing: 0;
+  color: #fff;
+  background: #ff526b;
+  border-radius: 8px;
+}
+
+/* A slightly tighter tab head ("TOP RIVALS", "QUICKEST TODAY", "← RANKINGS") */
+.sheet-head.tight {
+  letter-spacing: 1.2px;
+}
+
+/* A quiet line where a list is empty or loading */
+.social-empty {
+  margin: 2px 0;
+  font-size: 12px;
+  text-align: center;
+  color: #7f8ea8;
+}
+
+/* A row card: rivals, FOR YOU, ON THE STRIP. Text left, an action or › right. */
+.social-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  padding: 9px 10px;
+  font: inherit;
+  text-align: left;
+  color: #f5f7ff;
+  background: #1f2939;
+  border: 1px solid #3a4a62;
+  border-radius: 9px;
+}
+
+.social-row b {
+  display: block;
+  font-size: 13px;
+}
+
+.social-row small {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  color: #9daac2;
+}
+
+.social-row > i {
+  font-style: normal;
+  font-weight: 900;
+  color: #a5b3ca;
+}
+
+button.social-row {
+  width: 100%;
+  cursor: pointer;
+}
