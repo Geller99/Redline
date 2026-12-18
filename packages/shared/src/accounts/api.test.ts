@@ -5,6 +5,7 @@ import {
   parseCodeRequest,
   parseEmail,
   parseMe,
+  parseNameCheck,
   parseNameRequest,
   parseVerifyRequest,
 } from "./api";
@@ -69,5 +70,14 @@ describe("parseAuthError", () => {
     expect(parseAuthError({ error: "nameTaken" })).toBe("nameTaken");
     expect(parseAuthError({ error: "boom" })).toBeNull();
     expect(parseAuthError("nameTaken")).toBeNull();
+  });
+});
+
+describe("parseNameCheck", () => {
+  it("reads the free flag only", () => {
+    expect(parseNameCheck({ free: true })).toEqual({ free: true });
+    expect(parseNameCheck({ free: false, extra: 1 })).toEqual({ free: false });
+    expect(parseNameCheck({ free: "yes" })).toBeNull();
+    expect(parseNameCheck(null)).toBeNull();
   });
 });

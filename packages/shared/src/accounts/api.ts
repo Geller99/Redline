@@ -32,13 +32,20 @@ export const AUTH_ERRORS = [
   "locked", // 5 wrong tries
   "tooSoon", // asked for a new code before the resend wait ran out
   "rateLimited", // too many codes for this email
+  "emailFailed", // the email service didn't take the message
   "badName", // breaks the name rules
   "nameTaken", // another driver has it (case ignored)
   "nameSet", // this account already has a name
   "signedOut", // no valid session cookie
 ] as const;
 export type AuthError = (typeof AUTH_ERRORS)[number];
-export type AuthErrorBody = { readonly error: AuthError };
+export type AuthErrorBody = {
+  readonly error: AuthError;
+  readonly waitS?: number; // tooSoon / rateLimited: seconds until another code can be sent
+};
+
+// GET /api/auth/names/:name → is it free? (the "✓ Havoc is free" line on the name screen)
+export type NameCheck = { readonly free: boolean };
 
 // ── Checking what arrives ──
 // `v is X` is a type guard: when it returns true, TS treats v as X from then on.
@@ -87,3 +94,6 @@ export const parseMe = (v: unknown): Me | null => {
 };
 
 export const parseAuthError = (v: unknown): AuthError | null => (isRecord(v) && isAuthError(v.error) ? v.error : null);
+
+export const parseNameCheck = (v: unknown): NameCheck | null =>
+  isRecord(v) && typeof v.free === "boolean" ? { free: v.free } : null;

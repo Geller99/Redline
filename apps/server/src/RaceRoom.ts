@@ -4,13 +4,18 @@ import {
   nextAlarm,
   parseClientMessage,
   stepRoom,
+  type Change,
+  type Joining,
   type Room,
   type RoomEvent,
   type RoomInfo,
   type RoomSettings,
   type ServerMessage,
 } from "@redline/shared";
-import { applyChanges, loadJoining } from "./db";
+import { USER_HEADER } from "./env";
+import { loadGarage, wearRow } from "./db/garage";
+import { balanceOf, ledgerRow } from "./db/ledger";
+import { loadName } from "./db/users";
 
 // One live room = one Durable Object: a tiny server Cloudflare creates per room code.
 // It holds the sockets, the alarm and the saved room. The rules live in @redline/shared (stepRoom);
@@ -18,7 +23,8 @@ import { applyChanges, loadJoining } from "./db";
 // (Cloudflare calls these as class methods, so they stay methods instead of arrow functions.)
 
 // What each socket remembers about itself. Survives hibernation (the room sleeping between messages).
-type Attachment = { readonly playerId: string };
+// userId comes from the Worker (the session cookie), never from the browser.
+type Attachment = { readonly userId: string; readonly joined: boolean };
 
 export class RaceRoom extends DurableObject<Env> {
   private room: Room | null = null;
@@ -39,17 +45,20 @@ export class RaceRoom extends DurableObject<Env> {
     return true;
   }
 
-    // Called from GET /api/rooms/:code: what a joiner needs to know before joining (tier, stake). Null if no room.
+  // Called from GET /api/rooms/:code: what a joiner needs to know before joining (tier, stake). Null if no room.
   async info(): Promise<RoomInfo | null> {
     if (!this.room) return null;
     return { settings: this.room.settings, players: this.room.players.length, phase: this.room.phase };
   }
 
-  // GET /api/rooms/:code/ws arrives here: open a socket into this room.
-  async fetch(): Promise<Response> {
+  // GET /api/rooms/:code/ws arrives here, already signed in: the Worker put the user id in USER_HEADER.
+  async fetch(request: Request): Promise<Response> {
     if (!this.room) return new Response("Room not found", { status: 404 });
+    const userId = request.headers.get(USER_HEADER);
+    if (!userId) return new Response("Signed out", { status: 401 });
     const { 0: client, 1: server } = new WebSocketPair();
     this.ctx.acceptWebSocket(server); // hibernatable: sockets stay open while the room sleeps
+    server.serializeAttachment({ userId, joined: false } satisfies Attachment);
     return new Response(null, { status: 101, webSocket: client });
   }
 
@@ -57,12 +66,15 @@ export class RaceRoom extends DurableObject<Env> {
     if (typeof data !== "string") return;
     const msg = parseClientMessage(data);
     if (!msg) return this.send(ws, { type: "error", code: "bad_message" });
+    const attachment = this.attachmentOf(ws);
+    if (!attachment) return this.send(ws, { type: "error", code: "bad_message" });
 
     if (msg.type === "join") {
-      const joining = await loadJoining(this.env.DB, msg); // the database first (async)...
-      ws.serializeAttachment({ playerId: msg.playerId } satisfies Attachment);
+      const joining = await this.loadJoining(attachment.userId, msg.carId); // the database first (async)...
+      if (!joining) return this.send(ws, { type: "error", code: "not_found" }); // no driver name yet
+      ws.serializeAttachment({ userId: attachment.userId, joined: true } satisfies Attachment);
       // ...a newer socket for the same player replaces the old one (refresh, second tab)
-      for (const old of this.socketsOf(msg.playerId)) {
+      for (const old of this.socketsOf(attachment.userId)) {
         if (old === ws) continue;
         this.send(old, { type: "closed", reason: "replaced" });
         this.close(old, "replaced");
@@ -92,22 +104,43 @@ export class RaceRoom extends DurableObject<Env> {
     await this.apply({ kind: "tick" });
   }
 
+  // Everything the room needs to let a user in: their name, CR balance and garage. Null without a name.
+  private loadJoining = async (userId: string, carId: string): Promise<Joining | null> => {
+    const db = this.env.DB;
+    const [name, credits, garage] = await Promise.all([loadName(db, userId), balanceOf(db, userId, "CR"), loadGarage(db, userId)]);
+    return name ? { playerId: userId, name, carId, credits, garage } : null;
+  };
+
+  // The room's money and wear changes, all in one batch (all or nothing). Money goes to the ledger,
+  // tagged with the room code so every CR row says where it came from.
+  private saveChanges = async (changes: readonly Change[], ref: string): Promise<void> => {
+    const db = this.env.DB;
+    const now = Date.now();
+    const statements = changes.flatMap((c) => [
+      ...(c.credits !== 0 ? [ledgerRow(db, { userId: c.playerId, currency: "CR", amount: c.credits, reason: "room", ref }, now)] : []),
+      ...(c.wear ? [wearRow(db, c.playerId, c.wear.carId, c.wear.wear)] : []),
+    ]);
+    if (statements.length > 0) await db.batch(statements);
+  };
+
   // One event through the rules, then do what they say.
   private apply = async (event: RoomEvent): Promise<void> => {
     if (!this.room) return;
     const step = stepRoom(this.room, event, Date.now()); // synchronous: nothing can interleave here
+    const ref = this.room.code; // kept: a room that just closed is null below
     this.room = step.room;
     for (const { to, msg } of step.out) for (const ws of this.socketsOf(to)) this.send(ws, msg);
     this.closeLeavers();
     await this.save();
-    await applyChanges(this.env.DB, step.changes);
+    await this.saveChanges(step.changes, ref);
   };
 
   // Close sockets whose player left (or was turned away). Mid-race leavers stay in the room, greyed out.
+  // Sockets that haven't joined yet are left alone: they're still on their way in.
   private closeLeavers = (): void => {
     for (const ws of this.ctx.getWebSockets()) {
       const playerId = this.playerOf(ws);
-      if (!playerId) continue; // hasn't joined yet
+      if (!playerId) continue;
       const player = this.room?.players.find((p) => p.playerId === playerId);
       if (!player || player.goneSince !== null) this.close(ws, "left");
     }
@@ -127,8 +160,13 @@ export class RaceRoom extends DurableObject<Env> {
     else await storage.setAlarm(at);
   };
 
-  private playerOf = (ws: WebSocket): string | null =>
-    (ws.deserializeAttachment() as Attachment | null)?.playerId ?? null;
+  private attachmentOf = (ws: WebSocket): Attachment | null => ws.deserializeAttachment() as Attachment | null;
+
+  // The player behind a socket, once it has joined. Null before that.
+  private playerOf = (ws: WebSocket): string | null => {
+    const a = this.attachmentOf(ws);
+    return a?.joined ? a.userId : null;
+  };
 
   private socketsOf = (playerId: string): WebSocket[] =>
     this.ctx.getWebSockets().filter((ws) => this.playerOf(ws) === playerId);

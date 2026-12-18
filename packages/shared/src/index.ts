@@ -62,7 +62,6 @@ export {
 export { recordStats, type DifficultyStats, type Stats } from "./economy/stats";
 
 export {
-  NAME_MAX,
   parseClientMessage,
   type ClientMessage,
   type CloseReason,
@@ -111,10 +110,12 @@ export {
   type NameProblem,
 } from "./accounts/names";
 export {
+  LOGIN_CODES_PER_HOUR,
   LOGIN_CODE_DIGITS,
   LOGIN_CODE_MAX_TRIES,
   LOGIN_CODE_RESEND_MS,
   LOGIN_CODE_TTL_MS,
+  checkSend,
   drawLoginCode,
   loginCodeStatus,
   newLoginCodeState,
@@ -123,6 +124,8 @@ export {
   withWrongTry,
   type LoginCodeState,
   type LoginCodeStatus,
+  type SendCheck,
+  type SendHistory,
 } from "./accounts/loginCode";
 export {
   AUTH_ERRORS,
@@ -132,6 +135,7 @@ export {
   parseCodeRequest,
   parseEmail,
   parseMe,
+  parseNameCheck,
   parseNameRequest,
   parseVerifyRequest,
   type AuthError,
@@ -139,6 +143,7 @@ export {
   type CodeRequest,
   type Currency,
   type Me,
+  type NameCheck,
   type NameRequest,
   type VerifyRequest,
 } from "./accounts/api";

@@ -1,13 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { NAME_MAX, parseClientMessage } from "./protocol";
+import { parseClientMessage } from "./protocol";
 
 const parse = (value: unknown) => parseClientMessage(JSON.stringify(value));
 
 describe("parseClientMessage", () => {
   it("accepts every valid message", () => {
-    expect(parse({ type: "join", playerId: "p1", name: "Havoc", carId: "corvette-z06" })).toEqual({
-      type: "join", playerId: "p1", name: "Havoc", carId: "corvette-z06",
-    });
+    expect(parse({ type: "join", carId: "corvette-z06" })).toEqual({ type: "join", carId: "corvette-z06" });
     expect(parse({ type: "car", carId: "mustang-gt" })).toEqual({ type: "car", carId: "mustang-gt" });
     for (const type of ["ready", "unready", "leave", "rematch"]) expect(parse({ type })).toEqual({ type });
     expect(parse({ type: "ping", sentAt: 1000 })).toEqual({ type: "ping", sentAt: 1000 });
@@ -31,12 +29,11 @@ describe("parseClientMessage", () => {
     expect(parse({ type: "repair", service: "turbo" })).toBeNull();
   });
 
-  it("cleans names and rejects bad ones", () => {
-    const join = (name: unknown) => parse({ type: "join", playerId: "p1", name, carId: "c" });
-    expect(join("  Big   Jay ")).toMatchObject({ name: "Big Jay" });
-    expect(join("   ")).toBeNull();
-    expect(join("x".repeat(NAME_MAX + 1))).toBeNull();
-    expect(join(42)).toBeNull();
+  it("drops any identity a client puts in join", () => {
+    // The session cookie says who you are. A playerId or name sent here is thrown away.
+    expect(parse({ type: "join", playerId: "someone-else", name: "Viper", carId: "c" })).toEqual({ type: "join", carId: "c" });
+    expect(parse({ type: "join" })).toBeNull();
+    expect(parse({ type: "join", carId: "" })).toBeNull();
   });
 
   it("rejects taps the sim can't use", () => {

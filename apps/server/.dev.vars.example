@@ -1,0 +1,10 @@
+# Local secrets for `wrangler dev`. Copy this file to .dev.vars (gitignored) and edit that copy.
+# Never put a real key in this example file: it is committed. Production uses `wrangler secret put`.
+
+# Print login codes in the wrangler console instead of emailing them. Local dev only: the server
+# ignores it unless there's no Resend key and the request came from localhost.
+DEV_PRINT_CODES=1
+
+# Optional locally. With a real key, codes are emailed (and not printed).
+# RESEND_API_KEY=re_your_key_here
+# EMAIL_FROM=REDLINE <login@your-domain.com>

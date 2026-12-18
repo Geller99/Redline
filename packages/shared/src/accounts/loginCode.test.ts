@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  LOGIN_CODES_PER_HOUR,
   LOGIN_CODE_MAX_TRIES,
   LOGIN_CODE_TTL_MS,
+  checkSend,
   drawLoginCode,
   loginCodeStatus,
   newLoginCodeState,
@@ -74,5 +76,33 @@ describe("resendWaitS", () => {
     expect(resendWaitS(0, 29_001)).toBe(1);
     expect(resendWaitS(0, 30_000)).toBe(0);
     expect(resendWaitS(0, 90_000)).toBe(0);
+  });
+});
+
+describe("checkSend", () => {
+  const HOUR = 60 * 60 * 1000;
+
+  it("allows the first code and starts the hour", () => {
+    expect(checkSend(null, 5000)).toEqual({ ok: true, next: { lastSentAt: 5000, windowStart: 5000, windowCount: 1 } });
+  });
+
+  it("refuses a resend inside 30 seconds", () => {
+    expect(checkSend({ lastSentAt: 0, windowStart: 0, windowCount: 1 }, 10_000)).toEqual({ ok: false, error: "tooSoon", waitS: 20 });
+  });
+
+  it("allows 5 codes an hour, then refuses until the hour is up", () => {
+    let history = { lastSentAt: 0, windowStart: 0, windowCount: 1 };
+    for (let i = 2; i <= LOGIN_CODES_PER_HOUR; i++) {
+      const check = checkSend(history, i * 60_000);
+      if (!check.ok) throw new Error(`code ${i} should be allowed`);
+      history = check.next;
+    }
+    expect(history.windowCount).toBe(LOGIN_CODES_PER_HOUR);
+    expect(checkSend(history, 10 * 60_000)).toEqual({ ok: false, error: "rateLimited", waitS: 50 * 60 });
+  });
+
+  it("starts a new hour once the old one is over", () => {
+    const full = { lastSentAt: 30 * 60_000, windowStart: 0, windowCount: LOGIN_CODES_PER_HOUR };
+    expect(checkSend(full, HOUR)).toEqual({ ok: true, next: { lastSentAt: HOUR, windowStart: HOUR, windowCount: 1 } });
   });
 });

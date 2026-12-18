@@ -88,7 +88,7 @@ export type ErrorCode =
 
 // ── Game → server ──
 export type ClientMessage =
-  | { readonly type: "join"; readonly playerId: string; readonly name: string; readonly carId: string }
+  | { readonly type: "join"; readonly carId: string } // who you are comes from your session cookie, never from here
   | { readonly type: "car"; readonly carId: string } // lobby, or the pit lane between races (the host's can change the tier)
   | { readonly type: "repair"; readonly service: Service } // pit lane: fix your car, paid from your live wallet
   | { readonly type: "ready" }
@@ -114,7 +114,6 @@ export type ServerMessage =
 // ── Checking what arrives ──
 // Anything off the network starts as `unknown`. Each check below proves a shape before TS lets us use it.
 
-export const NAME_MAX = 16;
 const ID_MAX = 64;
 
 // `v is X` is a type guard: when it returns true, TS treats v as X from then on.
@@ -124,13 +123,6 @@ const isId = (v: unknown): v is string => typeof v === "string" && v.length > 0 
 const isInputType = (v: unknown): v is InputType => v === "launch" || v === "shift" || v === "nos" || v === "downshift";
 const isRaceInput = (v: unknown): v is RaceInput => isRecord(v) && isFiniteNumber(v.t) && isInputType(v.type);
 const isService = (v: unknown): v is Service => v === "rebuild" || v === "patch" || v === "newTires" || v === "usedTires";
-
-// Trims and collapses spaces. Null if empty or too long.
-const cleanName = (v: unknown): string | null => {
-  if (typeof v !== "string") return null;
-  const name = v.trim().replace(/\s+/g, " ");
-  return name.length > 0 && name.length <= NAME_MAX ? name : null;
-};
 
 // Raw text from the socket → a valid message, or null. Builds a fresh object each time,
 // so extra fields a client sneaks in never reach the room.
@@ -144,12 +136,8 @@ export const parseClientMessage = (text: string): ClientMessage | null => {
   if (!isRecord(data)) return null;
 
   switch (data.type) {
-    case "join": {
-      const name = cleanName(data.name);
-      return name !== null && isId(data.playerId) && isId(data.carId)
-        ? { type: "join", playerId: data.playerId, name, carId: data.carId }
-        : null;
-    }
+    case "join":
+      return isId(data.carId) ? { type: "join", carId: data.carId } : null;
     case "car":
       return isId(data.carId) ? { type: "car", carId: data.carId } : null;
     case "repair":
