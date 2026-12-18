@@ -487,30 +487,28 @@
 
 .race-start,
 .race-best {
-  min-height: 50px;
-  padding: 9px 12px;
+  min-height: 48px; /* the same as CHALLENGE and BEAT … BEST on a profile (profile.css) */
+  padding: 0 12px;
   font: inherit;
+  font-size: 14px;
   font-weight: 1000;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.6px;
+  line-height: 1.15;
+  border-radius: 10px;
   cursor: pointer;
   touch-action: manipulation;
 }
 
 .race-start {
-  font-size: 15px;
   color: #fff;
   background: #c74a5c;
   border: 0;
-  border-radius: 10px;
 }
 
 .race-best {
-  font-size: 14px;
-  font-weight: 900;
   color: #c9f3ff;
   background: #2a3a55;
   border: 1px solid #57dfff;
-  border-radius: 8px;
 }
 
 .race-start:disabled,
