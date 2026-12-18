@@ -10,7 +10,8 @@
     "dev": "npm run dev -w apps/web",
     "dev:server": "npm run dev -w apps/server",
     "build": "npm run build -w apps/web",
-    "deploy": "npm run build && npm run deploy -w apps/server"
+    "deploy": "npm run build && npm run deploy -w apps/server",
+    "check": "npm run typecheck -w packages/shared && npm run typecheck -w apps/server && tsc -b apps/web && npm run test -w packages/shared"
   },
   "devDependencies": {
     "typescript": "^7.0.2",

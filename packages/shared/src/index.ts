@@ -94,8 +94,64 @@ export {
   type Room,
   type RoomEvent,
   type Step,
-QUIT_MS,
+  QUIT_MS,
 } from "./live/room";
 
 export { LIVE_DISTANCES_M, parseCreateRoom, type CreateRoomRequest, type RoomInfo } from "./live/settings";
 export { LATE_TAP_S, acceptTap, judge, liveSetup, raceTimeAt } from "./live/referee";
+
+// V2: accounts (driver names, login codes, the sign-in API) and ranks.
+export {
+  DRIVER_NAME_MAX,
+  DRIVER_NAME_MIN,
+  nameFontPx,
+  nameKey,
+  nameProblem,
+  parseDriverName,
+  type NameProblem,
+} from "./accounts/names";
+export {
+  LOGIN_CODE_DIGITS,
+  LOGIN_CODE_MAX_TRIES,
+  LOGIN_CODE_RESEND_MS,
+  LOGIN_CODE_TTL_MS,
+  drawLoginCode,
+  loginCodeStatus,
+  newLoginCodeState,
+  parseLoginCode,
+  resendWaitS,
+  withWrongTry,
+  type LoginCodeState,
+  type LoginCodeStatus,
+} from "./accounts/loginCode";
+export {
+  AUTH_ERRORS,
+  CURRENCIES,
+  EMAIL_MAX,
+  parseAuthError,
+  parseCodeRequest,
+  parseEmail,
+  parseMe,
+  parseNameRequest,
+  parseVerifyRequest,
+  type AuthError,
+  type AuthErrorBody,
+  type CodeRequest,
+  type Currency,
+  type Me,
+  type NameRequest,
+  type VerifyRequest,
+} from "./accounts/api";
+export {
+  RANKS,
+  RANK_COLORS,
+  RANK_MIN_RACES,
+  RANK_WINDOW,
+  parseRank,
+  rankIndex,
+  rankMove,
+  rankStanding,
+  type Rank,
+  type RankRace,
+  type RankStanding,
+} from "./ranks/ranks";

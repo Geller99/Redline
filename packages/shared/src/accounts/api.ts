@@ -1,0 +1,89 @@
+// The sign-in API's contract: what the browser sends, what the server answers, and a parser for each.
+// Both sides import these, so a change here shows up as a type error on whichever side forgot it.
+import { parseDriverName } from "./names";
+import { parseLoginCode } from "./loginCode";
+
+// Every amount of money says which currency it is. CR only for now; Solana adds more later.
+export const CURRENCIES = ["CR"] as const;
+export type Currency = (typeof CURRENCIES)[number]; // "CR" — the type follows the list automatically
+
+export const EMAIL_MAX = 254; // the longest address email standards allow
+
+// ── Browser → server bodies ──
+export type CodeRequest = { readonly email: string }; // POST /api/auth/code
+export type VerifyRequest = { readonly email: string; readonly code: string }; // POST /api/auth/verify
+export type NameRequest = { readonly name: string }; // POST /api/auth/name (new accounts only)
+
+// ── Server → browser ──
+// The signed-in player. name is null until a new account picks one (the AccName screen).
+export type Me = {
+  readonly id: string;
+  readonly name: string | null;
+  readonly balance: number;
+  readonly currency: Currency;
+};
+
+// Every way a sign-in call can fail. The browser turns each into a message on the right screen.
+export const AUTH_ERRORS = [
+  "badEmail", // not an email address
+  "badCode", // not 6 digits
+  "wrongCode", // 6 digits, but not the code we sent
+  "expired", // older than 10 minutes, or none was sent
+  "locked", // 5 wrong tries
+  "tooSoon", // asked for a new code before the resend wait ran out
+  "rateLimited", // too many codes for this email
+  "badName", // breaks the name rules
+  "nameTaken", // another driver has it (case ignored)
+  "nameSet", // this account already has a name
+  "signedOut", // no valid session cookie
+] as const;
+export type AuthError = (typeof AUTH_ERRORS)[number];
+export type AuthErrorBody = { readonly error: AuthError };
+
+// ── Checking what arrives ──
+// `v is X` is a type guard: when it returns true, TS treats v as X from then on.
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+const isCurrency = (v: unknown): v is Currency => CURRENCIES.some((c) => c === v);
+const isAuthError = (v: unknown): v is AuthError => AUTH_ERRORS.some((e) => e === v);
+
+// Something@something.something, no spaces. Trimmed and lowercased, so "Havoc@Mail.com " and
+// "havoc@mail.com" are one account. The emailed code is the real proof the address works.
+export const parseEmail = (v: unknown): string | null => {
+  if (typeof v !== "string") return null;
+  const email = v.trim().toLowerCase();
+  return email.length <= EMAIL_MAX && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : null;
+};
+
+// Each parser builds a fresh object, so extra fields a client sneaks in never get through.
+export const parseCodeRequest = (v: unknown): CodeRequest | null => {
+  if (!isRecord(v)) return null;
+  const email = parseEmail(v.email);
+  return email ? { email } : null;
+};
+
+export const parseVerifyRequest = (v: unknown): VerifyRequest | null => {
+  if (!isRecord(v)) return null;
+  const email = parseEmail(v.email);
+  const code = parseLoginCode(v.code);
+  return email && code ? { email, code } : null;
+};
+
+export const parseNameRequest = (v: unknown): NameRequest | null => {
+  if (!isRecord(v)) return null;
+  const name = parseDriverName(v.name);
+  return name ? { name } : null;
+};
+
+// The browser checks the server's answer too: a bad deploy should fail loudly here, not deep in the UI.
+export const parseMe = (v: unknown): Me | null => {
+  if (!isRecord(v)) return null;
+  const { id, name, balance, currency } = v;
+  if (typeof id !== "string" || id.length === 0) return null;
+  const cleanName = name === null ? null : parseDriverName(name);
+  if (name !== null && cleanName === null) return null; // a name is either missing (null) or valid
+  if (typeof balance !== "number" || !Number.isInteger(balance)) return null;
+  if (!isCurrency(currency)) return null;
+  return { id, name: cleanName, balance, currency };
+};
+
+export const parseAuthError = (v: unknown): AuthError | null => (isRecord(v) && isAuthError(v.error) ? v.error : null);
