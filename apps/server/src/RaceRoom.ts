@@ -53,6 +53,13 @@ export class RaceRoom extends DurableObject<Env> {
     return { settings: this.room.settings, players: this.room.players.length, phase: this.room.phase };
   }
 
+  // A challenge points at this room: only its host may send one, while they wait alone. Its settings, or null.
+  async openFor(userId: string): Promise<RoomSettings | null> {
+    const room = this.room;
+    if (!room || room.phase !== "waiting" || room.hostId !== userId || room.players.length !== 1) return null;
+    return room.settings;
+  }
+
   // GET /api/rooms/:code/ws arrives here, already signed in: the Worker put the user id in USER_HEADER.
   async fetch(request: Request): Promise<Response> {
     if (!this.room) return new Response("Room not found", { status: 404 });
@@ -81,7 +88,9 @@ export class RaceRoom extends DurableObject<Env> {
         this.send(old, { type: "closed", reason: "replaced" });
         this.close(old, "replaced");
       }
-      return this.apply({ kind: "join", joining }); // ...then the rules, on the room as it is right now
+      await this.apply({ kind: "join", joining }); // ...then the rules, on the room as it is right now
+      this.clearChallenge(attachment.userId);
+      return;
     }
 
     const playerId = this.playerOf(ws);
@@ -105,6 +114,15 @@ export class RaceRoom extends DurableObject<Env> {
   async alarm(): Promise<void> {
     await this.apply({ kind: "tick" });
   }
+
+  // The room just filled: if the host had challenged this driver, that challenge leaves their FOR YOU.
+  // In the background (waitUntil): the race doesn't wait on it.
+  private clearChallenge = (joinerId: string): void => {
+    const host = this.room?.hostId;
+    if (!host || host === joinerId || this.room?.players.length !== 2) return;
+    const hub = this.env.PLAYERS.get(this.env.PLAYERS.idFromName(joinerId));
+    this.ctx.waitUntil(hub.removeChallenge(host));
+  };
 
   // Everything the room needs to let a user in: their name, CR balance, garage and last 20 races (for rank).
   // Null without a name.

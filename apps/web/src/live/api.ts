@@ -3,14 +3,16 @@ import {
   parseGarageReport,
   parseMe,
   parseNameCheck,
+  parseProfile,
   type AuthError,
   type GarageReport,
   type Me,
   type NameCheck,
+  type Profile,
   type RepairRequest,
 } from "@redline/shared";
 
-// The account API from the browser's side (sign-in, and the live garage). Every answer is parsed before the game uses it,
+// The account API from the browser's side (sign-in, the live garage, players). Every answer is parsed before the game uses it,
 // and every failure comes back as a value (never a thrown error), so callers can't forget to handle it.
 
 export type ApiFailure = {
@@ -69,3 +71,32 @@ export const fetchGarage = (): Promise<ApiResult<GarageReport>> => call("/api/ga
 // POST /api/garage/repair → the garage after the fix (one part, or FIX BOTH in one go)
 export const repairCar = (request: RepairRequest): Promise<ApiResult<GarageReport>> =>
   call("/api/garage/repair", post(request), parseGarageReport);
+
+// ── Players: profiles, follows, challenges ──
+
+// GET /api/players/me (yours, with TOP RIVALS) or /api/players/:id (theirs, as you see it)
+export const fetchProfile = (id: string | "me"): Promise<ApiResult<Profile>> =>
+  call(`/api/players/${encodeURIComponent(id)}`, {}, parseProfile);
+
+// POST / DELETE /api/players/:id/follow → 204. One-way, no notifications.
+export const setFollow = (id: string, on: boolean): Promise<ApiResult<true>> =>
+  call(`/api/players/${encodeURIComponent(id)}/follow`, { method: on ? "POST" : "DELETE" }, () => true);
+
+// What came of a challenge: sent (with when it runs out), they're offline, or it didn't go through.
+export type ChallengeSent = { readonly ok: true; readonly expiresAt: number } | { readonly ok: false; readonly error: "offline" | "failed" };
+
+// POST /api/players/:id/challenge { code }: the room you just made and are waiting in.
+export const sendChallenge = async (id: string, code: string): Promise<ChallengeSent> => {
+  try {
+    const res = await fetch(`/api/players/${encodeURIComponent(id)}/challenge`, post({ code }));
+    const body: unknown = await res.json().catch(() => null);
+    if (res.ok && isRecord(body) && typeof body.expiresAt === "number") return { ok: true, expiresAt: body.expiresAt };
+    return { ok: false, error: isRecord(body) && body.error === "offline" ? "offline" : "failed" };
+  } catch {
+    return { ok: false, error: "failed" };
+  }
+};
+
+// DELETE /api/players/:id/challenge → 204: CANCEL
+export const cancelChallenge = (id: string): Promise<ApiResult<true>> =>
+  call(`/api/players/${encodeURIComponent(id)}/challenge`, { method: "DELETE" }, () => true);

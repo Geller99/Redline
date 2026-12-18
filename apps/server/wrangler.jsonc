@@ -19,11 +19,19 @@
     }
   ],
 
+  // ROOMS: one per live room (by code). PLAYERS: one per driver (by user id): online status, challenges, FOR YOU.
   "durable_objects": {
-    "bindings": [{ "name": "ROOMS", "class_name": "RaceRoom" }]
+    "bindings": [
+      { "name": "ROOMS", "class_name": "RaceRoom" },
+      { "name": "PLAYERS", "class_name": "PlayerHub" }
+    ]
   },
 
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["RaceRoom"] }],
+  // Each new Durable Object class gets its own migration tag, applied once on deploy.
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["RaceRoom"] },
+    { "tag": "v2", "new_sqlite_classes": ["PlayerHub"] }
+  ],
 
   // NEW: local dev listens on plain IPv4, the exact address Vite's proxy dials.
   // ("localhost" can mean IPv4 or IPv6 depending on the machine; WSL picks differently per tool.)

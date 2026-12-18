@@ -16,6 +16,7 @@ import { useElementHeight } from "./hooks/useElementHeight";
 import { useJoinLink } from "./hooks/useJoinLink";
 import { useLocalBank } from "./hooks/useLocalBank";
 import { usePhoneLayout } from "./hooks/usePhoneLayout";
+import { usePresenceSocket } from "./hooks/usePresence";
 import { useRaceSession } from "./hooks/useRaceSession";
 import { useStageProps } from "./hooks/useStageProps";
 
@@ -30,6 +31,7 @@ export const App = () => {
   const [sheetRef, sheetPx] = useElementHeight();
   const toggleSound = () => setMuted((m) => !m);
   useJoinLink(); // /j/CODE opens the join dialog
+  usePresenceSocket(); // signed in: your hub socket (online status, FOR YOU)
 
   return (
     <main className={stage.racing ? "shell racing" : "shell"}>

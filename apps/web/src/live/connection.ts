@@ -1,16 +1,17 @@
 import type { ClientMessage, ServerMessage } from "@redline/shared";
 
-// One WebSocket to one room, with automatic reconnects. Knows nothing about rooms or races:
-// it hands every message to whoever opened it.
+// One WebSocket with automatic reconnects: a room's (/api/rooms/CODE/ws) or your hub's (/api/players/me/ws).
+// Knows nothing about rooms or races: it hands every message to whoever opened it.
+// Out: what we send. In: what arrives. Generic (<Out, In>) so each socket keeps its own message types.
 
-export type Connection = {
-  readonly send: (msg: ClientMessage) => void;
+export type Connection<Out = ClientMessage> = {
+  readonly send: (msg: Out) => void;
   readonly close: () => void;
 };
 
-export type ConnectionHandlers = {
+export type ConnectionHandlers<In = ServerMessage> = {
   readonly onOpen: () => void; // connected (first time or after a reconnect): time to send join
-  readonly onMessage: (msg: ServerMessage) => void;
+  readonly onMessage: (msg: In) => void;
   readonly onDrop: () => void; // lost the connection, trying again
   readonly onEnd: () => void; // gone for good
 };
@@ -18,10 +19,27 @@ export type ConnectionHandlers = {
 const MAX_RETRIES = 5; // waits 0.5, 1, 2, 4, 8 s between tries
 
 // ws:// on http (local dev), wss:// on https (the live site). Same host: Vite's proxy or the Worker.
-const roomUrl = (code: string): string =>
-  `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/api/rooms/${code}/ws`;
+const socketUrl = (path: string): string => `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}${path}`;
 
-export const connect = (code: string, handlers: ConnectionHandlers): Connection => {
+export const roomPath = (code: string): string => `/api/rooms/${code}/ws`;
+export const HUB_PATH = "/api/players/me/ws";
+
+// Room messages come from our own room server, so their shape is trusted (the server checks everything we send it).
+// Text that isn't JSON at all is dropped.
+export const readRoomMessage = (text: string): ServerMessage | null => {
+  try {
+    return JSON.parse(text) as ServerMessage;
+  } catch {
+    return null;
+  }
+};
+
+// parse: text → a message, or null to drop it (readRoomMessage for rooms, parseHubMessage for the hub).
+export const connect = <Out = ClientMessage, In = ServerMessage>(
+  path: string,
+  handlers: ConnectionHandlers<In>,
+  parse: (text: string) => In | null,
+): Connection<Out> => {
   let ws: WebSocket | null = null;
   let everOpened = false;
   let retries = 0;
@@ -29,16 +47,17 @@ export const connect = (code: string, handlers: ConnectionHandlers): Connection 
   let retryTimer: ReturnType<typeof setTimeout> | undefined;
 
   const open = (): void => {
-    const socket = new WebSocket(roomUrl(code));
+    const socket = new WebSocket(socketUrl(path));
     ws = socket;
     socket.onopen = () => {
       everOpened = true;
       retries = 0;
       handlers.onOpen();
     };
-    // Our own server sends these, so we trust the shape (the server checks everything we send it).
     socket.onmessage = (e) => {
-      if (typeof e.data === "string") handlers.onMessage(JSON.parse(e.data) as ServerMessage);
+      if (typeof e.data !== "string") return;
+      const msg = parse(e.data);
+      if (msg !== null) handlers.onMessage(msg);
     };
     socket.onclose = (e) => {
       ws = null;

@@ -4,11 +4,12 @@
 interface __BaseEnv_Env {
 	DB: D1Database;
 	ROOMS: DurableObjectNamespace<import("./src/index").RaceRoom>;
+	PLAYERS: DurableObjectNamespace<import("./src/index").PlayerHub>;
 }
 declare namespace Cloudflare {
 	interface GlobalProps {
 		mainModule: typeof import("./src/index");
-		durableNamespaces: "RaceRoom";
+		durableNamespaces: "RaceRoom" | "PlayerHub";
 	}
 	interface Env extends __BaseEnv_Env {}
 }

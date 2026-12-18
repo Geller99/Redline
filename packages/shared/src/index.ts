@@ -174,3 +174,36 @@ export {
   type GarageReport,
   type RepairRequest,
 } from "./live/garageApi";
+
+// V2 P4: PlayerHub (online status, challenges, FOR YOU) and profiles.
+export {
+  CHALLENGE_MS,
+  EMPTY_HUB,
+  ROOM_CODE_PATTERN,
+  addChallenge,
+  forYouItems,
+  liveChallenges,
+  newChallenge,
+  nextHubAlarm,
+  parseChallengeRequest,
+  parseHubMessage,
+  removeChallenge,
+  type Challenge,
+  type ChallengeEnd,
+  type ForYouItem,
+  type HubMessage,
+  type HubState,
+  type Presence,
+} from "./social/player";
+export {
+  TOP_RIVALS,
+  followersLabel,
+  parseProfile,
+  seenAgo,
+  streakOf,
+  winPct,
+  type HeadToHead,
+  type Profile,
+  type ProfileStats,
+  type RivalRow,
+} from "./social/profile";

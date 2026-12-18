@@ -14,7 +14,7 @@ import type { FeedEntry } from "../game/feed";
 import type { RaceReport } from "../game/report";
 import { CLOSED_ENTRY, LOST_ENTRY, noticeEntry, rematchEntry } from "../game/liveText";
 import { bestSample, sampleFrom, type ClockSample } from "../live/clock";
-import { connect, type Connection } from "../live/connection";
+import { connect, readRoomMessage, roomPath, type Connection } from "../live/connection";
 import { markHeard, pushOppTap, resetRemote } from "../live/remote";
 import { useAccount } from "./useAccount";
 import { useBanner } from "./useBanner";
@@ -233,7 +233,7 @@ export const useLiveRoom = create<LiveRoomState>()((set, get) => {
       connection?.close(); // one room at a time
       set({ ...CLEAR, status: "connecting", code });
 
-      const conn: Connection = connect(code, {
+      const conn: Connection = connect(roomPath(code), {
         onOpen: () => {
           if (connection !== conn) return; // an older socket we've since replaced
           set({ status: "open" });
@@ -261,7 +261,7 @@ export const useLiveRoom = create<LiveRoomState>()((set, get) => {
           connection = null;
           set((s) => ({ ...CLEAR, status: "ended", error: s.error ?? "no_room" }));
         },
-      });
+      }, readRoomMessage);
       connection = conn;
     },
 
