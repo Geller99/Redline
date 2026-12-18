@@ -33,6 +33,9 @@
     { "tag": "v2", "new_sqlite_classes": ["PlayerHub"] }
   ],
 
+  // Not a secret: the address login emails come from (redlineruns.com is verified in Resend).
+  "vars": { "EMAIL_FROM": "REDLINE <login@redlineruns.com>" },
+
   // NEW: local dev listens on plain IPv4, the exact address Vite's proxy dials.
   // ("localhost" can mean IPv4 or IPv6 depending on the machine; WSL picks differently per tool.)
   "dev": { "ip": "127.0.0.1", "port": 8787 }
