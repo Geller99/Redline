@@ -325,6 +325,7 @@ export {
 
 // P9: link previews (the words; the Worker draws the pictures).
 export {
+  CARD_ART_PATH,
   CARD_H,
   CARD_W,
   COVER_PATH,
@@ -335,6 +336,5 @@ export {
   escapeHtml,
   inviteMeta,
   profileMeta,
-  type InviteTerms,
   type LinkMeta,
 } from "./og/meta";
