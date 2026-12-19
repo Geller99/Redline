@@ -13,7 +13,7 @@ import { MAX_RACE_S } from "../sim/race";
 import { createRng } from "../sim/rng";
 import { OPEN_STAKES, openSettings, type OpenStake } from "./queues";
 
-// The house crews: about 200 drivers who step in when no human turns up in 20 s, and race each other
+// The house crews: about 200 drivers who step in when no human turns up in 15 s, and race each other
 // in cheap batches so the strip never sleeps. No "AI" label anywhere, just a crew tag ("⬢ NIGHTSHIFT").
 // Each driver is a seeded AI racer in the sim, so phones, the server and replays all drive it the same way.
 // Crew drivers never race in private matches or for real money.

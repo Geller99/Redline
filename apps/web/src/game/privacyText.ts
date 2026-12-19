@@ -28,7 +28,7 @@ export const TERMS: readonly TermsSection[] = [
   { title: "CREDITS", text: "CR is play money. It can't be bought, sold or cashed out, and it can be reset." },
   {
     title: "OPEN MATCHMAKING",
-    text: "Open matchmaking includes house crews. If no driver turns up within 20 seconds, a crew driver races you. Crews never race in private matches.",
+    text: "Open matchmaking includes house crews. If no driver turns up within 15 seconds, a crew driver races you. Crews never race in private matches.",
   },
   {
     title: "FAIR PLAY",

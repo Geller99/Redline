@@ -25,7 +25,7 @@ import { newCode } from "./routes/rooms";
 
 // The Matchmaker: one Durable Object for the whole game (idFromName("global")) holding the 6 open queues.
 // FIND RACE lands in find(): a human already waiting in your queue → a room for you both, at once.
-// Nobody in 20 s → the alarm (or your next poll) seats a crew driver in a fresh room for you.
+// Nobody in 15 s → the alarm (or your next poll) seats a crew driver in a fresh room for you.
 // The queue rules live in @redline/shared (open/queues.ts); this class stores them, wakes up and makes rooms.
 // (Cloudflare calls these as class methods, so they stay methods instead of arrow functions.)
 
@@ -63,7 +63,7 @@ export class Matchmaker extends DurableObject<Env> {
     });
   }
 
-  // The phone asks every second how the search is going. A search whose 20 s ran out gets its crew driver here
+  // The phone asks every second how the search is going. A search whose 15 s ran out gets its crew driver here
   // if the alarm hasn't got to it yet.
   async poll(userId: string): Promise<MatchTicket> {
     return this.serial(async () => {
@@ -91,7 +91,7 @@ export class Matchmaker extends DurableObject<Env> {
     return run;
   };
 
-  // Everyone whose 20 s ran out gets a crew driver near their rank, who can afford the stake and isn't busy.
+  // Everyone whose 15 s ran out gets a crew driver near their rank, who can afford the stake and isn't busy.
   // None free (or no room code): they wait 5 s more and it tries again.
   private seatCrews = async (now: number): Promise<void> => {
     this.queues = pruneQueues(this.queues, now);

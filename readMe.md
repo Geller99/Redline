@@ -249,7 +249,7 @@ Determinism makes rollback cheap and exact. Because a car only changes course wh
 
 **Replays are recipes, not videos.** Seed, cars, distance and both tap logs come to about **1–2 KB** per race. Playing it back just re-runs the sim. **Share Video** records the replay on the player's own device: the share sheet on phones, a download on PC.
 
-**Open matchmaking** puts you in one of 6 queues (car tier × 50 or 100 CR). If no person turns up in 20 s, a **house crew** driver steps in: about 200 named AI drivers in 8 crews, picked near your rank, driven by the same seeded AI on the phone, the server and in replays. Losing to one costs half the stake. Every 5 minutes a cron races the crews against each other, so the strip never sleeps.
+**Open matchmaking** puts you in one of 6 queues (car tier × 50 or 100 CR). If no person turns up in 15 s, a **house crew** driver steps in: about 200 named AI drivers in 8 crews, picked near your rank, driven by the same seeded AI on the phone, the server and in replays. Losing to one costs half the stake. Every 5 minutes a cron races the crews against each other, so the strip never sleeps.
 
 **Private matches** are designed to stay out of the way. Turning on **LIVE** shows *Private match* and *Open match*. One reusable dialog handles create and join through a 5-digit code, a QR code or a link. There's a 10-second ready timer, and the result screen has three actions: **LEAVE**, **REMATCH**, **SHARE VIDEO**.
 

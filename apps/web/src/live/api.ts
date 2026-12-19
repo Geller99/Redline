@@ -162,7 +162,7 @@ export const findMatch = (request: OpenMatchRequest): Promise<MatchAnswer> => ma
 // GET /api/match → how the search stands
 export const pollMatch = (): Promise<MatchAnswer> => matchCall({});
 
-// DELETE /api/match → 204: CANCEL. Fire and forget: the queue drops you either way after 20 s.
+// DELETE /api/match → 204: CANCEL. Fire and forget: the queue drops you either way after 15 s.
 export const cancelMatch = async (): Promise<void> => {
   await fetch("/api/match", { method: "DELETE" }).catch(() => undefined);
 };
