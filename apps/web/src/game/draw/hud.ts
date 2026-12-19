@@ -17,7 +17,7 @@ export type Overlay = {
   readonly tag: string; // e.g. "OFFLINE · BEST OF 3 · 1–0"
   readonly sheetOpen: boolean; // a phone sheet is up: it shows the stakes and the verdict instead
   readonly rivalGhost: boolean; // live: nothing heard from the opponent for 0.5 s, so their car greys out
-  readonly ghost?: boolean; // Beat My Best: the other car is a saved run, drawn see-through with a dashed outline
+  readonly ghost?: boolean; // Beat My Run: the other car is a saved run, drawn see-through with a dashed outline
   readonly labels?: readonly string[]; // names over the cars at the finish, by racer (default YOU / RIVAL)
   readonly spectate?: boolean; // a replay: nobody here is driving, so the top line never asks for a tap
 };

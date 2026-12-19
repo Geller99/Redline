@@ -10,7 +10,7 @@ type ForYouRowProps = {
   readonly now: number; // ticks, so the "0:48 left" counts down
   readonly disabled: boolean; // a JOIN is already on its way
   readonly onJoin: (code: string) => void;
-  readonly onBeatBest: (name: string) => void; // BEAT KAY'S BEST: race her best link
+  readonly onBeatBest: (name: string) => void; // BEAT KAY'S RUN: race her best link
   readonly onReplay: (runId: string) => void; // ▶ REPLAY / a miss's ›: watch the try
 };
 
@@ -25,7 +25,7 @@ const ChallengeRow = ({ challenge, now, disabled, onJoin }: { challenge: Challen
   </div>
 );
 
-// A try at your best link (BestFeed). Beaten by a driver: BEAT KAY'S BEST. Beaten by a guest (no best of
+// A try at your best link (BestFeed). Beaten by a driver: BEAT KAY'S RUN. Beaten by a guest (no best of
 // their own): ▶ REPLAY. Missed: a quieter row that opens the replay, and doesn't count on the badge.
 const NoticeRow = ({ notice, onBeatBest, onReplay }: { notice: BestNotice } & Pick<ForYouRowProps, "onBeatBest" | "onReplay">) => {
   const name = (
@@ -38,7 +38,7 @@ const NoticeRow = ({ notice, onBeatBest, onReplay }: { notice: BestNotice } & Pi
     return (
       <button type="button" className="social-row miss" onClick={() => onReplay(notice.id)}>
         <span>
-          <b>{name} missed your best</b>
+          <b>{name} missed your run</b>
           <small>{noticeDetail(notice)}</small>
         </span>
         <i>›</i>
@@ -48,7 +48,7 @@ const NoticeRow = ({ notice, onBeatBest, onReplay }: { notice: BestNotice } & Pi
   return (
     <div className="social-row for-you">
       <span>
-        <b>{name} beat your best</b>
+        <b>{name} beat your run</b>
         <small>{noticeDetail(notice)}</small>
       </span>
       {notice.fromId ? (

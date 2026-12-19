@@ -2,16 +2,16 @@ import { roster, type BestNotice, type BestRun, type RaceReplay, type RunCheck }
 import { DISTANCES } from "./races";
 import { slipTime } from "./socialText";
 
-// How Beat My Best and feed replays say things. Pure text, no React.
+// How Beat My Run and feed replays say things. Pure text, no React.
 
 export const carName = (carId: string): string => roster.find((c) => c.id === carId)?.displayName ?? carId;
 const distanceName = (meters: number): string => DISTANCES.find((d) => Math.abs(d.meters - meters) < 1)?.label ?? `${Math.round(meters)} m`;
 
-// The pill over the track: "BEAT MY BEST · HAVOC 6.412"
-export const bestPill = (best: BestRun): string => `BEAT MY BEST · ${best.ownerName.toUpperCase()} ${slipTime(best.timeS)}`;
+// The pill over the track: "BEAT MY RUN · HAVOC 6.412"
+export const bestPill = (best: BestRun): string => `BEAT MY RUN · ${best.ownerName.toUpperCase()} ${slipTime(best.timeS)}`;
 
-// "BEAT HAVOC'S BEST": the box's head
-export const bestHead = (name: string): string => `BEAT ${name.toUpperCase()}'S BEST`;
+// "BEAT HAVOC'S RUN": the box's head
+export const bestHead = (name: string): string => `BEAT ${name.toUpperCase()}'S RUN`;
 
 // Under the name on the run card: "Corvette Z06 · ¼ mile" (someone's) or "Corvette Z06 · live race · Dec 17" (yours)
 export const runCardLine = (best: BestRun, yours: boolean): string =>
@@ -19,9 +19,9 @@ export const runCardLine = (best: BestRun, yours: boolean): string =>
     ? `${carName(best.carId)} · live race · ${new Date(best.at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}`
     : `${carName(best.carId)} · ${distanceName(best.finishM)}`;
 
-// The result screen: VICTORY / DEFEAT, then "0.032s AHEAD OF HAVOC'S BEST"
+// The result screen: VICTORY / DEFEAT, then "0.032s AHEAD OF HAVOC'S RUN"
 export const bestResultText = (check: RunCheck, ownerName: string) => {
-  const owner = `${ownerName.toUpperCase()}'S BEST`;
+  const owner = `${ownerName.toUpperCase()}'S RUN`;
   if (check.timeS === null || check.marginS === null) return { title: "DEFEAT", tone: "loss", time: "DNF", gap: `DIDN'T FINISH · ${owner} STANDS` } as const;
   return {
     title: check.beat ? "VICTORY" : "DEFEAT",
@@ -35,7 +35,7 @@ export const bestResultText = (check: RunCheck, ownerName: string) => {
 export const bestResultLine = (accuracy: number | null, ownerName: string, yours: boolean): string =>
   [accuracy === null ? null : `${Math.round(accuracy)}% SHIFT ACCURACY`, yours ? "NO WEAR" : `${ownerName.toUpperCase()} SEES IT`].filter(Boolean).join(" · ");
 
-// FOR YOU: "Kay beat your best" / "Lee missed your best", then "6.380 s · by 0.032 s · Mustang GT"
+// FOR YOU: "Kay beat your run" / "Lee missed your run", then "6.380 s · by 0.032 s · Mustang GT"
 export const noticeHead = (n: BestNotice): string => `${n.fromName} ${n.beat ? "beat" : "missed"} your best`;
 export const noticeDetail = (n: BestNotice): string => {
   if (n.timeS === null || n.marginS === null) return `Didn't finish · ${carName(n.carId)}`;

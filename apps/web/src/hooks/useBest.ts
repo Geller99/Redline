@@ -5,10 +5,10 @@ import { fetchBest, postBestRun } from "../live/api";
 import { useAccount } from "./useAccount";
 import { useReplay } from "./useReplay";
 
-// Beat My Best from the browser's side. Two jobs:
-// 1. Your own link (BestShare): BEAT MY BEST on the RACE tab opens it in place of the tabs.
-// 2. Racing someone's best (BestEntry → the ghost race → BestWon/BestLost): from a /b/name link, or
-//    BEAT JAY'S BEST on a profile or in FOR YOU. Your run goes to the server, which replays it and tells them.
+// Beat My Run from the browser's side. Two jobs:
+// 1. Your own link (BestShare): BEAT MY RUN on the RACE tab opens it in place of the tabs.
+// 2. Racing someone's best (BestEntry → the ghost race → BestWon/BestLost): from a /bmr/name link, or
+//    BEAT JAY'S RUN on a profile or in FOR YOU. Your run goes to the server, which replays it and tells them.
 // No money, no wear, no rank: the offline bank and the live garage never hear about these races.
 
 export type BestStatus = "loading" | "missing" | "entry" | "racing" | "result";
@@ -97,7 +97,7 @@ export const useBest = create<BestState>()((set, get) => ({
     if (res.ok && get().best === best) set({ server: res.value, check: res.value });
   },
 
-  // BEAT MY BEST: your link and your run, in place of the tabs.
+  // BEAT MY RUN: your link and your run, in place of the tabs.
   openShare: async (name) => {
     set({ sharing: name, shareBest: null });
     const res = await fetchBest(name);

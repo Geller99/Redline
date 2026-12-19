@@ -5,7 +5,7 @@ import { readSession } from "../auth/session";
 import { countRecentTries, loadBest, saveTry } from "../db/best";
 import { loadName } from "../db/users";
 
-// Beat My Best, mounted at /api/best. Open to everyone: a guest needs no account to race a link.
+// Beat My Run, mounted at /api/best. Open to everyone: a guest needs no account to race a link.
 // The browser races the ghost and sends its taps; the server replays them itself and only that counts.
 
 export const bestRoutes = new Hono<AppEnv>();

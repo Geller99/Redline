@@ -6,7 +6,7 @@ import { FRESH_CONDITION, createHumanDriver, type Condition } from "../sim/drive
 import { isValidLog, type InputLog, type RaceInput } from "../sim/inputs";
 import { simulateRace, type RaceSetup } from "../sim/race";
 
-// Beat My Best: a share link (/b/havoc) that races anyone against your quickest live ¼ mile run.
+// Beat My Run: a share link (/bmr/havoc) that races anyone against your quickest live ¼ mile run.
 // Your run comes back as a ghost: your saved taps in your car, replayed by the same sim.
 // No money, no wear, no rank. Guests need no account. The server replays every run before it counts,
 // and the owner hears how each one went (FOR YOU). Pure rules here; the server and the phone call them.
@@ -20,8 +20,8 @@ export const NOTICE_LIMIT = 10; // FOR YOU keeps the newest 10 tries
 export const NOTICE_KEEP_MS = 7 * 24 * 60 * 60_000; // ...for a week
 
 // The link: lower case, so it reads the same whatever case the name was picked in.
-export const bestPath = (name: string): string => `/b/${name.toLowerCase()}`;
-export const BEST_LINK_PATTERN = /^\/b\/([A-Za-z0-9_]{3,8})\/?$/;
+export const bestPath = (name: string): string => `/bmr/${name.toLowerCase()}`;
+export const BEST_LINK_PATTERN = /^\/bmr\/([A-Za-z0-9_]{3,8})\/?$/;
 
 // ── What GET /api/best/:name answers: the run to beat ──
 
@@ -133,7 +133,7 @@ export const parseBestRun = (v: unknown): BestRun | null => {
   return { ownerId, ownerName, rank, carId, condition, difficulty, finishM, timeS, taps, at };
 };
 
-// ── FOR YOU: "Kay beat your best" ──
+// ── FOR YOU: "Kay beat your run" ──
 
 export type BestNotice = {
   readonly id: string; // the run's id: ▶ REPLAY opens it

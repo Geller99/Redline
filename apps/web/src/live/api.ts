@@ -69,7 +69,7 @@ export const requestCode = (email: string): Promise<ApiResult<true>> => call("/a
 export const verifyCode = (email: string, code: string): Promise<ApiResult<Me>> =>
   call("/api/auth/verify", post({ email, code }), parseMe);
 
-// POST /api/auth/name → Me with the new name. bestRun: a guest's Beat My Best run, for the +250 CR sign-up bonus.
+// POST /api/auth/name → Me with the new name. bestRun: a guest's Beat My Run run, for the +250 CR sign-up bonus.
 export const claimName = (name: string, bestRun: string | null = null): Promise<ApiResult<Me>> =>
   call("/api/auth/name", post({ name, bestRun }), parseMe);
 
@@ -123,7 +123,7 @@ export const fetchFeed = (): Promise<ApiResult<Feed>> => call("/api/feed", {}, p
 export const fetchRankings = (distance: RankingDistance): Promise<ApiResult<Rankings>> =>
   call(`/api/rankings/${distance}`, {}, parseRankings);
 
-// ── Beat My Best and feed replays ──
+// ── Beat My Run and feed replays ──
 
 // GET /api/best/:name → their best live ¼ mile run (the ghost). 404 no_best: they don't have one yet.
 export const fetchBest = (name: string): Promise<ApiResult<BestRun>> => call(`/api/best/${encodeURIComponent(name)}`, {}, parseBestRun);

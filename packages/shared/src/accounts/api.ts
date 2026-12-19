@@ -12,7 +12,7 @@ export const EMAIL_MAX = 254; // the longest address email standards allow
 // ── Browser → server bodies ──
 export type CodeRequest = { readonly email: string }; // POST /api/auth/code
 export type VerifyRequest = { readonly email: string; readonly code: string }; // POST /api/auth/verify
-// POST /api/auth/name (new accounts only). bestRun: the Beat My Best run a guest just made, for the sign-up bonus.
+// POST /api/auth/name (new accounts only). bestRun: the Beat My Run run a guest just made, for the sign-up bonus.
 export type NameRequest = { readonly name: string; readonly bestRun: string | null };
 
 // ── Server → browser ──

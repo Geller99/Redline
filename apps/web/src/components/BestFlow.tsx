@@ -1,5 +1,4 @@
 import type { RaceConfig } from "../game/races";
-import { useAccount } from "../hooks/useAccount";
 import { useBest } from "../hooks/useBest";
 import { BestEntry } from "./BestEntry";
 import { BestResult } from "./BestResult";
@@ -15,14 +14,14 @@ export const BestFlow = ({ config }: BestFlowProps) => {
   const status = useBest((s) => s.status);
   const ownerName = useBest((s) => s.ownerName);
   const close = useBest((s) => s.close);
-  const signedIn = useAccount((s) => s.status === "signedIn");
 
   if (status === "loading") return <p className="social-empty">Loading {ownerName}'s best…</p>;
   if (status === "missing") {
     return (
       <>
         <div className="sheet-head">
-          <button type="button" className="sheet-toggle" onClick={close}>{signedIn ? "← BACK" : "← PLAY"}</button>
+          <span>BEAT MY RUN</span>
+          <button type="button" className="bm-leave" onClick={close}>LEAVE</button>
         </div>
         <p className="social-empty">No live ¼ mile run from {ownerName} to race yet.</p>
       </>

@@ -187,7 +187,7 @@
   flex-shrink: 0;
 }
 
-/* The same size as the RACE tab's START GAME and BEAT MY BEST (live.css) */
+/* The same size as the RACE tab's START GAME and BEAT MY RUN (live.css) */
 .pf-go,
 .pf-ghost {
   flex: 1;

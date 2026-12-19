@@ -1,4 +1,4 @@
-/* Beat My Best (BestShare, BestEntry, BestWon/BestLost) and feed replays (FeedEvent). */
+/* Beat My Run (BestShare, BestEntry, BestWon/BestLost) and feed replays (FeedEvent). */
 
 /* The run to beat: name and rank on the left, the time big on the right */
 .bm-run {
@@ -195,7 +195,7 @@
   font-size: 10px;
 }
 
-/* The pill over the track, like the prototype's REPLAY / BEAT MY BEST tag */
+/* The pill over the track, like the prototype's REPLAY / BEAT MY RUN tag */
 .stage-pill {
   position: absolute;
   top: 30px; /* under the track's own one-line cue */
@@ -235,4 +235,30 @@
   .result-actions.bm-actions button {
     font-size: 12px;
   }
+}
+
+/* LEAVE: the room card's LEAVE button (live.css .lobby-head button), here on a Beat My Run head */
+.bm-leave {
+  padding: 7px 10px;
+  font: inherit;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 1.4px;
+  color: #c8d4e5;
+  background: #222d40;
+  border: 1px solid #40506b;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.bm-leave:focus-visible {
+  outline: 2px solid #6fc8ff;
+  outline-offset: 2px;
+}
+
+/* RACE REPORT ⌃ and LEAVE side by side on the result head */
+.bm-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }

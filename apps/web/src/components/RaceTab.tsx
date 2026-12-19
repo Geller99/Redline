@@ -19,8 +19,8 @@ type RaceTabProps = {
 };
 
 // RACE (TabRace, DeskRace): the same on a phone and in the desktop left panel. Your car,
-// PRIVATE MATCH | OPEN · SOON, the terms, START GAME and BEAT MY BEST. SETTINGS opens distance, difficulty, entry.
-// A worn car gets the car check first (the parent swaps it in). BEAT MY BEST opens your link (BestShare);
+// PRIVATE MATCH | OPEN · SOON, the terms, START GAME and BEAT MY RUN. SETTINGS opens distance, difficulty, entry.
+// A worn car gets the car check first (the parent swaps it in). BEAT MY RUN opens your link (BestShare);
 // it's greyed out until you have a live ¼ mile time to race.
 export const RaceTab = ({ session }: RaceTabProps) => {
   const [expanded, setExpanded] = useState(false);
@@ -70,7 +70,7 @@ export const RaceTab = ({ session }: RaceTabProps) => {
       <div className="race-actions">
         <button type="button" className="race-start" disabled={short || checkBusy} onClick={() => void goLive()}>START GAME</button>
         <button type="button" className="race-best" disabled={!hasBest} onClick={() => me && void useBest.getState().openShare(me.name)}>
-          BEAT MY BEST
+          BEAT MY RUN
         </button>
       </div>
     </>

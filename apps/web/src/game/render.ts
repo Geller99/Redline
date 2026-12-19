@@ -47,7 +47,7 @@ const lineNotice = (finishM: number): Notice => ({
   untilS: Infinity,
 });
 
-const GHOST_ALPHA = 0.42; // Beat My Best: the saved run you race shows through the road
+const GHOST_ALPHA = 0.42; // Beat My Run: the saved run you race shows through the road
 
 // The ghost's dashed outline (BestRace): it can't be mistaken for a live rival.
 const drawGhostOutline = (ctx: CanvasRenderingContext2D, x: number, y: number): void => {

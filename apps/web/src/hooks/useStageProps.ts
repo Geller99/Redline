@@ -45,7 +45,7 @@ export type StageProps = {
     readonly spectate?: boolean;
     readonly trackside?: boolean;
   };
-  readonly pill: string | null; // the pill over the track: "BEAT MY BEST · HAVOC 6.412" or "▶ REPLAY · VIPER VS GHOST"
+  readonly pill: string | null; // the pill over the track: "BEAT MY RUN · HAVOC 6.412" or "▶ REPLAY · VIPER VS GHOST"
 };
 
 // The cue at the top of the track with LIVE on and no race running, like the prototype.

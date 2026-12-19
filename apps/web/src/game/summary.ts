@@ -9,7 +9,7 @@ export type RaceSummary = {
   readonly finishM: number;
   readonly heat: number; // engine temp when it ended, 0–100, for the garage gauge
   readonly report: RaceReport | null; // null if you didn't finish (an abandoned race)
-  readonly taps: InputLog; // every tap you made: a Beat My Best run sends them for the server to replay
+  readonly taps: InputLog; // every tap you made: a Beat My Run race sends them for the server to replay
 };
 
 export const summarize = (run: RaceRun, playerIndex: number): RaceSummary => {

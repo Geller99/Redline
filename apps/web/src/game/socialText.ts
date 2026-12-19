@@ -10,8 +10,8 @@ const distanceName = (meters: number): string => DISTANCES.find((d) => Math.abs(
 // A time on a card or a feed line: "6.412" (no "s": the column says what it is)
 export const slipTime = (s: number | null): string => (s === null ? "—" : s.toFixed(3));
 
-// BEAT JAY'S BEST: accounts store no gender, so the button uses their name.
-export const beatBestLabel = (name: string): string => `BEAT ${name.toUpperCase()}'S BEST`;
+// BEAT JAY'S RUN: accounts store no gender, so the button uses their name.
+export const beatBestLabel = (name: string): string => `BEAT ${name.toUpperCase()}'S RUN`;
 
 // The time-slip card's four numbers.
 export const statsText = (stats: ProfileStats) => ({

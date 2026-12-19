@@ -245,7 +245,7 @@ export {
   type RankingRow,
   type Rankings,
 } from "./social/rankings";
-// V2 P6: Beat My Best (share links, the ghost race, the server's check, FOR YOU tries) and feed replays.
+// V2 P6: Beat My Run (share links, the ghost race, the server's check, FOR YOU tries) and feed replays.
 export {
   BEST_DISTANCE_M,
   BEST_LINK_PATTERN,

@@ -6,7 +6,7 @@ import { BestRunCard } from "./BestRunCard";
 import "../styles/live.css";
 import "../styles/best.css";
 
-// BEAT MY BEST on the RACE tab (BestShare): your link, your run, SHARE LINK and COPY LINK, in place of the tabs.
+// BEAT MY RUN on the RACE tab (BestShare): your link, your run, SHARE LINK and COPY LINK, in place of the tabs.
 // Anyone with the link races this run. No money, no wear, no rank. Every try shows up in your FEED.
 export const BestShare = () => {
   const name = useBest((s) => s.sharing);
@@ -20,7 +20,7 @@ export const BestShare = () => {
     <>
       <div className="sheet-head">
         <button type="button" className="sheet-toggle" onClick={close}>← RACE</button>
-        <span>BEAT MY BEST</span>
+        <span>BEAT MY RUN</span>
       </div>
       {best ? <BestRunCard best={best} yours /> : <p className="social-empty">Loading your run…</p>}
       <div className="bm-link">

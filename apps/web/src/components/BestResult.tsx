@@ -13,6 +13,7 @@ import "../styles/best.css";
 
 // After a best race (BestWon · BestLost): styled like the results sheet. VICTORY or DEFEAT against their best,
 // your time, the gap, accuracy, then SHARE VIDEO and RACE AGAIN. Guests also get the sign-up box with the bonus.
+// LEAVE (top right, beside RACE REPORT) goes back to your own game.
 export const BestResult = () => {
   const best = useBest((s) => s.best);
   const check = useBest((s) => s.check);
@@ -50,10 +51,13 @@ export const BestResult = () => {
   return (
     <>
       <div className="sheet-head">
-        <span>RESULT · BEAT MY BEST</span>
-        <button type="button" className="sheet-toggle" aria-expanded={expanded} onClick={() => setExpanded((e) => !e)}>
-          RACE REPORT {expanded ? "⌄" : "⌃"}
-        </button>
+        <span>RESULT · BEAT MY RUN</span>
+        <span className="bm-head-actions">
+          <button type="button" className="sheet-toggle" aria-expanded={expanded} onClick={() => setExpanded((e) => !e)}>
+            RACE REPORT {expanded ? "⌄" : "⌃"}
+          </button>
+          <button type="button" className="bm-leave" onClick={useBest.getState().close}>LEAVE</button>
+        </span>
       </div>
       <div className={`result-head ${text.tone}`}>
         <strong>{text.title}</strong>

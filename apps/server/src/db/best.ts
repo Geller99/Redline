@@ -14,7 +14,7 @@ import { newUserId } from "../auth/crypto";
 import { ledgerRow } from "./ledger";
 import { loadRankRaces } from "./races";
 
-// Beat My Best: the run to beat (read from saved live races) and every try at it (best_runs).
+// Beat My Run: the run to beat (read from saved live races) and every try at it (best_runs).
 
 type BestRow = {
   readonly race_id: string;

@@ -25,7 +25,7 @@ app.route("/api/garage", garageRoutes); // the live garage: the car check's cond
 app.route("/api/players", playerRoutes); // profiles, follows, challenges, your hub socket
 app.route("/api/feed", feedRoutes); // the FEED tab: ON THE STRIP and the online count
 app.route("/api/rankings", rankingRoutes); // QUICKEST TODAY
-app.route("/api/best", bestRoutes); // Beat My Best: the run to beat, and every try at it
+app.route("/api/best", bestRoutes); // Beat My Run: the run to beat, and every try at it
 app.route("/api/replays", replayRoutes); // feed replays: saved races with every tap
 
 // Any other /api path gets a JSON 404 instead of the game's HTML page.

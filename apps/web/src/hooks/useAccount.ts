@@ -17,7 +17,7 @@ type AccountState = {
   readonly busy: boolean; // a request is out: buttons wait
   readonly error: SignInError | null;
   readonly pendingJoin: string | null; // a /j/CODE link opened while signed out: join once signed in
-  readonly pendingBonus: PendingBonus | null; // a guest tapped SIGN UP after a Beat My Best run: the bonus waits for the name step
+  readonly pendingBonus: PendingBonus | null; // a guest tapped SIGN UP after a Beat My Run race: the bonus waits for the name step
   readonly load: () => Promise<Me | null>;
   readonly sendCode: (email: string) => Promise<void>;
   readonly verify: (code: string) => Promise<Me | null>;

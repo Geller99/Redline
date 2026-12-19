@@ -24,7 +24,7 @@ export type Challenge = {
 // The tab badge counts challenges and beats you haven't seen; misses never count.
 export type ForYouItem =
   | { readonly kind: "challenge"; readonly challenge: Challenge }
-  | { readonly kind: "best"; readonly notice: BestNotice }; // "Kay beat your best" / "Lee missed your best"
+  | { readonly kind: "best"; readonly notice: BestNotice }; // "Kay beat your run" / "Lee missed your run"
 
 // What a hub keeps between visits.
 export type HubState = {

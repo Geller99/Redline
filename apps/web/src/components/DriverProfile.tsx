@@ -16,9 +16,9 @@ type DriverProfileProps = {
   readonly config: RaceConfig; // your RACE-tab picks: the terms a challenge goes out on
 };
 
-// Someone else's profile, in place of the tabs. Online (PfOnline): the terms, CHALLENGE and BEAT JAY'S BEST.
-// Challenge sent (PfSent): waiting, the timer, CANCEL. Offline (PfOffline): "Seen 2h ago" and BEAT JAY'S BEST · 6.380.
-// BEAT … BEST races their best link (BestEntryMe). Greyed out while they have no live ¼ mile time.
+// Someone else's profile, in place of the tabs. Online (PfOnline): the terms, CHALLENGE and BEAT JAY'S RUN.
+// Challenge sent (PfSent): waiting, the timer, CANCEL. Offline (PfOffline): "Seen 2h ago" and BEAT JAY'S RUN · 6.380.
+// BEAT … RUN races their best link (BestEntryMe). Greyed out while they have no live ¼ mile time.
 export const DriverProfile = ({ config }: DriverProfileProps) => {
   const viewing = useProfile((s) => s.viewing);
   const them = useProfile((s) => s.them);

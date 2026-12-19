@@ -46,7 +46,7 @@ export const App = () => {
     </>
   );
   useJoinLink(); // /j/CODE opens the join dialog
-  useBestLink(); // /b/name puts their best on the line
+  useBestLink(); // /bmr/name puts their best on the line
   usePresenceSocket(); // signed in: your hub socket (online status, FOR YOU)
 
   return (

@@ -45,7 +45,7 @@ export const shareClip = async (blob: Blob, ext: string, code: string): Promise<
   setTimeout(() => URL.revokeObjectURL(url), 10_000); // let the download start before freeing the memory
   return "saved";
 };
-// Beat My Best: your link (redlineruns.com/b/havoc), shared or copied the same way as a room invite.
+// Beat My Run: your link (redlineruns.com/bmr/havoc), shared or copied the same way as a room invite.
 export const bestLinkFor = (path: string): string => `${location.origin}${path}`;
 
 export const copyBestLink = async (path: string): Promise<ShareOutcome> => {

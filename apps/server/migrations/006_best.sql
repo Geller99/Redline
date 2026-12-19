@@ -1,4 +1,4 @@
--- V2 P6: Beat My Best. One row per finished try at someone's best link (/b/havoc), checked by the server.
+-- V2 P6: Beat My Run. One row per finished try at someone's best link (/bmr/havoc), checked by the server.
 -- A try races the owner's best live ¼ mile run as it stood then: race_id + seat point at that run, so the
 -- try can be replayed later even after the owner sets a quicker one. No money, no wear, no rank.
 

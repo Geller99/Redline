@@ -477,7 +477,7 @@
   color: #c8d4e5;
 }
 
-/* START GAME | BEAT MY BEST, side by side */
+/* START GAME | BEAT MY RUN, side by side */
 .race-actions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -487,7 +487,7 @@
 
 .race-start,
 .race-best {
-  min-height: 48px; /* the same as CHALLENGE and BEAT … BEST on a profile (profile.css) */
+  min-height: 48px; /* the same as CHALLENGE and BEAT … RUN on a profile (profile.css) */
   padding: 0 12px;
   font: inherit;
   font-size: 14px;

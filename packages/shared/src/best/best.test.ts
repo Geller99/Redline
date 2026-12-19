@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  BEST_LINK_PATTERN,
   BEST_TAPS_MAX,
   NOTICE_KEEP_MS,
   NOTICE_LIMIT,
@@ -106,7 +107,9 @@ describe("what crosses the boundary", () => {
   });
 
   it("the link is the name in lower case", () => {
-    expect(bestPath("Havoc")).toBe("/b/havoc");
+    expect(bestPath("Havoc")).toBe("/bmr/havoc");
+    expect(BEST_LINK_PATTERN.exec("/bmr/havoc")?.[1]).toBe("havoc");
+    expect(BEST_LINK_PATTERN.exec("/b/havoc")).toBeNull();
   });
 });
 

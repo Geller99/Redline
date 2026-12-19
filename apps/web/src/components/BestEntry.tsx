@@ -15,7 +15,8 @@ type BestEntryProps = {
 };
 
 // The entry screen (BestEntry · BestEntryMe): their run, your name (guests only), your car, RACE.
-// The ghost waits at the line beside you meanwhile. Signed in, your account's name is used and ← goes back.
+// The ghost waits at the line beside you meanwhile. Signed in, your account's name is used and ← goes back;
+// a guest gets LEAVE instead (back to the offline game).
 export const BestEntry = ({ config }: BestEntryProps) => {
   const best = useBest((s) => s.best);
   const carId = useBest((s) => s.carId);
@@ -38,7 +39,8 @@ export const BestEntry = ({ config }: BestEntryProps) => {
       ) : (
         <div className="sheet-head">
           <span>{head}</span>
-          <span className="bm-dist">¼ MILE</span>
+          {/* LEAVE: back to your own game, like the room card's LEAVE */}
+          <button type="button" className="bm-leave" onClick={close}>LEAVE</button>
         </div>
       )}
       <BestRunCard best={best} yours={false} />

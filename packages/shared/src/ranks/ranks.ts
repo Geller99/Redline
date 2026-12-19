@@ -33,7 +33,7 @@ const RANK_FLOORS: Readonly<Record<Rank, number>> = {
   WANTED: 15,
 };
 
-// One finished live race, seen from your side. Beat My Best and crew races count too.
+// One finished live race, seen from your side. Beat My Run and crew races count too.
 export type RankRace = {
   readonly won: boolean;
   readonly vsCrew: boolean; // the other car was a crew driver

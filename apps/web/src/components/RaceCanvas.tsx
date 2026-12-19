@@ -64,7 +64,7 @@ type RaceCanvasProps = {
   readonly onInput?: (input: RaceInput) => void; // live: each of your taps, to send to the server
   readonly verdict?: Verdict | null; // live: the referee's VICTORY/DEFEAT, once the server sends it
   readonly record?: boolean; // live: film the race for SHARE VIDEO
-  readonly ghost?: boolean; // Beat My Best: the other car is a saved run (see-through, dashed outline)
+  readonly ghost?: boolean; // Beat My Run: the other car is a saved run (see-through, dashed outline)
   readonly labels?: readonly string[]; // names over the cars at the finish, by racer
   readonly spectate?: boolean; // a replay: taps don't drive anything (a tap at the line or after the finish still asks to start)
   readonly trackside?: boolean; // false: this race stays out of Trackside and the garage tiles (best races, replays)
