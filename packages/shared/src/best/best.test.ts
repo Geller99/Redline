@@ -141,6 +141,7 @@ describe("FOR YOU tries", () => {
     expect(parseBestNotice({ ...n, beat: "yes" })).toBeNull();
   });
   it("a run's accuracy: its shifts and launch, 0–100, the same every time", () => {
+    const best = ghost();
     const a = runAccuracy(best);
     expect(a).not.toBeNull();
     expect(a!).toBeGreaterThanOrEqual(0);
