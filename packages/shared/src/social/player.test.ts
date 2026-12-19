@@ -13,7 +13,7 @@ import {
   removeChallenge,
 } from "./player";
 
-const SETTINGS = { finishM: 402.336, difficulty: "sport", tier: "sport", stake: 50 } as const;
+const SETTINGS = { finishM: 402.336, difficulty: "sport", tier: "sport", stake: 50, open: false } as const;
 const fromJay = newChallenge("jay", "Jay", "48217", SETTINGS, 1000);
 
 describe("challenges in FOR YOU", () => {

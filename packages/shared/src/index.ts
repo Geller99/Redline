@@ -77,7 +77,7 @@ export {
   type ServerMessage,
 } from "./live/protocol";
 
-export { HOUSE_TAX, LIVE_REFILL_CREDITS, LIVE_START_CREDITS, leavePenaltyFor, potFor, refillIfBroke, type LedgerReason } from "./live/money";
+export { HOUSE_TAX, LIVE_REFILL_CREDITS, LIVE_START_CREDITS, crewLossRefund, leavePenaltyFor, potFor, refillIfBroke, type LedgerReason } from "./live/money";
 export {
   LOBBY_MS,
   START_LEAD_MS,
@@ -86,6 +86,7 @@ export {
   nextAlarm,
   stepRoom,
   type Change,
+  type CrewSeat,
   type Joining,
   type LivePlayer,
   type LiveRace,
@@ -273,3 +274,51 @@ export {
   type RunCheck,
 } from "./best/best";
 export { parseReplay, replayLead, replaySetup, type RaceReplay, type ReplayDriver } from "./social/replay";
+
+// P7: open matchmaking (the 6 queues) and the house crews.
+export {
+  EMPTY_QUEUES,
+  MATCHED_KEEP_MS,
+  OPEN_DIFFICULTY,
+  OPEN_FINISH_M,
+  OPEN_JOIN_MS,
+  OPEN_STAKES,
+  POLL_MS,
+  RETRY_MS,
+  SEARCH_MS,
+  cancel as cancelSearch,
+  due as dueSeekers,
+  found as foundRoom,
+  join as joinQueue,
+  nextWake as queuesWake,
+  openSettings,
+  parseMatchTicket,
+  parseOpenMatch,
+  prune as pruneQueues,
+  retryLater,
+  ticketOf,
+  type MatchTicket,
+  type OpenMatchRequest,
+  type OpenStake,
+  type Queues,
+  type Seeker,
+} from "./open/queues";
+export {
+  AI_LEVELS,
+  CREW,
+  CREW_BROKE_BELOW,
+  CREW_TOPUP,
+  crewById,
+  crewCar,
+  crewLevel,
+  crewMatches,
+  crewRace,
+  crewRacesFor,
+  crewReadyDelayMs,
+  crewSkill,
+  isCrewId,
+  pickCrew,
+  type CrewDriver,
+  type CrewMatch,
+  type CrewTag,
+} from "./open/crew";

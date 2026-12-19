@@ -2,11 +2,14 @@ import { roster } from "../cars/roster";
 import type { Currency } from "../accounts/api";
 import type { Tier } from "../cars/types";
 import { applyWear, canRace, conditionOf, repair as repairCar, type Garage, type Service, type Wear } from "../economy/garage";
+import { crewReadyDelayMs } from "../open/crew";
+import { OPEN_JOIN_MS } from "../open/queues";
 import { RANK_WINDOW, rankStanding, type RankRace } from "../ranks/ranks";
-import type { Condition } from "../sim/drivers";
+import type { Difficulty } from "../sim/difficulty";
+import { FRESH_CONDITION, type Condition } from "../sim/drivers";
 import { COUNTDOWN_SECONDS, isValidLog, type RaceInput } from "../sim/inputs";
 import { MAX_RACE_S } from "../sim/race";
-import { leavePenaltyFor, potFor, refillIfBroke, type LedgerReason } from "./money";
+import { crewLossRefund, leavePenaltyFor, potFor, refillIfBroke, type LedgerReason } from "./money";
 import { acceptTap, addLagSample, judge, lagSeconds, liveSetup, raceTimeAt, standingsAt } from "./referee";
 import type { ClientMessage, CloseReason, ErrorCode, RacerSetup, RankChange, RoomNotice, RoomPhase, RoomSettings, RoomView, ServerMessage } from "./protocol";
 
@@ -24,6 +27,10 @@ const ROOM_CURRENCY: Currency = "CR"; // every live room plays for CR, for now
 // · Lobby: gone when the 10 s timer ends → you left (half your stake to the other driver).
 // · Result: gone → you left.
 // · Waiting: the host's room stays open while they're away (sharing the link), until its 90 s are up.
+//
+// Open rooms (open matchmaking): anyone leaving closes the room for both, a room nobody joins closes after 20 s,
+// and the tier never moves. A crew seat has no socket: it never quits, readies 2–7 s into the lobby,
+// always offers a rematch it can afford, and its car takes no wear.
 //
 // The pit lane (waiting or result): repairs any time; one car change per pit stop (carLocked until the next race).
 // The host's car from another tier moves the room to that tier, and the guest's car moves with it.
@@ -44,6 +51,14 @@ export type LivePlayer = {
   readonly lastSeen: number; // their last message: racing, 3 s past this means they quit
   readonly rankRaces: readonly RankRace[]; // their last 20 counted races, oldest first: loaded at join, grows after each race
   readonly lagMs: readonly number[]; // the server's last few round trips to this phone (probe → echo)
+  readonly crew: CrewSeat | null; // a house crew driver, driven by the sim's AI; null for a person
+};
+
+// A crew driver's seat: who they ride with, how well they drive today, and when they'll tap READY.
+export type CrewSeat = {
+  readonly tag: string; // "NIGHTSHIFT"
+  readonly level: Difficulty; // the AI level this race runs at
+  readonly readyAt: number | null; // set when the lobby opens
 };
 
 export type LiveRace = {
@@ -77,6 +92,7 @@ export type Joining = {
   readonly credits: number;
   readonly garage: Garage;
   readonly rankRaces: readonly RankRace[]; // their last 20 counted live races, oldest first
+  readonly crew?: CrewSeat | null; // set by the Matchmaker when it seats a crew driver
 };
 
 // The referee's verdict, by seat in race.playerIds.
@@ -116,6 +132,8 @@ export type RaceEntry = {
   readonly timeS: number | null; // null: didn't finish (or forfeited)
   readonly won: boolean;
   readonly taps: readonly RaceInput[]; // every accepted tap: with the seed, enough to replay the race exactly
+  readonly ai: Difficulty | null; // a crew seat: the AI level it drove at (replays need it); null for a person
+  readonly vsCrew: boolean; // the other car was a crew driver (moves the rank bar half as far on a loss)
 };
 
 // A finished race, saved in the same batch as the money it moved.
@@ -146,6 +164,7 @@ export type Step = {
 const carById = (id: string) => roster.find((car) => car.id === id);
 const conditionNow = (p: LivePlayer) => conditionOf(p.garage, p.carId);
 const isHere = (p: LivePlayer): boolean => p.goneSince === null;
+const isPerson = (p: LivePlayer): boolean => p.crew === null;
 
 // Compile-time proof a switch covered every case: if a case is missing, `value` isn't `never` and TS errors.
 const assertNever = (value: never): never => {
@@ -153,7 +172,8 @@ const assertNever = (value: never): never => {
 };
 
 export const createRoom = (code: string, settings: RoomSettings, now: number): Room => ({
-  code, settings, phase: "waiting", hostId: null, players: [], startsAt: null, expiresAt: now + WAITING_MS, round: 0, race: null,
+  code, settings, phase: "waiting", hostId: null, players: [], startsAt: null,
+  expiresAt: now + (settings.open ? OPEN_JOIN_MS : WAITING_MS), round: 0, race: null,
 });
 
 // The room as one player sees it.
@@ -163,6 +183,7 @@ const viewFor = (room: Room, me: LivePlayer, you: number): RoomView => ({
   phase: room.phase,
   players: room.players.map((p) => ({
     name: p.name, carId: p.carId, condition: conditionNow(p), ready: p.ready, connected: isHere(p), rematch: p.rematch, carLocked: p.carLocked,
+    crew: p.crew?.tag ?? null,
   })),
   you,
   credits: me.credits,
@@ -171,9 +192,9 @@ const viewFor = (room: Room, me: LivePlayer, you: number): RoomView => ({
   expiresAt: room.expiresAt,
 });
 
-// A fresh room view for everyone still connected.
+// A fresh room view for everyone still connected (a crew seat has no screen to send it to).
 const roomUpdates = (room: Room): Outgoing[] =>
-  room.players.flatMap((p, i) => (isHere(p) ? [{ to: p.playerId, msg: { type: "room", room: viewFor(room, p, i) } }] : []));
+  room.players.flatMap((p, i) => (isHere(p) && isPerson(p) ? [{ to: p.playerId, msg: { type: "room", room: viewFor(room, p, i) } }] : []));
 
 // The room changed: send it, plus anything extra.
 const changed = (room: Room, extra: readonly Outgoing[] = [], changes: readonly Change[] = []): Step =>
@@ -211,7 +232,8 @@ const waitingAgain = (room: Room, players: readonly LivePlayer[], now: number): 
 });
 
 // Everyone un-ready, every rematch offer withdrawn: something about the matchup changed.
-const clearOffers = (players: readonly LivePlayer[]): LivePlayer[] => players.map((p) => ({ ...p, ready: false, rematch: false }));
+// A crew driver's offer stands: it's happy to race whatever you bring.
+const clearOffers = (players: readonly LivePlayer[]): LivePlayer[] => players.map((p) => ({ ...p, ready: false, rematch: p.crew !== null && p.rematch }));
 
 // The tier moved: a car from it for this player. The first one A to Z that isn't broken in their garage.
 const firstCarOf = (tier: Tier, garage: Garage): string => {
@@ -247,7 +269,8 @@ const startRace = (room: Room, now: number): Step => {
     seed: `${room.code}-${round}`,
     startAt,
     playerIds: players.map((p) => p.playerId),
-    racers: players.map((p) => ({ carId: p.carId, condition: conditionNow(p) })),
+    // A crew seat races a fresh car, driven by the AI at today's level.
+    racers: players.map((p) => (p.crew ? { carId: p.carId, condition: FRESH_CONDITION, ai: p.crew.level } : { carId: p.carId, condition: conditionNow(p) })),
     logs: players.map(() => []),
   };
   const next: Room = { ...room, phase: "racing", players, startsAt: null, expiresAt: null, round, race };
@@ -287,24 +310,31 @@ const settle = (room: Room, raw: RaceOutcome, now: number): Step => {
   const changes: Change[] = [];
 
   const counts = outcome.winner !== null; // nobody won: stakes back, and it doesn't count for rank
+  // Seat by seat: was the other car a crew driver?
+  const vsCrew = race.playerIds.map((_, seat) =>
+    room.players.some((p) => p.crew !== null && race.playerIds.indexOf(p.playerId) !== seat && race.playerIds.includes(p.playerId)));
   const players = room.players.map((p) => {
     const seat = race.playerIds.indexOf(p.playerId);
     const racer = race.racers[seat];
     const wear = outcome.wear[seat];
     if (!racer || !wear) return p; // not in this race (can't happen, but TS asks)
     const won = outcome.winner === seat;
-    const paid = outcome.winner === null ? stake : won ? potFor(stake) : 0;
+    const lostToCrew = counts && !won && isPerson(p) && (vsCrew[seat] ?? false);
+    // The pot to the winner, stakes back if nobody won, and half back for a person beaten by a crew driver.
+    const paid = !counts ? stake : won ? potFor(stake) : lostToCrew ? crewLossRefund(stake) : 0;
     const credits = refillIfBroke(p.credits + paid);
-    // The race's money and wear, then a refill as its own row if they went broke.
-    changes.push({ playerId: p.playerId, credits: paid, reason: counts ? "pot" : "refund", ref: race.id, wear: { carId: racer.carId, wear } });
+    // The race's money and wear (a crew car takes none), then a refill as its own row if they went broke.
+    const reason: LedgerReason = counts && !lostToCrew ? "pot" : "refund";
+    changes.push({ playerId: p.playerId, credits: paid, reason, ref: race.id, ...(isPerson(p) && { wear: { carId: racer.carId, wear } }) });
     if (credits !== p.credits + paid) changes.push({ playerId: p.playerId, credits: credits - p.credits - paid, reason: "refill", ref: room.code });
-    // Rank: this race joins their last 20 (crew drivers arrive in P7; for now nobody's crew).
-    const rankRaces = counts ? [...p.rankRaces, { won, vsCrew: false }].slice(-RANK_WINDOW) : p.rankRaces;
+    // Rank: this race joins their last 20. A loss to a crew driver moves the bar half as far.
+    const rankRaces = counts ? [...p.rankRaces, { won, vsCrew: vsCrew[seat] ?? false }].slice(-RANK_WINDOW) : p.rankRaces;
     const rank: RankChange = { before: rankStanding(p.rankRaces), after: rankStanding(rankRaces) };
-    if (isHere(p)) {
+    if (isHere(p) && isPerson(p)) {
       const result = { winner: outcome.winner, timesS: outcome.timesS, marginM: outcome.marginM, forfeit: outcome.forfeit, paid, credits, rank };
       out.push({ to: p.playerId, msg: { type: "result", result } });
     }
+    if (p.crew) return { ...p, credits, rankRaces, rematch: credits >= stake }; // up for another go if it can pay
     return { ...p, credits, rankRaces, garage: applyWear(p.garage, racer.carId, wear) };
   });
 
@@ -319,6 +349,8 @@ const settle = (room: Room, raw: RaceOutcome, now: number): Step => {
       timeS: outcome.timesS[seat] ?? null,
       won: outcome.winner === seat,
       taps: race.logs[seat] ?? [],
+      ai: race.racers[seat]?.ai ?? null,
+      vsCrew: vsCrew[seat] ?? false,
     })),
   };
 
@@ -332,8 +364,8 @@ const settle = (room: Room, raw: RaceOutcome, now: number): Step => {
 // Someone is out of the room for good. Tell whoever's left. If it was the host, the room closes;
 // otherwise the host keeps it and waits for a new driver with the same code.
 const afterLeave = (room: Room, leaver: LivePlayer, others: readonly LivePlayer[], paid: number, now: number, changes: readonly Change[]): Step => {
-  if (others.length === 0) return { room: null, out: [], changes, records: [] };
-  const roomClosed = leaver.playerId === room.hostId;
+  if (others.length === 0 || others.every((p) => !isPerson(p))) return { room: null, out: [], changes, records: [] };
+  const roomClosed = leaver.playerId === room.hostId || room.settings.open; // an open room never waits for a new driver
   const notices: Outgoing[] = others.filter(isHere).map((p) =>
     ({ to: p.playerId, msg: { type: "notice", notice: { kind: "left", name: leaver.name, paid, roomClosed } } }));
   if (roomClosed) return { room: null, out: [...notices, ...closedTo(others, "host_left")], changes, records: [] };
@@ -394,7 +426,8 @@ const switchCar = (room: Room, me: LivePlayer, carId: string): Step => {
   const pit = room.phase !== "lobby";
   if (pit && me.carLocked) return fail(room, me.playerId, "car_locked");
   const newTier = car.tier !== room.settings.tier ? car.tier : null;
-  if (newTier && (!pit || me.playerId !== room.hostId)) return fail(room, me.playerId, "wrong_tier"); // only the host, only in the pit
+  // Only the host, only in the pit, and never in an open room (its queue was for one tier).
+  if (newTier && (!pit || me.playerId !== room.hostId || room.settings.open)) return fail(room, me.playerId, "wrong_tier");
   if (!canRace(conditionOf(me.garage, carId))) return fail(room, me.playerId, "car_broken");
 
   const settings = newTier ? { ...room.settings, tier: newTier } : room.settings;
@@ -468,9 +501,11 @@ const join = (room: Room, j: Joining, now: number): Step => {
   const credits = refillIfBroke(j.credits);
   if (credits < room.settings.stake) return fail(room, j.playerId, "cant_afford");
 
-  const player: LivePlayer = { ...j, credits, ready: false, rematch: false, carLocked: false, goneSince: null, lastSeen: now, lagMs: [] };
-  const players = [...room.players, player];
-  const full = players.length === 2;
+  const player: LivePlayer = { ...j, crew: j.crew ?? null, credits, ready: false, rematch: false, carLocked: false, goneSince: null, lastSeen: now, lagMs: [] };
+  const full = room.players.length + 1 === 2;
+  // The lobby opens: a crew driver picks its moment to tap READY.
+  const readyAt = now + crewReadyDelayMs(`${room.code}-${room.round}`);
+  const players = [...room.players, player].map((p) => (full && p.crew ? { ...p, crew: { ...p.crew, readyAt } } : p));
   const next: Room = {
     ...room, players,
     hostId: room.hostId ?? j.playerId, // the first one in made the room
@@ -557,11 +592,17 @@ const handleMessage = (room: Room, playerId: string, msg: ClientMessage, now: nu
 // Waiting or result: the room's 90 s are up.
 const tick = (room: Room, now: number): Step => {
   if (room.phase === "racing") {
-    const silent = room.players.filter((p) => isHere(p) && now >= p.lastSeen + QUIT_MS);
+    const silent = room.players.filter((p) => isHere(p) && isPerson(p) && now >= p.lastSeen + QUIT_MS); // a crew seat sends no heartbeats
     return silent.length > 0 ? quit(room, silent.map((p) => p.playerId), now) : refereeCheck(room, now);
   }
 
   if (room.phase === "lobby") {
+    // A crew driver's moment to tap READY: both ready starts the race at once.
+    const readying = room.players.some((p) => p.crew && !p.ready && p.crew.readyAt !== null && now >= p.crew.readyAt);
+    if (readying && (room.startsAt === null || now < room.startsAt)) {
+      const next = { ...room, players: room.players.map((p) => (p.crew && p.crew.readyAt !== null && now >= p.crew.readyAt ? { ...p, ready: true } : p)) };
+      return next.players.every((p) => p.ready) ? startRace(next, now) : changed(next);
+    }
     if (room.startsAt === null || now < room.startsAt) return nothing(room);
     const gone = room.players.filter((p) => !isHere(p));
     return gone.length === 0 ? startRace(room, now) : leaveAll(room, gone, now);
@@ -599,9 +640,13 @@ export const stepRoom = (room: Room, event: RoomEvent, now: number): Step => {
 export const nextAlarm = (room: Room): number | null => {
   // Racing: each driver's 3 s quit line (every heartbeat pushes it back), and the 60 s limit as a backstop.
   if (room.phase === "racing" && room.race) {
-    const quitLines = room.players.filter(isHere).map((p) => p.lastSeen + QUIT_MS);
+    const quitLines = room.players.filter((p) => isHere(p) && isPerson(p)).map((p) => p.lastSeen + QUIT_MS);
     return Math.min(...quitLines, room.race.startAt + (COUNTDOWN_SECONDS + MAX_RACE_S + 1) * 1000);
   }
-  if (room.phase === "lobby") return room.startsAt; // gone players are settled when it runs out
+  if (room.phase === "lobby") {
+    // The lobby timer, or sooner: a crew driver about to tap READY. Gone players are settled when it runs out.
+    const crewReady = room.players.flatMap((p) => (p.crew && !p.ready && p.crew.readyAt !== null ? [p.crew.readyAt] : []));
+    return room.startsAt === null ? null : Math.min(room.startsAt, ...crewReady);
+  }
   return room.expiresAt; // waiting or result: the room's 90 s
 };

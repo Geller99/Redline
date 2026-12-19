@@ -5,6 +5,7 @@ import {
   parseClientMessage,
   stepRoom,
   type Change,
+  type CrewSeat,
   type Joining,
   type RaceRecord,
   type Room,
@@ -51,6 +52,15 @@ export class RaceRoom extends DurableObject<Env> {
   async info(): Promise<RoomInfo | null> {
     if (!this.room) return null;
     return { settings: this.room.settings, players: this.room.players.length, phase: this.room.phase };
+  }
+
+  // The Matchmaker seats a crew driver in a fresh open room (no socket: the rules drive it).
+  // True when they're in; false if the door turned them away (can't afford it, wrong car).
+  async addCrew(crewId: string, carId: string, crew: CrewSeat): Promise<boolean> {
+    const joining = await this.loadJoining(crewId, carId);
+    if (!joining) return false;
+    await this.apply({ kind: "join", joining: { ...joining, crew } });
+    return this.room?.players.some((p) => p.playerId === crewId) ?? false;
   }
 
   // A challenge points at this room: only its host may send one, while they wait alone. Its settings, or null.

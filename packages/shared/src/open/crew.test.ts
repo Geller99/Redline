@@ -1,0 +1,107 @@
+import { describe, expect, it } from "vitest";
+import { nameProblem } from "../accounts/names";
+import { roster } from "../cars/roster";
+import { potFor } from "../live/money";
+import { liveSetup } from "../live/referee";
+import { simulateRace } from "../sim/race";
+import {
+  AI_LEVELS,
+  CREW,
+  crewCar,
+  crewLevel,
+  crewMatches,
+  crewRace,
+  crewRacesFor,
+  crewReadyDelayMs,
+  crewSkill,
+  isCrewId,
+  pickCrew,
+} from "./crew";
+
+const DAY = 86_400_000;
+
+describe("the crews", () => {
+  it("200 drivers in 8 crews, every name a valid, unique driver name", () => {
+    expect(CREW).toHaveLength(200);
+    expect(new Set(CREW.map((d) => d.crew)).size).toBe(8);
+    expect(new Set(CREW.map((d) => d.name.toLowerCase())).size).toBe(200);
+    for (const d of CREW) {
+      expect(nameProblem(d.name)).toBeNull();
+      expect(isCrewId(d.id)).toBe(true);
+    }
+  });
+
+  it("skill drifts over the weeks, always on the sim's four AI levels", () => {
+    const moved = CREW.filter((d) => {
+      const levels = new Set(Array.from({ length: 60 }, (_, day) => crewLevel(d, day * DAY)));
+      for (const l of levels) expect(AI_LEVELS).toContain(l);
+      return levels.size > 1;
+    });
+    expect(moved.length).toBeGreaterThan(100);
+  });
+
+  it("a driver always takes the same car in a tier, and it's from that tier", () => {
+    const d = CREW[7]!;
+    for (const tier of ["street", "sport", "elite"] as const) {
+      const car = crewCar(d, tier);
+      expect(roster.find((c) => c.id === car)?.tier).toBe(tier);
+      expect(crewCar(d, tier)).toBe(car);
+    }
+  });
+
+  it("picks a crew driver near your rank when one is free", () => {
+    const now = 40 * DAY;
+    const wanted = pickCrew(CREW, "WANTED", now, 0.5);
+    const rookie = pickCrew(CREW, "ROOKIE", now, 0.5);
+    expect(crewSkill(wanted!, now)).toBeGreaterThan(crewSkill(rookie!, now));
+    expect(Math.abs(crewSkill(wanted!, now) - 2.5)).toBeLessThanOrEqual(0.75);
+    expect(pickCrew([], "KINGPIN", now, 0.1)).toBeNull();
+  });
+
+  it("taps READY 2–7 s into the lobby", () => {
+    for (const seed of ["48217-0", "11111-3", "90000-1"]) {
+      const ms = crewReadyDelayMs(seed);
+      expect(ms).toBeGreaterThanOrEqual(2000);
+      expect(ms).toBeLessThan(7000);
+    }
+  });
+});
+
+describe("crew-vs-crew batches", () => {
+  it("2 to 8 races a batch: busiest at the US evening peak", () => {
+    const peak = crewRacesFor(Date.UTC(2026, 11, 19, 2));
+    const quiet = crewRacesFor(Date.UTC(2026, 11, 19, 14));
+    expect(peak).toBe(8);
+    expect(quiet).toBe(2);
+  });
+
+  it("pairs each driver once, skips the broke, and plays for 100 only when both can afford it", () => {
+    const pool = CREW.slice(0, 10).map((driver, i) => ({ driver, credits: i < 2 ? 10 : i % 2 === 0 ? 60 : 500 }));
+    const matches = crewMatches(pool, 8, "batch-1");
+    expect(matches.length).toBe(4); // 8 can afford, so 4 pairs
+    const ids = matches.flatMap((m) => [m.a.id, m.b.id]);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids).not.toContain(CREW[0]!.id);
+    for (const m of matches) {
+      const credits = (id: string) => pool.find((p) => p.driver.id === id)!.credits;
+      if (m.stake === 100) expect(Math.min(credits(m.a.id), credits(m.b.id))).toBeGreaterThanOrEqual(100);
+    }
+    expect(crewMatches(pool, 8, "batch-1")).toEqual(matches); // seeded
+  });
+
+  it("one race, saved like a live race: replayable, with the stakes and the pot", () => {
+    const m = { a: CREW[3]!, b: CREW[40]!, tier: "sport" as const, stake: 50 as const };
+    const { record, changes } = crewRace(m, "CREW-1000-0", 1000);
+    expect(crewRace(m, "CREW-1000-0", 1000).record).toEqual(record); // the same id gives the same race
+    expect(record.entries.map((e) => e.vsCrew)).toEqual([true, true]);
+    expect(record.entries.every((e) => e.ai !== null && e.taps.length === 0)).toBe(true);
+    // A replay from the saved rows drives exactly the same race.
+    const racers = record.entries.map((e) => ({ carId: e.carId, condition: e.condition, ai: e.ai }));
+    const replayed = simulateRace(liveSetup(record.seed, record.settings, racers, [[], []]));
+    expect(replayed.racers.map((r) => r.finishTimeS)).toEqual(record.entries.map((e) => e.timeS));
+    // Two stakes out, the pot to the winner.
+    const net = changes.reduce((sum, c) => sum + c.credits, 0);
+    expect(net).toBe(record.winner === null ? 0 : potFor(50) - 100);
+    expect(record.endedAt).toBeGreaterThan(record.startAt);
+  });
+});

@@ -20,18 +20,24 @@
   ],
 
   // ROOMS: one per live room (by code). PLAYERS: one per driver (by user id): online status, challenges, FOR YOU.
+  // MATCHER: one for the whole game: the 6 open-matchmaking queues.
   "durable_objects": {
     "bindings": [
       { "name": "ROOMS", "class_name": "RaceRoom" },
-      { "name": "PLAYERS", "class_name": "PlayerHub" }
+      { "name": "PLAYERS", "class_name": "PlayerHub" },
+      { "name": "MATCHER", "class_name": "Matchmaker" }
     ]
   },
 
   // Each new Durable Object class gets its own migration tag, applied once on deploy.
   "migrations": [
     { "tag": "v1", "new_sqlite_classes": ["RaceRoom"] },
-    { "tag": "v2", "new_sqlite_classes": ["PlayerHub"] }
+    { "tag": "v2", "new_sqlite_classes": ["PlayerHub"] },
+    { "tag": "v3", "new_sqlite_classes": ["Matchmaker"] }
   ],
+
+  // Every 5 minutes: the crews race each other (src/crew/shift.ts), and broke crew drivers get their daily top-up.
+  "triggers": { "crons": ["*/5 * * * *"] },
 
   // Not a secret: the address login emails come from (redlineruns.com is verified in Resend).
   "vars": { "EMAIL_FROM": "REDLINE <login@redlineruns.com>" },

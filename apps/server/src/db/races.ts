@@ -29,10 +29,13 @@ export const raceRows = (db: D1Database, r: RaceRecord): D1PreparedStatement[] =
   ...r.entries.map((e, seat) =>
     db
       .prepare(
-        `INSERT INTO race_entries (race_id, seat, user_id, car_id, engine, tires, time_s, won, taps)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)`,
+        `INSERT INTO race_entries (race_id, seat, user_id, car_id, engine, tires, time_s, won, vs_crew, ai, taps)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)`,
       )
-      .bind(r.id, seat, e.playerId, e.carId, e.condition.engineHealth, e.condition.tireHealth, e.timeS, e.won ? 1 : 0, JSON.stringify(e.taps)),
+      .bind(
+        r.id, seat, e.playerId, e.carId, e.condition.engineHealth, e.condition.tireHealth, e.timeS, e.won ? 1 : 0,
+        e.vsCrew ? 1 : 0, e.ai, JSON.stringify(e.taps),
+      ),
   ),
 ];
 
@@ -63,15 +66,15 @@ export const loadRankings = async (db: D1Database, distance: RankingDistance, yo
   const meters = rankingMeters(distance);
   const [top, yours] = await Promise.all([
     db
-      .prepare(`SELECT e.user_id AS id, u.name AS name, MIN(e.time_s) AS best ${TODAY_AT} GROUP BY e.user_id ORDER BY best ASC, e.user_id LIMIT ?3`)
+      .prepare(`SELECT e.user_id AS id, u.name AS name, u.crew AS crew, MIN(e.time_s) AS best ${TODAY_AT} GROUP BY e.user_id ORDER BY best ASC, e.user_id LIMIT ?3`)
       .bind(day, meters, RANKINGS_LIMIT)
-      .all<{ id: string; name: string; best: number }>(),
+      .all<{ id: string; name: string; crew: string | null; best: number }>(),
     db
       .prepare(`SELECT u.name AS name, MIN(e.time_s) AS best ${TODAY_AT} AND e.user_id = ?3`)
       .bind(day, meters, youId)
       .first<{ name: string | null; best: number | null }>(),
   ]);
-  const rows = placeRows(top.results.map((r) => ({ driver: { id: r.id, name: r.name, crew: null }, timeS: r.best })));
+  const rows = placeRows(top.results.map((r) => ({ driver: { id: r.id, name: r.name, crew: r.crew }, timeS: r.best }))); // crew drivers rank like anyone
 
   // Your place: one more than the drivers quicker than you (only needed when you're past the list).
   let you: RankingRow | null = null;

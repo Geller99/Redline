@@ -15,6 +15,9 @@ export const HOUSE_TAX = 0.05; // taken from the pot
 // What the winner takes: both stakes minus the tax, rounded down (25 → 47, 100 → 190, 250 → 475).
 export const potFor = (stake: number): number => Math.floor(stake * 2 * (1 - HOUSE_TAX));
 
+// Losing to a crew driver costs half the stake: the other half comes back (rounded down: 25 → 12).
+export const crewLossRefund = (stake: number): number => Math.floor(stake / 2);
+
 // Leaving a room after joining and before the start: half your stake goes to the other player.
 export const leavePenaltyFor = (stake: number): number => Math.floor(stake / 2);
 

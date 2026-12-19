@@ -2,6 +2,7 @@ import type { RaceSession } from "../hooks/useRaceSession";
 import { selectSignInStep, useAccount } from "../hooks/useAccount";
 import { useCarCheck } from "../hooks/useCarCheck";
 import { useLiveMode } from "../hooks/useLiveMode";
+import { useMatchmaking } from "../hooks/useMatchmaking";
 import { selectInRoom, useLiveRoom } from "../hooks/useLiveRoom";
 import { useProfile } from "../hooks/useProfile";
 import { BottomSheet } from "./BottomSheet";
@@ -9,6 +10,7 @@ import { CarCheck } from "./CarCheck";
 import { DriverProfile } from "./DriverProfile";
 import { LiveTabs } from "./LiveTabs";
 import { LobbyBox } from "./LobbyBox";
+import { OpenSearchBox } from "./OpenSearchBox";
 import { SignInFlow } from "./SignInFlow";
 import "../styles/live.css";
 
@@ -30,6 +32,7 @@ export const LiveSheet = ({ session }: LiveSheetProps) => {
   const challengeWaiting = useProfile((s) => s.sent !== null);
   const openDialog = useLiveMode((s) => s.openDialog);
   const signInStep = useAccount(selectSignInStep);
+  const searching = useMatchmaking((s) => s.search !== null);
 
   if (racing) return null;
 
@@ -59,11 +62,21 @@ export const LiveSheet = ({ session }: LiveSheetProps) => {
     );
   }
 
+  // OPEN MATCH searching (OpenSearch): the queue card, no tabs, until a room opens.
+  if (searching) {
+    return (
+      <BottomSheet expanded={false} onToggle={noop}>
+        <OpenSearchBox />
+      </BottomSheet>
+    );
+  }
+
   // The car check swaps the drawer's contents in place: no dialog, no tabs. It brings its own head.
+  // After it: the private match dialog, or the open search it was holding up.
   if (checking) {
     return (
       <BottomSheet expanded={false} onToggle={noop}>
-        <CarCheck onGo={() => openDialog("choose")} />
+        <CarCheck onGo={() => useMatchmaking.getState().afterCheck(openDialog)} />
       </BottomSheet>
     );
   }

@@ -4,6 +4,7 @@ import type { Bank } from "../game/bank/bank";
 import { selectSignInStep, useAccount } from "../hooks/useAccount";
 import { useBest } from "../hooks/useBest";
 import { useCarCheck } from "../hooks/useCarCheck";
+import { useMatchmaking } from "../hooks/useMatchmaking";
 import { useLiveMode } from "../hooks/useLiveMode";
 import { selectInRoom, useLiveRoom } from "../hooks/useLiveRoom";
 import { useProfile } from "../hooks/useProfile";
@@ -14,6 +15,7 @@ import { CarCheck } from "./CarCheck";
 import { DriverProfile } from "./DriverProfile";
 import { LiveTabs } from "./LiveTabs";
 import { LobbyBox } from "./LobbyBox";
+import { OpenSearchBox } from "./OpenSearchBox";
 import { ProfileCard } from "./ProfileCard";
 import { RacePanel } from "./RacePanel";
 import { SeriesBox } from "./SeriesBox";
@@ -47,6 +49,7 @@ export const ClubPanel = ({ session, bank }: ClubPanelProps) => {
   const afterRace = useLiveRoom((s) => inRoomAfterRace(s.result !== null, s.room?.phase));
   const signingIn = useAccount(selectSignInStep) !== null;
   const checking = useCarCheck((s) => s.carId !== null);
+  const searching = useMatchmaking((s) => s.search !== null);
   const me = useProfile((s) => s.me);
   const viewing = useProfile((s) => s.viewing !== null);
   const challengeWaiting = useProfile((s) => s.sent !== null);
@@ -133,13 +136,24 @@ export const ClubPanel = ({ session, bank }: ClubPanelProps) => {
     );
   }
 
+  // OPEN MATCH searching: the queue card in the left panel, under your card. No tabs meanwhile.
+  if (searching) {
+    return (
+      <aside className="panel">
+        {card}
+        <OpenSearchBox />
+        <TracksideFeed />
+      </aside>
+    );
+  }
+
   // A worn car: the car check in the live box, the same steps as the phone's drawer. No tabs meanwhile.
   if (checking) {
     return (
       <aside className="panel">
         {card}
         <div className="seriesbox live-box">
-          <CarCheck onGo={() => openDialog("choose")} />
+          <CarCheck onGo={() => useMatchmaking.getState().afterCheck(openDialog)} />
         </div>
         <TracksideFeed />
       </aside>

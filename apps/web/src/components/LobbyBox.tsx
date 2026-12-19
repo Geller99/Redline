@@ -8,6 +8,7 @@ import { useTicker } from "../hooks/useTicker";
 import { LivePitBox } from "./LivePitBox";
 import { LiveResultBox } from "./LiveResultBox";
 import { MatchBox } from "./MatchBox";
+import { CrewTag } from "./CrewTag";
 import { TierCarSelect } from "./TierCarSelect";
 import "../styles/live.css";
 
@@ -40,7 +41,10 @@ export const LobbyBox = () => {
   const closesIn = room.expiresAt === null ? null : room.expiresAt - serverNow(clock);
   const urgent = closesIn !== null && closesIn <= URGENT_MS && phase !== "lobby";
   const inPit = afterRace && pitOpen;
-  const heading = `ROOM ${room.code}${phase === "racing" ? " · RACING" : ""}${reconnecting ? " · RECONNECTING…" : ""}`;
+  // An open room has no code to share: OPEN MATCH · DRIVER FOUND (OpenHuman, OpenCrew).
+  const name = room.settings.open ? "OPEN MATCH" : `ROOM ${room.code}`;
+  const stage = phase === "racing" ? " · RACING" : room.settings.open && phase !== "result" ? " · DRIVER FOUND" : "";
+  const heading = `${name}${stage}${reconnecting ? " · RECONNECTING…" : ""}`;
 
   // Screen 1: the result brings its own head (RESULT · ROOM code, RACE REPORT), so no LEAVE here.
   if (afterRace && !matchView) {
@@ -83,7 +87,7 @@ export const LobbyBox = () => {
             {room.players.map((p, i) => (
               <li key={i} className={i === room.you ? "you" : "them"}>
                 <span>
-                  <b>{p.name}{i === room.you ? " (you)" : ""}</b>
+                  <b>{p.name}{i === room.you ? " (you)" : ""}{p.crew && <CrewTag crew={p.crew} />}</b>
                   <small>{carName(p.carId)} · {Math.round(p.condition.engineHealth)}% / {Math.round(p.condition.tireHealth)}%</small>
                 </span>
                 <em className={p.ready && phase === "lobby" ? "ready" : ""}>{status(i, p.connected, p.ready)}</em>
@@ -97,7 +101,7 @@ export const LobbyBox = () => {
                 <i />Waiting for a driver…
                 {closesIn !== null && <span>closes in {mmss(closesIn)}</span>}
               </p>
-              <button type="button" className="live-cta ghost" onClick={() => openDialog("room")}>SHARE THE CODE</button>
+              {!room.settings.open && <button type="button" className="live-cta ghost" onClick={() => openDialog("room")}>SHARE THE CODE</button>}
             </>
           )}
 

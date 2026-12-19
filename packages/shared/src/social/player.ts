@@ -113,7 +113,7 @@ const parseSettings = (v: unknown): RoomSettings | null => {
   if (typeof finishM !== "number" || !LIVE_DISTANCES_M.includes(finishM) || !isDifficulty(difficulty)) return null;
   if (typeof stake !== "number" || !STAKES.includes(stake)) return null;
   if (tier !== "street" && tier !== "sport" && tier !== "elite") return null;
-  return { finishM, difficulty, stake, tier };
+  return { finishM, difficulty, stake, tier, open: false }; // challenges are private rooms
 };
 
 const parseChallenge = (v: unknown): Challenge | null => {

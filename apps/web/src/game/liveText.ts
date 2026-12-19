@@ -1,4 +1,4 @@
-import { potFor, roster, type CloseReason, type LiveResult, type RoomNotice, type RoomSettings, type Service } from "@redline/shared";
+import { potFor, roster, type CloseReason, type OpenStake, type Tier, type LiveResult, type RoomNotice, type RoomSettings, type Service } from "@redline/shared";
 import type { LiveError } from "../hooks/useLiveRoom";
 import type { Verdict } from "./effects";
 import type { FeedEntry } from "./feed";
@@ -10,9 +10,21 @@ const distanceLabel = (meters: number): string => DISTANCES.find((d) => d.meters
 const difficultyLabel = (value: string): string => DIFFICULTY_OPTIONS.find((d) => d.value === value)?.label ?? value;
 export const TIER_NAMES = { street: "Street", sport: "Sport", elite: "Elite" } as const;
 
-// "¼ mile · Sport · Sport cars · 100 CR each"
+// "¼ mile · Sport · Sport cars · 100 CR each" · an open room leaves the difficulty out: "¼ mile · Sport cars · 50 CR each"
 export const termsLine = (s: RoomSettings): string =>
-  `${distanceLabel(s.finishM)} · ${difficultyLabel(s.difficulty)} · ${TIER_NAMES[s.tier]} cars · ${s.stake} CR each`;
+  s.open
+    ? `${distanceLabel(s.finishM)} · ${TIER_NAMES[s.tier]} cars · ${s.stake} CR each`
+    : `${distanceLabel(s.finishM)} · ${difficultyLabel(s.difficulty)} · ${TIER_NAMES[s.tier]} cars · ${s.stake} CR each`;
+
+// OPEN MATCH on the RACE tab: "¼ mile · Sport cars · pot 95" (open races are always ¼ mile)
+export const openRulesLine = (tier: Tier, stake: OpenStake): string => `¼ mile · ${TIER_NAMES[tier]} cars · pot ${potFor(stake)}`;
+
+// The search box's head: "OPEN MATCH · SPORT · 50 CR"
+export const openSearchHead = (tier: Tier, stake: OpenStake): string => `OPEN MATCH · ${TIER_NAMES[tier].toUpperCase()} · ${stake} CR`;
+
+// FIND RACE didn't go through.
+export const matchErrorText = (error: "cant_afford" | "network"): string =>
+  error === "cant_afford" ? "Not enough live credits for this stake" : "Couldn't reach the server. Try again.";
 
 // "¼ mile · Sport · 100 CR": the creator's picks, on CREATE ROOM
 export const picksLine = (finishM: number, difficulty: string, stake: number): string =>
@@ -135,7 +147,7 @@ export const liveResultText = (result: LiveResult, seat: number, rival: string, 
     tone: won ? "win" : "loss",
     time,
     margin,
-    money: won ? `+${result.paid} CR` : `−${stake} CR`,
+    money: won ? `+${result.paid} CR` : `−${stake - result.paid} CR`, // a loss to a crew driver gives half back
     moneyTone: won ? "gain" : "loss",
     moneyLine: won ? "YOU TAKE THE POT" : `${name} TAKES THE POT`,
   };

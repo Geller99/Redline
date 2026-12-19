@@ -4,7 +4,7 @@ import { roster } from "../cars/roster";
 import type { InputLog } from "../sim/inputs";
 import { DEFAULT_LAG_S, LAG_SAMPLES, LATE_TAP_S, acceptTap, addLagSample, judge, lagSeconds, liveSetup, raceTimeAt } from "./referee";
 
-const SETTINGS = { finishM: 402.336, difficulty: "sport", tier: "sport", stake: 100 } as const;
+const SETTINGS = { finishM: 402.336, difficulty: "sport", tier: "sport", stake: 100, open: false } as const;
 const fresh = { engineHealth: 100, tireHealth: 100 };
 const racers = [{ carId: "mustang-gt", condition: fresh }, { carId: "mustang-gt", condition: fresh }];
 

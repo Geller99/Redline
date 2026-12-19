@@ -25,7 +25,7 @@ export const parseCreateRoom = (data: unknown): RoomSettings | null => {
   if (!car || !isDifficulty(d.difficulty)) return null;
   if (typeof d.finishM !== "number" || !LIVE_DISTANCES_M.includes(d.finishM)) return null;
   if (typeof d.stake !== "number" || !STAKES.includes(d.stake)) return null;
-  return { finishM: d.finishM, difficulty: d.difficulty, tier: car.tier, stake: d.stake };
+  return { finishM: d.finishM, difficulty: d.difficulty, tier: car.tier, stake: d.stake, open: false };
 };
 
 // What GET /api/rooms/:code answers: enough for a joiner to pick a car of the right tier before joining.

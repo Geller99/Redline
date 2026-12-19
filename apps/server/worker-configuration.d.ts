@@ -5,6 +5,7 @@ interface __BaseEnv_Env {
 	DB: D1Database;
 	ROOMS: DurableObjectNamespace<import("./src/index").RaceRoom>;
 	PLAYERS: DurableObjectNamespace<import("./src/index").PlayerHub>;
+	MATCHER: DurableObjectNamespace<import("./src/index").Matchmaker>;
 }
 declare namespace Cloudflare {
 	interface GlobalProps {

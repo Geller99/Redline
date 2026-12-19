@@ -4,6 +4,7 @@ import {
   parseBestRunResult,
   parseReplay,
   parseGarageReport,
+  parseMatchTicket,
   parseMe,
   parseFeed,
   parseNameCheck,
@@ -15,7 +16,9 @@ import {
   type BestRunResult,
   type Feed,
   type GarageReport,
+  type MatchTicket,
   type Me,
+  type OpenMatchRequest,
   type NameCheck,
   type Profile,
   type RankingDistance,
@@ -135,3 +138,31 @@ export const postBestRun = (owner: string, run: BestRunRequest): Promise<ApiResu
 // GET /api/replays/races/:id (ON THE STRIP) or /api/replays/best/:id (a try at your best link)
 export const fetchReplay = (kind: "races" | "best", id: string): Promise<ApiResult<RaceReplay>> =>
   call(`/api/replays/${kind}/${encodeURIComponent(id)}`, {}, parseReplay);
+
+// ── Open matchmaking ──
+
+// What FIND RACE and each poll come back with: the search as it stands, or why it couldn't start.
+export type MatchAnswer = { readonly ok: true; readonly ticket: MatchTicket } | { readonly ok: false; readonly error: "cant_afford" | "network" };
+
+const matchCall = async (init: RequestInit): Promise<MatchAnswer> => {
+  try {
+    const res = await fetch("/api/match", init);
+    const body: unknown = await res.json().catch(() => null);
+    if (!res.ok) return { ok: false, error: isRecord(body) && body.error === "cant_afford" ? "cant_afford" : "network" };
+    const ticket = parseMatchTicket(body);
+    return ticket ? { ok: true, ticket } : { ok: false, error: "network" };
+  } catch {
+    return { ok: false, error: "network" };
+  }
+};
+
+// POST /api/match { carId, stake } → searching (until when) or matched (a room code to join)
+export const findMatch = (request: OpenMatchRequest): Promise<MatchAnswer> => matchCall(post(request));
+
+// GET /api/match → how the search stands
+export const pollMatch = (): Promise<MatchAnswer> => matchCall({});
+
+// DELETE /api/match → 204: CANCEL. Fire and forget: the queue drops you either way after 20 s.
+export const cancelMatch = async (): Promise<void> => {
+  await fetch("/api/match", { method: "DELETE" }).catch(() => undefined);
+};

@@ -159,7 +159,9 @@ export const RaceCanvas = (props: RaceCanvasProps) => {
       const { lineCue, tag, coveredPx, ghost, labels, spectate } = latest.current;
       // Grey the opponent out after 0.5 s of silence, but only once the green is lit and they're still racing.
       const opponent = run.racers[opponentIndex]?.state;
-      const rivalGhost = remote !== undefined && remote !== null && run.green && opponent?.finishTimeS === null
+      // A crew car is the sim's own AI: it sends nothing, so silence means nothing.
+      const rivalIsAi = run.racers[opponentIndex]?.racer.kind === "ai";
+      const rivalGhost = remote !== undefined && remote !== null && run.green && opponent?.finishTimeS === null && !rivalIsAi
         && Date.now() - remote.lastHeardAt() > GHOST_AFTER_MS;
       drawFrame(ctx, run, playerIndex, layout, screen, clockS, fx, { waiting, lineCue, tag, sheetOpen: coveredPx > 0, rivalGhost, ghost, labels, spectate });
       const sound = soundRef.current;

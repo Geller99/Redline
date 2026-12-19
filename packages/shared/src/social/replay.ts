@@ -1,6 +1,7 @@
 import { roster } from "../cars/roster";
 import { parseTaps } from "../best/best";
 import { DIFFICULTIES, type Difficulty } from "../sim/difficulty";
+import { createAiDriver } from "../sim/ai";
 import { createHumanDriver, type Condition } from "../sim/drivers";
 import type { InputLog } from "../sim/inputs";
 import type { RaceSetup } from "../sim/race";
@@ -18,6 +19,7 @@ export type ReplayDriver = {
   readonly taps: InputLog;
   readonly timeS: number | null;
   readonly following: boolean | null; // do you follow them? null: you, a guest, or a deleted account (no + FOLLOW)
+  readonly ai?: Difficulty | null; // a crew driver: driven by the AI at this level from the seed (no taps)
 };
 
 export type RaceReplay = {
@@ -36,13 +38,15 @@ export const replayLead = (replay: RaceReplay): 0 | 1 => {
   return b < a ? 1 : 0;
 };
 
-// The replay as a race the canvas can run: both cars driven by their saved taps. Throws on an unknown car.
+// The replay as a race the canvas can run: both cars driven by their saved taps (a crew car by the AI,
+// exactly as it drove live). Throws on an unknown car.
 export const replaySetup = (replay: RaceReplay): RaceSetup => ({
   seed: replay.seed,
   finishM: replay.finishM,
   racers: replay.drivers.map((d) => {
     const car = roster.find((c) => c.id === d.carId);
     if (!car) throw new Error(`Unknown car ${d.carId}`);
+    if (d.ai) return { kind: "ai", driver: createAiDriver(car, d.ai), difficulty: d.ai };
     return { kind: "human", driver: createHumanDriver(car, replay.difficulty, d.condition), inputs: d.taps };
   }),
 });
@@ -60,8 +64,9 @@ const parseReplayDriver = (v: unknown): ReplayDriver | null => {
   const condition = isRecord(c) && isTime(c.engineHealth) && isTime(c.tireHealth) ? { engineHealth: c.engineHealth, tireHealth: c.tireHealth } : null;
   const timeS = v.timeS === null ? null : isTime(v.timeS) ? v.timeS : undefined;
   const following = v.following === null || typeof v.following === "boolean" ? v.following : undefined;
-  if (!driver || !taps || !condition || timeS === undefined || following === undefined) return null;
-  return { driver, carId: v.carId, condition, taps, timeS, following };
+  const ai = v.ai === undefined || v.ai === null ? null : typeof v.ai === "string" && v.ai in DIFFICULTIES ? (v.ai as Difficulty) : undefined;
+  if (!driver || !taps || !condition || timeS === undefined || following === undefined || ai === undefined) return null;
+  return { driver, carId: v.carId, condition, taps, timeS, following, ...(ai && { ai }) };
 };
 
 export const parseReplay = (v: unknown): RaceReplay | null => {

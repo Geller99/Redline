@@ -1,5 +1,6 @@
 import { roster } from "../cars/roster";
 import { raceWear } from "../economy/garage";
+import { createAiDriver } from "../sim/ai";
 import { createHumanDriver } from "../sim/drivers";
 import { COUNTDOWN_SECONDS, type InputLog, type RaceInput } from "../sim/inputs";
 import { MAX_RACE_S, advanceRace, raceResult, startRace, type RaceSetup } from "../sim/race";
@@ -37,7 +38,8 @@ export const lagSeconds = (samples: readonly number[]): number => {
   return Math.min(LATE_TAP_S, middle / 2 / 1000);
 };
 
-// The live race as a sim setup: two human drivers in their frozen cars, driven by their tap logs.
+// The live race as a sim setup: each driver in their frozen car, driven by their tap log.
+// A crew seat (ai set) is the sim's AI at that level instead, planned from the seed: no taps needed.
 export const liveSetup = (
   seed: string, settings: RoomSettings, racers: readonly RacerSetup[], logs: readonly InputLog[],
 ): RaceSetup => ({
@@ -46,6 +48,7 @@ export const liveSetup = (
   racers: racers.map((r, i) => {
     const car = roster.find((c) => c.id === r.carId);
     if (!car) throw new Error(`Unknown car ${r.carId}`);
+    if (r.ai) return { kind: "ai", driver: createAiDriver(car, r.ai), difficulty: r.ai };
     return { kind: "human", driver: createHumanDriver(car, settings.difficulty, r.condition), inputs: logs[i] ?? [] };
   }),
 });

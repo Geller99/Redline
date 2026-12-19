@@ -17,6 +17,7 @@ export type RoomSettings = {
   readonly difficulty: Difficulty;
   readonly tier: Tier; // from the creator's car: both players race a car from this tier
   readonly stake: number; // CR each player puts in
+  readonly open: boolean; // open matchmaking: closes for both when anyone leaves, never moves tier
 };
 
 // waiting: one player in · lobby: both in, 10 s timer running · racing · result: REMATCH or LEAVE
@@ -31,6 +32,7 @@ export type PlayerView = {
   readonly connected: boolean; // false: their connection dropped; they keep the seat for a while
   readonly rematch: boolean; // after a race: they asked for a rematch
   readonly carLocked: boolean; // picked a car in this pit stop: no more changes until the next race
+  readonly crew: string | null; // a house crew driver's tag ("NIGHTSHIFT"); null for a person
 };
 
 // The whole room as one player sees it. Sent again whenever anything changes.
@@ -47,7 +49,8 @@ export type RoomView = {
 };
 
 // Frozen at the start, so both phones simulate exactly the same cars.
-export type RacerSetup = { readonly carId: string; readonly condition: Condition };
+// ai: a crew seat, driven by the sim's AI at this level from the race seed (no taps). Absent or null: a person.
+export type RacerSetup = { readonly carId: string; readonly condition: Condition; readonly ai?: Difficulty | null };
 
 // Your rank before and after a race. The same twice when the race didn't count (nobody won).
 export type RankChange = {

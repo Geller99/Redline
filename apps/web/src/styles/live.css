@@ -429,7 +429,7 @@
   padding: 12px;
 }
 
-/* ── The RACE tab (phone drawer and desktop panel): PRIVATE MATCH | OPEN · SOON, the terms, two buttons ── */
+/* ── The RACE tab (phone drawer and desktop panel): PRIVATE MATCH | OPEN MATCH (and 50 | 100 CR), the terms, two buttons ── */
 .mode-segment {
   display: grid;
   grid-template-columns: 1fr 1fr;

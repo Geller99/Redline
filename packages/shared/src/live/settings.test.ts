@@ -5,7 +5,7 @@ const good = { finishM: 402.336, difficulty: "sport", stake: 100, carId: "corvet
 
 describe("parseCreateRoom", () => {
   it("turns the creator's picks into settings, tier from the car", () => {
-    expect(parseCreateRoom(good)).toEqual({ finishM: 402.336, difficulty: "sport", tier: "sport", stake: 100 });
+    expect(parseCreateRoom(good)).toEqual({ finishM: 402.336, difficulty: "sport", tier: "sport", stake: 100, open: false });
     expect(parseCreateRoom({ ...good, carId: "civic-type-r" })).toMatchObject({ tier: "street" });
   });
 

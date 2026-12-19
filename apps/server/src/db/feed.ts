@@ -47,14 +47,16 @@ type RaceRow = {
   readonly finish_m: number;
   readonly w_id: string | null;
   readonly w_name: string | null;
+  readonly w_crew: string | null;
   readonly w_time: number | null;
   readonly l_id: string | null;
   readonly l_name: string | null;
+  readonly l_crew: string | null;
   readonly l_time: number | null;
   readonly best_before: number | null;
 };
 
-const driver = (id: string | null, name: string | null): FeedDriver => ({ id: name ? id : null, name: name ?? GONE, crew: null }); // crew: P7
+const driver = (id: string | null, name: string | null, crew: string | null): FeedDriver => ({ id: name ? id : null, name: name ?? GONE, crew });
 
 // The newest races somebody won, each with the quickest time set earlier today at its distance,
 // so the rules can tell which ones set a record.
@@ -62,8 +64,8 @@ const loadStripRaces = async (db: D1Database, dayStart: number): Promise<StripRa
   const { results } = await db
     .prepare(
       `SELECT r.id, r.ended_at, r.finish_m,
-         w.user_id AS w_id, wu.name AS w_name, w.time_s AS w_time,
-         l.user_id AS l_id, lu.name AS l_name, l.time_s AS l_time,
+         w.user_id AS w_id, wu.name AS w_name, wu.crew AS w_crew, w.time_s AS w_time,
+         l.user_id AS l_id, lu.name AS l_name, lu.crew AS l_crew, l.time_s AS l_time,
          (SELECT MIN(e2.time_s) FROM race_entries e2 JOIN races r2 ON r2.id = e2.race_id
             WHERE r2.ended_at >= ?1 AND r2.ended_at < r.ended_at AND ABS(r2.finish_m - r.finish_m) < 0.01) AS best_before
        FROM races r
@@ -80,8 +82,8 @@ const loadStripRaces = async (db: D1Database, dayStart: number): Promise<StripRa
     id: r.id,
     endedAt: r.ended_at,
     finishM: r.finish_m,
-    winner: driver(r.w_id, r.w_name),
-    loser: driver(r.l_id, r.l_name),
+    winner: driver(r.w_id, r.w_name, r.w_crew),
+    loser: driver(r.l_id, r.l_name, r.l_crew),
     winnerS: r.w_time,
     loserS: r.l_time,
     bestBeforeS: r.best_before,
@@ -93,11 +95,11 @@ const loadStripRaces = async (db: D1Database, dayStart: number): Promise<StripRa
 const loadBroke = async (db: D1Database): Promise<BrokeEvent[]> => {
   const { results } = await db
     .prepare(
-      `SELECT l.id, l.user_id, u.name, l.created_at FROM ledger l JOIN users u ON u.id = l.user_id
+      `SELECT l.id, l.user_id, u.name, u.crew, l.created_at FROM ledger l JOIN users u ON u.id = l.user_id
        WHERE l.reason = 'refill' AND u.name IS NOT NULL ORDER BY l.created_at DESC LIMIT ?1`,
     )
     .bind(BROKE_LINES)
-    .all<{ id: number; user_id: string; name: string; created_at: number }>();
+    .all<{ id: number; user_id: string; name: string; crew: string | null; created_at: number }>();
   return Promise.all(
     results.map(async (row) => {
       const { results: recent } = await db
@@ -112,7 +114,7 @@ const loadBroke = async (db: D1Database): Promise<BrokeEvent[]> => {
         kind: "broke" as const,
         id: `broke-${row.id}`,
         at: row.created_at,
-        driver: driver(row.user_id, row.name),
+        driver: driver(row.user_id, row.name, row.crew),
         lostInARow: lossesInARow(recent.map((r) => r.won === 1)),
       };
     }),

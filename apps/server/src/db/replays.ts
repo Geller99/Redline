@@ -1,4 +1,4 @@
-import { parseTaps, type FeedDriver, type RaceReplay, type ReplayDriver } from "@redline/shared";
+import { DIFFICULTIES, parseTaps, type Difficulty, type FeedDriver, type RaceReplay, type ReplayDriver } from "@redline/shared";
 import { isFollowing } from "./social";
 
 // Feed replays: a saved race (or a try at someone's best link) with every tap, so the phone can re-simulate it.
@@ -9,6 +9,8 @@ type EntryRow = {
   readonly seat: number;
   readonly user_id: string | null;
   readonly name: string | null;
+  readonly crew: string | null; // a crew driver's tag
+  readonly ai: string | null; // a crew seat: the AI level it drove at
   readonly car_id: string;
   readonly engine: number;
   readonly tires: number;
@@ -23,16 +25,17 @@ const replayDriver = async (db: D1Database, viewerId: string, row: EntryRow, nam
   const taps = parseTaps(JSON.parse(row.taps));
   if (!taps) return null;
   const id = row.user_id && row.name ? row.user_id : null;
-  const driver: FeedDriver = { id, name: name ?? GONE, crew: null }; // crew: P7
+  const driver: FeedDriver = { id, name: name ?? GONE, crew: row.crew };
   const following = id && id !== viewerId ? await isFollowing(db, viewerId, id) : null;
-  return { driver, carId: row.car_id, condition: { engineHealth: row.engine, tireHealth: row.tires }, taps, timeS: row.time_s, following };
+  const ai = row.ai !== null && row.ai in DIFFICULTIES ? (row.ai as Difficulty) : null; // a crew car replays as the same AI
+  return { driver, carId: row.car_id, condition: { engineHealth: row.engine, tireHealth: row.tires }, taps, timeS: row.time_s, following, ...(ai && { ai }) };
 };
 
 const loadEntries = async (db: D1Database, raceId: string): Promise<EntryRow[]> =>
   (
     await db
       .prepare(
-        `SELECT e.seat, e.user_id, u.name, e.car_id, e.engine, e.tires, e.time_s, e.taps
+        `SELECT e.seat, e.user_id, u.name, u.crew, e.ai, e.car_id, e.engine, e.tires, e.time_s, e.taps
          FROM race_entries e LEFT JOIN users u ON u.id = e.user_id WHERE e.race_id = ?1 ORDER BY e.seat`,
       )
       .bind(raceId)
@@ -75,7 +78,7 @@ export const loadBestReplay = async (db: D1Database, runId: string, viewerId: st
   const [race, entries] = await Promise.all([loadRace(db, run.race_id), loadEntries(db, run.race_id)]);
   const ghostRow = entries.find((e) => e.seat === run.seat);
   if (!race || !ghostRow) return null;
-  const tryRow: EntryRow = { seat: 0, user_id: run.user_id, name: run.name, car_id: run.car_id, engine: 100, tires: 100, time_s: run.time_s, taps: run.taps };
+  const tryRow: EntryRow = { seat: 0, user_id: run.user_id, name: run.name, crew: null, ai: null, car_id: run.car_id, engine: 100, tires: 100, time_s: run.time_s, taps: run.taps };
   const [you, ghost] = await Promise.all([replayDriver(db, viewerId, tryRow, run.name), replayDriver(db, viewerId, ghostRow)]);
   if (!you || !ghost) return null;
   return { id: run.id, kind: "best", at: run.created_at, finishM: race.finish_m, difficulty: race.difficulty as RaceReplay["difficulty"], seed: `best-${run.id}`, drivers: [you, ghost] };

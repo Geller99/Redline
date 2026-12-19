@@ -9,7 +9,7 @@ import { requireUser } from "../auth/session";
 export const roomRoutes = new Hono<AppEnv>();
 
 // Five random digits, 10000–99999.
-const newCode = (): string => String(10000 + ((crypto.getRandomValues(new Uint32Array(1))[0] ?? 0) % 90000));
+export const newCode = (): string => String(10000 + ((crypto.getRandomValues(new Uint32Array(1))[0] ?? 0) % 90000));
 
 const isCode = (code: string): boolean => /^\d{5}$/.test(code);
 
