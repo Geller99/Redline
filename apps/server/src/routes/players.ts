@@ -4,7 +4,7 @@ import { USER_HEADER, type AppEnv } from "../env";
 import { requireUser } from "../auth/session";
 import { loadRankRaces } from "../db/races";
 import { follow, followerCount, isFollowing, loadHeadToHead, loadRivals, loadStats, unfollow } from "../db/social";
-import { loadName } from "../db/users";
+import { loadCrewTag, loadName } from "../db/users";
 
 // Players, mounted at /api/players: profiles, follows, challenges, and your own hub socket.
 // Everything needs a signed-in viewer: a profile shows how YOU stand against them.
@@ -18,8 +18,9 @@ const isUserId = (id: string): boolean => /^[A-Za-z0-9_-]{1,64}$/.test(id);
 const loadProfile = async (c: Context<AppEnv>, viewerId: string, userId: string): Promise<Profile | null> => {
   const db = c.env.DB;
   const isYou = viewerId === userId;
-  const [name, rankRaces, followers, following, stats, presence, headToHead, rivals] = await Promise.all([
+  const [name, crew, rankRaces, followers, following, stats, presence, headToHead, rivals] = await Promise.all([
     loadName(db, userId),
+    loadCrewTag(db, userId),
     loadRankRaces(db, userId),
     followerCount(db, userId),
     isYou ? Promise.resolve(false) : isFollowing(db, viewerId, userId),
@@ -29,7 +30,7 @@ const loadProfile = async (c: Context<AppEnv>, viewerId: string, userId: string)
     isYou ? loadRivals(db, userId) : Promise.resolve([]),
   ]);
   if (!name) return null;
-  return { id: userId, name, isYou, rank: rankStanding(rankRaces), followers, following, stats, presence, headToHead, rivals };
+  return { id: userId, name, crew, isYou, rank: rankStanding(rankRaces), followers, following, stats, presence, headToHead, rivals };
 };
 
 // GET /api/players/me/ws → your hub's socket: online while it's open, FOR YOU arrives on it.

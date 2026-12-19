@@ -16,6 +16,7 @@ export type RivalRow = {
   readonly id: string;
   readonly name: string;
   readonly rank: Rank;
+  readonly crew?: string | null; // a crew driver's tag: their emblem shows beside the name
 };
 
 export type HeadToHead = {
@@ -26,6 +27,7 @@ export type HeadToHead = {
 export type Profile = {
   readonly id: string;
   readonly name: string;
+  readonly crew?: string | null; // a crew driver's tag: their emblem shows beside the name
   readonly isYou: boolean;
   readonly rank: RankStanding;
   readonly followers: number;
@@ -100,7 +102,7 @@ const parsePresence = (v: unknown): Presence | null => {
 const parseRival = (v: unknown): RivalRow | null => {
   if (!isRecord(v) || typeof v.id !== "string" || typeof v.name !== "string") return null;
   const rank = parseRank(v.rank);
-  return rank ? { id: v.id, name: v.name, rank } : null;
+  return rank ? { id: v.id, name: v.name, rank, crew: typeof v.crew === "string" ? v.crew : null } : null;
 };
 
 // Server → browser, rebuilt field by field.
@@ -114,8 +116,9 @@ export const parseProfile = (body: unknown): Profile | null => {
   const headToHead = h2h === null ? null : isRecord(h2h) && isCount(h2h.wins) && isCount(h2h.losses) ? { wins: h2h.wins, losses: h2h.losses } : undefined;
   const rivals = Array.isArray(body.rivals) ? body.rivals.map(parseRival) : null;
   if (!rank || !stats || !presence || headToHead === undefined || !rivals || rivals.some((r) => r === null)) return null;
+  const crew = typeof body.crew === "string" ? body.crew : null;
   return {
-    id: body.id, name: body.name, isYou: body.isYou, rank, followers: body.followers, following: body.following,
+    id: body.id, name: body.name, crew, isYou: body.isYou, rank, followers: body.followers, following: body.following,
     stats, presence, headToHead, rivals: rivals.filter((r): r is RivalRow => r !== null),
   };
 };

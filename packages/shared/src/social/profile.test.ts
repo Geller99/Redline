@@ -33,13 +33,18 @@ describe("profile numbers", () => {
 
 describe("parseProfile", () => {
   const jay: Profile = {
-    id: "u1", name: "Jay", isYou: false, rank: { rank: "HOTSHOT", score: 0, bar: 0.5, races: 20 }, followers: 1240, following: true,
+    id: "u1", name: "Jay", crew: null, isYou: false, rank: { rank: "HOTSHOT", score: 0, bar: 0.5, races: 20 }, followers: 1240, following: true,
     stats: { bestQuarterS: 6.38, winPct: 55, races: 51, streak: "L1" }, presence: { online: false, lastSeen: 1000 },
     headToHead: { wins: 4, losses: 3 }, rivals: [],
   };
 
   it("round-trips a good profile and drops extras", () => {
     expect(parseProfile({ ...jay, email: "x@y.z" })).toEqual(jay);
+  });
+
+  it("carries a crew driver's tag, for their emblem", () => {
+    const kayla = { ...jay, name: "Kayla", crew: "ONE_CHANCE", rivals: [{ id: "x", name: "Kofi", rank: "OUTLAW", crew: "BEARS" }] };
+    expect(parseProfile(kayla)).toEqual(kayla);
   });
 
   it("rejects a bad rank or stats", () => {

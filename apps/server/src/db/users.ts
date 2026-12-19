@@ -65,6 +65,10 @@ export const loadName = async (db: D1Database, userId: string): Promise<string |
   return row?.name ?? null;
 };
 
+// A crew driver's tag (users.crew), or null for a person.
+export const loadCrewTag = async (db: D1Database, userId: string): Promise<string | null> =>
+  (await db.prepare("SELECT crew FROM users WHERE id = ?1").bind(userId).first<{ crew: string | null }>())?.crew ?? null;
+
 // Is this name free? Case ignored: "havoc" is taken if "Havoc" exists.
 export const isNameFree = async (db: D1Database, name: string): Promise<boolean> =>
   (await db.prepare("SELECT 1 FROM users WHERE name_key = ?1").bind(nameKey(name)).first()) === null;

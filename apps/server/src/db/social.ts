@@ -77,7 +77,7 @@ export const loadHeadToHead = async (db: D1Database, meId: string, themId: strin
 export const loadRivals = async (db: D1Database, userId: string): Promise<RivalRow[]> => {
   const { results } = await db
     .prepare(
-      `SELECT them.user_id AS id, u.name AS name, COUNT(*) AS n, MAX(r.ended_at) AS last
+      `SELECT them.user_id AS id, u.name AS name, u.crew AS crew, COUNT(*) AS n, MAX(r.ended_at) AS last
        FROM race_entries me
        JOIN race_entries them ON them.race_id = me.race_id AND them.seat <> me.seat
        JOIN races r ON r.id = me.race_id
@@ -86,7 +86,7 @@ export const loadRivals = async (db: D1Database, userId: string): Promise<RivalR
        GROUP BY them.user_id ORDER BY n DESC, last DESC LIMIT ?2`,
     )
     .bind(userId, TOP_RIVALS)
-    .all<{ id: string; name: string }>();
+    .all<{ id: string; name: string; crew: string | null }>();
   // Each rival's rank from their own last 20 races (up to 10 small queries, in parallel).
-  return Promise.all(results.map(async (r) => ({ id: r.id, name: r.name, rank: rankStanding(await loadRankRaces(db, r.id)).rank })));
+  return Promise.all(results.map(async (r) => ({ id: r.id, name: r.name, crew: r.crew, rank: rankStanding(await loadRankRaces(db, r.id)).rank })));
 };

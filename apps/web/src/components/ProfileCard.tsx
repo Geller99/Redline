@@ -1,4 +1,5 @@
 import { RANK_COLORS, followersLabel, nameFontPx, type Profile } from "@redline/shared";
+import { CrewTag } from "./CrewTag";
 import { statsText } from "../game/socialText";
 import { RankBadge } from "./RankBadge";
 import "../styles/profile.css";
@@ -17,7 +18,11 @@ export const ProfileCard = ({ profile }: ProfileCardProps) => {
     <div className="slip">
       <div className="slip-top">
         {/* long names shrink: 22px up to 5 letters, 2px less per extra letter */}
-        <b className="slip-name" style={{ fontSize: nameFontPx(profile.name) }}>{profile.name}</b>
+        {/* the name, then a crew driver's emblem */}
+        <span className="slip-who">
+          <b className="slip-name" style={{ fontSize: nameFontPx(profile.name) }}>{profile.name}</b>
+          {profile.crew && <CrewTag crew={profile.crew} height={20} />}
+        </span>
         <span className="slip-rank" style={{ color: RANK_COLORS[rank] }}>
           <RankBadge rank={rank} size={22} />
           {rank}
