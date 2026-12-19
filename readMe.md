@@ -293,7 +293,7 @@ Live races are logged by the server, so they can't be faked. This answers the qu
 - [x] **L2** Accounts: email codes, driver names, sign out, delete account (bottom of PRIVACY & TERMS)
 - [x] **L3** Live wallet: stakes, pot, leave penalty, car wear and repairs
 - [x] **L4** Open matchmaking by car tier, with house crews
-- [ ] **L5** Link previews: cover, favicon, a card per shared link
+- [x] **L5** Link previews: cover, favicon, a card per shared link
 - [ ] **L6** Solana wallets (needs legal advice first)
 
 ## Run it

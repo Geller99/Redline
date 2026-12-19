@@ -182,8 +182,17 @@ cd apps/server && npx wrangler dev --test-scheduled   # then open /__scheduled t
 ## Not built yet
 
 - Tracking layer (no IPs)
-- Link previews (P9)
 - Solana wallets
+
+## Link previews
+
+`index.html` carries the cover's Open Graph and X tags (crawlers don't run JavaScript). Shared links go through the
+Worker first (`run_worker_first`): `/j/CODE`, `/bmr/name` and `/p/name` get the game's own `index.html` with that
+link's tags written in by `HTMLRewriter` (`src/og/meta.ts`, words in `packages/shared/src/og/meta.ts`). Their pictures
+are drawn at `/api/og/{j,bmr,p}/….png` with workers-og (satori + resvg), Inter and JetBrains Mono from Google Fonts,
+and kept in the edge cache. A new best or rank is a new image address, so platforms don't show a stale card.
+Check a link with the Facebook Sharing Debugger, LinkedIn Post Inspector, Telegram's @WebpageBot, or by sending it to
+yourself on WhatsApp, iMessage and Discord.
 
 ## Domain
 

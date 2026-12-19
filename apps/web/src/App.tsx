@@ -14,6 +14,7 @@ import { SoundButton } from "./components/SoundButton";
 import { StagePill } from "./components/StagePill";
 import { useBestLink } from "./hooks/useBestLink";
 import { useElementHeight } from "./hooks/useElementHeight";
+import { useProfileLink } from "./hooks/useProfileLink";
 import { useJoinLink } from "./hooks/useJoinLink";
 import { useLocalBank } from "./hooks/useLocalBank";
 import { usePhoneLayout } from "./hooks/usePhoneLayout";
@@ -46,6 +47,7 @@ export const App = () => {
     </>
   );
   useJoinLink(); // /j/CODE opens the join dialog
+  useProfileLink(); // /p/name opens that driver's profile
   useBestLink(); // /bmr/name puts their best on the line
   usePresenceSocket(); // signed in: your hub socket (online status, FOR YOU)
 

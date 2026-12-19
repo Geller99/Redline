@@ -33,4 +33,5 @@ export type RoomInfo = {
   readonly settings: RoomSettings;
   readonly players: number;
   readonly phase: RoomPhase;
+  readonly hostName?: string | null; // who made it: the invite link's preview card says "HAVOC wants a race"
 };

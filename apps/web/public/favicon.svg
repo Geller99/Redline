@@ -1,12 +1,5 @@
-<!-- REDLINE icon: a small tach with the needle in the red zone -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <!-- Dark tile, same color as the game shell -->
+  <!-- REDLINE icon: an angular red R on the game's dark tile (OgIcons) -->
   <rect width="64" height="64" rx="14" fill="#101722"/>
-  <!-- Grey half-circle: the tach's dial -->
-  <path d="M14 44a18 18 0 1 1 36 0" fill="none" stroke="#344055" stroke-width="6" stroke-linecap="round"/>
-  <!-- Red arc: the redline zone at the top of the rev range -->
-  <path d="M41 28.4a18 18 0 0 1 9 15.6" fill="none" stroke="#e8394f" stroke-width="6" stroke-linecap="round"/>
-  <!-- Needle pointing into the red, plus its center pin -->
-  <path d="M32 44 45 31" stroke="#f5f7ff" stroke-width="4" stroke-linecap="round"/>
-  <circle cx="32" cy="44" r="4" fill="#f5f7ff"/>
+  <path fill="#ff3b52" fill-rule="evenodd" transform="translate(32 32) scale(1.15) translate(-33 -32)" d="M13 53 20 11h25l8 8-2 12-6 5 5 17h-10l-4-15h-6l-3 15zM28.5 19l-1.7 10H40l2.6-2.2.8-5.2-2.6-2.6z"/>
 </svg>

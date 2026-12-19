@@ -51,7 +51,8 @@ export class RaceRoom extends DurableObject<Env> {
   // Called from GET /api/rooms/:code: what a joiner needs to know before joining (tier, stake). Null if no room.
   async info(): Promise<RoomInfo | null> {
     if (!this.room) return null;
-    return { settings: this.room.settings, players: this.room.players.length, phase: this.room.phase };
+    const host = this.room.players.find((p) => p.playerId === this.room?.hostId)?.name ?? null;
+    return { settings: this.room.settings, players: this.room.players.length, phase: this.room.phase, hostName: host };
   }
 
   // The Matchmaker seats a crew driver in a fresh open room (no socket: the rules drive it).
