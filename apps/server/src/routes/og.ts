@@ -1,5 +1,5 @@
 import { Hono, type Context } from "hono";
-import { CARD_ART_PATH, SITE_META, bestMeta, carHp, roster, runAccuracy, inviteMeta, nameKey, profileMeta, type LinkMeta } from "@redline/shared";
+import { SITE_META, cardArtPath, paintOf, parsePaint, bestMeta, carHp, roster, runAccuracy, inviteMeta, nameKey, profileMeta, type LinkMeta } from "@redline/shared";
 import type { AppEnv } from "../env";
 import { loadBest } from "../db/best";
 import { loadStats } from "../db/social";
@@ -14,7 +14,9 @@ export const ogRoutes = new Hono<AppEnv>();
 
 const isCode = (code: string): boolean => /^\d{5}$/.test(code);
 const roomOf = (c: Context<AppEnv>, code: string) => c.env.ROOMS.get(c.env.ROOMS.idFromName(code));
-const artOf = (c: Context<AppEnv>): string => new URL(CARD_ART_PATH, c.req.url).toString(); // this site's own copy
+// The card's art in a paint pair, from this site's own copy: ?p= when the link has one, else the seed's own.
+const artOf = (c: Context<AppEnv>, seed: string): string =>
+  new URL(cardArtPath(parsePaint(c.req.query("p")) ?? paintOf(seed)), c.req.url).toString();
 
 // A private room still waiting for its guest (an invite worth previewing). Null: gone, full, or open matchmaking.
 const openInvite = async (c: Context<AppEnv>, code: string) => {
@@ -58,7 +60,7 @@ ogRoutes.get("/j/:code", async (c) => {
 // /bmr/vettel → "Vettel ran a 7.198. Your move."
 ogRoutes.get("/bmr/:name", async (c) => {
   const loaded = await loadBest(c.env.DB, c.req.param("name"));
-  return page(c, loaded && bestMeta(loaded.best.ownerName, loaded.best.timeS));
+  return page(c, loaded && bestMeta(loaded.best.ownerName, loaded.best.timeS, parsePaint(c.req.query("p"))));
 });
 
 // /p/vettel → "Vettel on REDLINE"
@@ -71,26 +73,29 @@ ogRoutes.get("/p/:name", async (c) => {
 
 ogRoutes.get("/api/og/j/:file", (c) =>
   cachedCard(c, async () => {
-    const host = await openInvite(c, stripPng(c.req.param("file")));
-    return host ? inviteCard(artOf(c), host) : null;
+    const code = stripPng(c.req.param("file"));
+    const host = await openInvite(c, code);
+    return host ? inviteCard(artOf(c, code), host) : null;
   }),
 );
 
 ogRoutes.get("/api/og/bmr/:file", (c) =>
   cachedCard(c, async () => {
-    const loaded = await loadBest(c.env.DB, stripPng(c.req.param("file")));
+    const name = stripPng(c.req.param("file"));
+    const loaded = await loadBest(c.env.DB, name);
     if (!loaded) return null;
     const { best } = loaded;
     const car = roster.find((r) => r.id === best.carId);
     const spec = { car: car?.displayName ?? "", engine: car?.engineName ?? "", hp: carHp(best.carId), accuracy: runAccuracy(best) };
-    return bestCard(artOf(c), best.ownerName, best.timeS, spec);
+    return bestCard(artOf(c, name.toLowerCase()), best.ownerName, best.timeS, spec);
   }),
 );
 
 ogRoutes.get("/api/og/p/:file", (c) =>
   cachedCard(c, async () => {
-    const driver = await publicDriver(c, stripPng(c.req.param("file")));
-    return driver && profileCard(artOf(c), driver.name, driver.bestS);
+    const name = stripPng(c.req.param("file"));
+    const driver = await publicDriver(c, name);
+    return driver && profileCard(artOf(c, name.toLowerCase()), driver.name, driver.bestS);
   }),
 );
 

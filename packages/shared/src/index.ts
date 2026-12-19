@@ -327,7 +327,11 @@ export {
 
 // P9: link previews (the words; the Worker draws the pictures).
 export {
-  CARD_ART_PATH,
+  PAINTS,
+  cardArtPath,
+  paintOf,
+  parsePaint,
+  randomPaint,
   CARD_H,
   CARD_W,
   COVER_PATH,

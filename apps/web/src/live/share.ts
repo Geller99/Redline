@@ -1,4 +1,5 @@
 // Sharing: room invites (the /j/CODE link) and race videos.
+import { randomPaint } from "@redline/shared";
 
 export const linkFor = (code: string): string => `${location.origin}/j/${code}`;
 
@@ -46,7 +47,8 @@ export const shareClip = async (blob: Blob, ext: string, code: string): Promise<
   return "saved";
 };
 // Beat My Run: your link (redlineruns.com/bmr/havoc), shared or copied the same way as a room invite.
-export const bestLinkFor = (path: string): string => `${location.origin}${path}`;
+// Every send adds a random paint (?p=3), so each link's preview shows a different pair of cars.
+export const bestLinkFor = (path: string): string => `${location.origin}${path}?p=${randomPaint()}`;
 
 export const copyBestLink = async (path: string): Promise<ShareOutcome> => {
   try {

@@ -5,7 +5,7 @@
 
 export const SITE_URL = "https://redlineruns.com";
 export const SITE_NAME = "REDLINE";
-export const COVER_PATH = "/og-cover.jpg"; // the designed 1200 × 630 cover (OgCover)
+export const COVER_PATH = "/og/cover.jpg"; // the 1200 × 630 cover: Arancio and white on the night road
 export const CARD_W = 1200;
 export const CARD_H = 630;
 
@@ -26,8 +26,26 @@ export const SITE_META: LinkMeta = {
   imageAlt: "Two cars side by side on a wet night road: REDLINE, Two Cars. One Pot.",
 };
 
-// The art the per-link cards are drawn on: the same night race, with the left side dark for words.
-export const CARD_ART_PATH = "/og-art.jpg";
+// The art the per-link cards are drawn on: the same night race in ten paint pairs (public/og/art-0…9.jpg),
+// the left side dark for words. 0 is the cover's: Arancio and white.
+export const PAINTS = 10;
+export const cardArtPath = (paint: number): string => `/og/art-${paint}.jpg`;
+
+// A paint from a word (a room code, a name): the same word always gets the same pair.
+export const paintOf = (seed: string): number => {
+  let h = 2166136261;
+  for (let i = 0; i < seed.length; i++) h = Math.imul(h ^ seed.charCodeAt(i), 16777619);
+  return (h >>> 0) % PAINTS;
+};
+
+// A fresh pair for every Beat My Run link sent (the share button adds ?p=).
+export const randomPaint = (roll: number = Math.random()): number => Math.min(PAINTS - 1, Math.floor(roll * PAINTS));
+
+// ?p= from a link: a paint, or null when it's missing or junk.
+export const parsePaint = (v: string | undefined | null): number | null => {
+  const n = v !== undefined && v !== null && /^\d$/.test(v) ? Number(v) : NaN;
+  return Number.isInteger(n) && n >= 0 && n < PAINTS ? n : null;
+};
 
 const time = (s: number): string => s.toFixed(3);
 const slug = (name: string): string => encodeURIComponent(name.toLowerCase());
@@ -41,13 +59,13 @@ export const inviteMeta = (host: string, code: string): LinkMeta => ({
   imageAlt: `${host} on the line on REDLINE, waiting for you.`,
 });
 
-// /bmr/havoc: the run to beat. The time is the only number, and it's in the image's address too,
-// so a new best gets a new picture (platforms cache previews by image address).
-export const bestMeta = (owner: string, timeS: number): LinkMeta => ({
+// /bmr/havoc?p=3: the run to beat. The time and the paint are in the image's address, so a new best or a
+// new share gets a new picture (platforms cache previews by image address). No ?p=: the name's own paint.
+export const bestMeta = (owner: string, timeS: number, paint: number | null = null): LinkMeta => ({
   title: `${owner} ran a ${time(timeS)}. Your move.`,
   description: "Beat my run on REDLINE. One race. No sign-up.",
-  url: `${SITE_URL}/bmr/${slug(owner)}`,
-  image: `${SITE_URL}/api/og/bmr/${slug(owner)}.png?t=${Math.round(timeS * 1000)}`,
+  url: `${SITE_URL}/bmr/${slug(owner)}${paint === null ? "" : `?p=${paint}`}`,
+  image: `${SITE_URL}/api/og/bmr/${slug(owner)}.png?t=${Math.round(timeS * 1000)}&p=${paint ?? paintOf(slug(owner))}`,
   imageAlt: `${owner}'s quarter mile on REDLINE: ${time(timeS)} seconds. Beat my run.`,
 });
 

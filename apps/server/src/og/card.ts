@@ -1,7 +1,7 @@
 import { ImageResponse } from "workers-og";
 import { CARD_H, CARD_W } from "@redline/shared";
 
-// The per-link preview cards, drawn at the edge on top of the night-race art (public/og-art.jpg: two cars,
+// The per-link preview cards, drawn at the edge on top of the night-race art (public/og/art-N.jpg, ten paint pairs: two cars,
 // wet road, the left side dark for words). HTML in, a 1200 × 630 PNG out (workers-og: satori lays it out,
 // resvg paints it). Satori rules: flexbox only, inline styles, and no HTML entities (they print as text),
 // so every word here is plain text and every name is cleaned to letters, digits and _.

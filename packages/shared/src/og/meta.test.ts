@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { SITE_META, SITE_URL, bestMeta, escapeHtml, inviteMeta, profileMeta } from "./meta";
+import { PAINTS, SITE_META, SITE_URL, bestMeta, escapeHtml, inviteMeta, paintOf, parsePaint, profileMeta, randomPaint } from "./meta";
 
 describe("link previews", () => {
   it("the cover is the default for every page", () => {
     expect(SITE_META.title).toBe("REDLINE — Two Cars. One Pot.");
-    expect(SITE_META.image).toBe(`${SITE_URL}/og-cover.jpg`);
+    expect(SITE_META.image).toBe(`${SITE_URL}/og/cover.jpg`);
   });
 
   it("an invite: who, and an invitation; no numbers", () => {
@@ -35,5 +35,14 @@ describe("link previews", () => {
 
   it("escapes what goes into HTML", () => {
     expect(escapeHtml(`<b>"A" & 'B'</b>`)).toBe("&lt;b&gt;&quot;A&quot; &amp; &#39;B&#39;&lt;/b&gt;");
+  });
+  it("paints: a shared link carries its own pair; without one the name picks it", () => {
+    expect(bestMeta("Vettel", 7.198, 4).url).toBe(`${SITE_URL}/bmr/vettel?p=4`);
+    expect(bestMeta("Vettel", 7.198, 4).image).toMatch(/&p=4$/);
+    expect(bestMeta("Vettel", 7.198).image).toMatch(new RegExp(`&p=${paintOf("vettel")}$`));
+    expect(bestMeta("Vettel", 7.198, 1).image).not.toBe(bestMeta("Vettel", 7.198, 2).image);
+    expect(randomPaint(0)).toBe(0);
+    expect(randomPaint(0.9999)).toBe(PAINTS - 1);
+    expect([parsePaint("3"), parsePaint("12"), parsePaint("x"), parsePaint(undefined)]).toEqual([3, null, null, null]);
   });
 });
