@@ -157,7 +157,7 @@ export const CREW: readonly CrewDriver[] = (Object.keys(CREW_KEYS) as CrewTag[])
       name: CREW_HANDLES[crew][i] ?? key,
       crew,
       // Strong by default: most sit at sport to underground, a few drift down to street on a cold week.
-      base: crew === BOSS_CREW ? 3.4 : 1.1 + unit(`${key}:base`) * 1.9,
+      base: crew === BOSS_CREW ? 3.4 : 0.5 + unit(`${key}:base`) * 2.3, // 0.5 … 2.8: every level has its drivers
       swing: crew === BOSS_CREW ? 0 : 0.25 + unit(`${key}:swing`) * 0.5, // the boss crew never has a cold week
       periodDays: 9 + Math.floor(unit(`${key}:period`) * 22),
       phase: unit(`${key}:phase`),
@@ -188,9 +188,10 @@ export const crewCar = (d: CrewDriver, tier: Tier): string => {
   return cars[Math.floor(unit(`${d.id}:${tier}`) * cars.length)] ?? cars[0] ?? "";
 };
 
-// Where each rank's opponent should sit on the skill scale: a rookie meets sport and elite drivers,
-// from KINGPIN up it's mostly elite and underground. You have to drive well to take their money.
-const RANK_TARGET: Readonly<Record<Rank, number>> = { ROOKIE: 1.4, HOTSHOT: 1.9, KINGPIN: 2.3, OUTLAW: 2.6, WANTED: 2.9 };
+// Where each rank's opponent should sit on the skill scale (0 street … 3 underground): a rookie meets street and
+// sport drivers, KINGPIN mostly sport and elite, WANTED elite with some underground. Good drivers, but beatable:
+// a clean run wins. The Money Shifters sit above all of it and only meet WANTED when nobody nearer is free.
+const RANK_TARGET: Readonly<Record<Rank, number>> = { ROOKIE: 0.8, HOTSHOT: 1.2, KINGPIN: 1.6, OUTLAW: 2.0, WANTED: 2.4 };
 const NEAR = 0.6;
 
 // A crew driver for you from the free ones: near your rank if any are, otherwise anyone. roll: 0 … 1.
