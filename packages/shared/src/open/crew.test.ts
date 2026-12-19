@@ -51,11 +51,11 @@ describe("the crews", () => {
     }
   });
 
-  it("names read like people's handles, not one shouting list", () => {
-    const shouting = CREW.filter((d) => d.name === d.name.toUpperCase());
-    expect(shouting.length).toBeLessThan(10);
-    expect(CREW.filter((d) => /\d/.test(d.name)).length).toBeGreaterThan(40);
-    expect(CREW.find((d) => d.id === "crew_viper")?.name).toBe("marcus7"); // ids never change
+  it("names read like people's handles: no shouting, a few numbers, hardly any underscores", () => {
+    expect(CREW.filter((d) => d.name === d.name.toUpperCase()).length).toBeLessThan(10);
+    expect(CREW.filter((d) => /\d/.test(d.name)).length).toBeGreaterThan(30);
+    expect(CREW.filter((d) => d.name.includes("_")).length).toBeLessThan(10);
+    expect(CREW.find((d) => d.id === "crew_viper")?.name).toBe("Marcus"); // ids never change
   });
 
   it("four moods, spread across the crews", () => {
@@ -112,8 +112,16 @@ describe("crew-vs-crew batches", () => {
     expect(crewMatches(pool, 8, "batch-1")).toEqual(matches); // seeded
   });
 
+  it("crews race every live distance, so each RANKINGS tab has times", () => {
+    const pool = CREW.map((driver) => ({ driver, credits: 500 }));
+    const distances = new Set(Array.from({ length: 6 }, (_, i) => crewMatches(pool, 8, `batch-${i}`)).flat().map((m) => m.finishM));
+    expect([...distances].sort((x, y) => x - y)).toEqual([201.168, 402.336, 804.672]);
+    const half = crewRace({ a: CREW[3]!, b: CREW[40]!, tier: "elite", stake: 50, finishM: 804.672 }, "CREW-2", 1000);
+    expect(half.record.settings.finishM).toBe(804.672);
+  });
+
   it("one race, saved like a live race: replayable, with the stakes and the pot", () => {
-    const m = { a: CREW[3]!, b: CREW[40]!, tier: "sport" as const, stake: 50 as const };
+    const m = { a: CREW[3]!, b: CREW[40]!, tier: "sport" as const, stake: 50 as const, finishM: 804.672 };
     const { record, changes } = crewRace(m, "CREW-1000-0", 1000);
     expect(crewRace(m, "CREW-1000-0", 1000).record).toEqual(record); // the same id gives the same race
     expect(record.entries.map((e) => e.vsCrew)).toEqual([true, true]);

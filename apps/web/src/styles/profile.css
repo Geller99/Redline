@@ -26,12 +26,12 @@
   white-space: nowrap;
 }
 
-/* Fixed 140px and flush right: the badge starts on the same line on every card */
+/* Hugs its words, flush right: badge, rank and followers read as one group, the last letter on the card's
+   padding (the same gap as before the name). A slip shows alone, so nothing else needs to line up with it. */
 .slip-rank {
   display: flex;
   align-items: center;
   gap: 6px;
-  width: 140px;
   flex-shrink: 0;
   font-size: 11px;
   font-weight: 800;
@@ -43,10 +43,9 @@
   flex-shrink: 0;
 }
 
-/* The follower count sits at the block's right edge, so the gap after it matches the gap before the name.
-   The badge still starts on the same line on every card. */
+/* Right after the rank, one space and a dot away. */
 .slip-followers {
-  margin-left: auto;
+  color: #a5b3ca;
 }
 
 .slip-rule {
@@ -103,12 +102,12 @@
   padding: 10px 12px;
 }
 
+/* Names as their drivers wrote them (Marcus, jaylen23), never forced to capitals */
 .rival-row b {
   font-size: 15px;
   font-weight: 1000;
   font-style: italic;
   letter-spacing: -0.3px;
-  text-transform: uppercase;
 }
 
 .rival-row span {
