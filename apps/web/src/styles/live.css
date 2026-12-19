@@ -416,6 +416,13 @@
   border: 0;
 }
 
+/* FIX BOTH's full price, struck through before the deal: "FIX BOTH 116 · 92 CR" */
+.cc-was {
+  margin-left: 6px;
+  font-weight: 700;
+  opacity: 0.6;
+}
+
 .cc-ghost:disabled,
 .cc-go:disabled {
   opacity: 0.45;
@@ -452,6 +459,13 @@
   border: 0;
   border-radius: 7px;
   cursor: pointer;
+}
+
+/* the mode you're not on: a gold ring, so PRIVATE MATCH stays noticeable while OPEN MATCH is picked */
+.mode-segment button.ring {
+  color: #f3d98a;
+  outline: 1px solid #f3c55a;
+  box-shadow: 0 0 10px #f3c55a33;
 }
 
 /* the mode you're on: blue, outlined */

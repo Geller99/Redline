@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { conditionOf, parseRepairRequest, repair, type Repaired } from "@redline/shared";
+import { conditionOf, parseRepairRequest, repairAll } from "@redline/shared";
 import type { AppEnv } from "../env";
 import { requireUser } from "../auth/session";
 import { loadGarage, loadGarageReport, wearRow } from "../db/garage";
@@ -21,12 +21,8 @@ garageRoutes.post("/repair", requireUser, async (c) => {
   const userId = c.get("userId");
   const [balance, garage] = await Promise.all([balanceOf(db, userId, "CR"), loadGarage(db, userId)]);
 
-  // Each job through the shop's own rules, one after another: null as soon as one can't be done or paid.
-  // reduce<T>: the running value is a Repaired, or null once a job failed.
-  const done = req.services.reduce<Repaired | null>(
-    (acc, service) => (acc ? repair(acc.credits, acc.garage, req.carId, service) : null),
-    { credits: balance, garage },
-  );
+  // The jobs through the shop's own rules as one bill (FIX BOTH: both parts 20% off). Null: not offered or can't pay.
+  const done = repairAll(balance, garage, req.carId, req.services);
   if (!done) return c.json({ error: "cantAfford" }, 409);
 
   // Money and health together, all or nothing. The fix is wear below zero (see wearRow).

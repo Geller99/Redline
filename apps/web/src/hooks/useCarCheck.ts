@@ -8,6 +8,7 @@ import { useLiveRoom } from "./useLiveRoom";
 
 type CarCheckState = {
   readonly carId: string | null; // the car being checked; null: the check isn't showing
+  readonly pit: boolean; // opened from the wrench (any time, DONE to leave) rather than before going live
   readonly report: GarageReport | null;
   readonly busy: boolean; // a garage request is on its way: buttons wait
   // Before going live: true if the car check opened (the car is worn), false to go straight on.
@@ -15,6 +16,8 @@ type CarCheckState = {
   // One part, or FIX BOTH as one request. True when it went through.
   readonly fix: (services: readonly Service[]) => Promise<boolean>;
   readonly close: () => void;
+  // The wrench: the same tiles for this car whatever its condition. False if the garage couldn't be read.
+  readonly openPit: (carId: string) => Promise<boolean>;
 };
 
 // The header's live wallet follows the garage's balance (a repair spends from it).
@@ -22,6 +25,7 @@ const syncWallet = (report: GarageReport): void => useLiveRoom.setState({ wallet
 
 export const useCarCheck = create<CarCheckState>()((set, get) => ({
   carId: null,
+  pit: false,
   report: null,
   busy: false,
 
@@ -34,7 +38,7 @@ export const useCarCheck = create<CarCheckState>()((set, get) => ({
     if (!res.ok) return false;
     syncWallet(res.value);
     if (!needsCarCheck(garageCar(res.value, carId))) return false;
-    set({ carId, report: res.value });
+    set({ carId, report: res.value, pit: false });
     return true;
   },
 
@@ -52,5 +56,16 @@ export const useCarCheck = create<CarCheckState>()((set, get) => ({
     return true;
   },
 
-  close: () => set({ carId: null, report: null }),
+  close: () => set({ carId: null, report: null, pit: false }),
+
+  openPit: async (carId) => {
+    if (get().busy) return false;
+    set({ busy: true });
+    const res = await fetchGarage();
+    set({ busy: false });
+    if (!res.ok) return false;
+    syncWallet(res.value);
+    set({ carId, report: res.value, pit: true });
+    return true;
+  },
 }));

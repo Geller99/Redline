@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { fixBoth, garageCar, jobFor, needsCarCheck, parseGarageReport, parseRepairRequest } from "./garageApi";
+import { repairAll } from "../economy/garage";
+import { fixBoth, fixBothBill, garageCar, jobFor, needsCarCheck, parseGarageReport, parseRepairRequest } from "./garageApi";
 
 const worn = { engineHealth: 52, tireHealth: 61 }; // the CarCheck design's Corvette
 
@@ -18,11 +19,25 @@ describe("car check", () => {
     expect(jobFor(1000, worn, "engine")).toMatchObject({ service: "rebuild", cost: 96 });
     expect(jobFor(1000, worn, "tires")).toMatchObject({ service: "newTires", cost: 20 });
     expect(fixBoth(1000, worn)?.reduce((sum, q) => sum + q.cost, 0)).toBe(116);
+    expect(fixBothBill(fixBoth(1000, worn)!)).toEqual({ full: 116, price: 92 }); // both parts: 20% off
   });
 
-  it("no FIX BOTH when you can't afford both", () => {
-    expect(fixBoth(100, worn)).toBeNull();
+  it("no FIX BOTH when you can't afford the bill", () => {
+    expect(fixBoth(4, worn)).toBeNull(); // not even used tires (5 CR)
+    const tight = fixBoth(91, worn)!; // short of 92: the shop offers the cheaper engine job, and the bill fits
+    expect(fixBothBill(tight).price).toBeLessThanOrEqual(91);
     expect(fixBoth(1000, { engineHealth: 100, tireHealth: 100 })).toBeNull(); // nothing to fix
+  });
+});
+
+describe("FIX BOTH as one bill (what the server charges)", () => {
+  it("both parts are 20% off; one part is full price; the repairs match the jobs", () => {
+    const garage = { "corvette-z06": { engineHealth: worn.engineHealth, tireHealth: worn.tireHealth } };
+    const both = repairAll(1000, garage, "corvette-z06", ["rebuild", "newTires"])!;
+    expect(1000 - both.credits).toBe(92);
+    expect(1000 - repairAll(1000, garage, "corvette-z06", ["rebuild"])!.credits).toBe(96);
+    expect(both.garage["corvette-z06"]).toEqual({ engineHealth: 100, tireHealth: 100 });
+    expect(repairAll(91, garage, "corvette-z06", ["rebuild", "newTires"])).toBeNull();
   });
 });
 

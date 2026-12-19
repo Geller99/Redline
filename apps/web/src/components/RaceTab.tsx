@@ -30,6 +30,7 @@ export const RaceTab = ({ session }: RaceTabProps) => {
   const openDialog = useLiveMode((s) => s.openDialog);
   const checkBusy = useCarCheck((s) => s.busy);
   const check = useCarCheck((s) => s.check);
+  const openPit = useCarCheck((s) => s.openPit);
   const me = useProfile((s) => s.me);
   const hasBest = me !== null && me.stats.bestQuarterS !== null;
   const mode = useMatchmaking((s) => s.mode);
@@ -63,12 +64,19 @@ export const RaceTab = ({ session }: RaceTabProps) => {
           SETTINGS {expanded ? "⌄" : "⌃"}
         </button>
       </div>
-      <div className="pit-car">
-        <CarSelect {...picker} />
+      {/* your car, and the wrench: the pit (engine and tires, any time) swaps into the drawer */}
+      <div className="pit-car with-wrench">
+        <CarSelect {...picker} short />
+        <button type="button" className="car-wrench" aria-label="Pit" disabled={checkBusy} onClick={() => void openPit(config.carId)}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
+          </svg>
+        </button>
       </div>
+      {/* the mode you're on is lit; the other one gets a gold ring so it's never missed */}
       <div className="mode-segment">
-        <button type="button" className={open ? "" : "on"} aria-pressed={!open} onClick={() => setMode("private")}>PRIVATE MATCH</button>
-        <button type="button" className={open ? "on" : ""} aria-pressed={open} onClick={() => setMode("open")}>OPEN MATCH</button>
+        <button type="button" className={open ? "ring" : "on"} aria-pressed={!open} onClick={() => setMode("private")}>PRIVATE MATCH</button>
+        <button type="button" className={open ? "on" : "ring"} aria-pressed={open} onClick={() => setMode("open")}>OPEN MATCH</button>
       </div>
       {open && (
         <div className="mode-segment">

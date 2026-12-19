@@ -11,21 +11,32 @@ const CARS_BY_TIER = TIERS.map((tier) => ({
   cars: roster.filter((c) => c.tier === tier).sort((a, b) => a.displayName.localeCompare(b.displayName)),
 }));
 
-// Kami cars show only once they're yours (your best rank ever opens them); the rest of the list is open to all.
-export const CarSelect = ({ config, onChange, disabled }: PickerProps) => {
+type CarSelectProps = PickerProps & {
+  readonly short?: boolean; // names only (the RACE tab, where the wrench sits beside it); otherwise name · engine
+};
+
+// Every car, by tier. Kami cars open with your best rank ever: the ones you haven't opened are greyed out and
+// can't be picked, with the rank that opens them ("Ferrari Enzo · 🔒 WANTED"). It's the phone's own picker,
+// so a lock is words, not colours.
+export const CarSelect = ({ config, onChange, disabled, short = false }: CarSelectProps) => {
   const peak = useAccount((s) => s.me?.peak ?? "ROOKIE");
-  const groups = CARS_BY_TIER.map(({ tier, cars }) => ({ tier, cars: cars.filter((c) => canDrive(c, peak)) })).filter((g) => g.cars.length > 0);
   return (
     <select
       value={config.carId}
       disabled={disabled}
       onChange={(e) => pick(e, { ...config, carId: e.currentTarget.value }, onChange)}
     >
-      {groups.map(({ tier, cars }) => (
+      {CARS_BY_TIER.map(({ tier, cars }) => (
         <optgroup key={tier} label={TIER_LABELS[tier]}>
-          {cars.map((car) => (
-            <option key={car.id} value={car.id}>{car.displayName} · {car.engineName}</option>
-          ))}
+          {cars.map((car) => {
+            const open = canDrive(car, peak);
+            const name = short ? car.displayName : `${car.displayName} · ${car.engineName}`;
+            return (
+              <option key={car.id} value={car.id} disabled={!open}>
+                {open ? name : `${car.displayName} · 🔒 ${car.unlock ?? ""}`}
+              </option>
+            );
+          })}
         </optgroup>
       ))}
     </select>
