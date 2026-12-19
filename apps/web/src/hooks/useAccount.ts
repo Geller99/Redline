@@ -17,6 +17,7 @@ type AccountState = {
   readonly busy: boolean; // a request is out: buttons wait
   readonly error: SignInError | null;
   readonly pendingJoin: string | null; // a /j/CODE link opened while signed out: join once signed in
+  readonly pendingBonus: PendingBonus | null; // a guest tapped SIGN UP after a Beat My Best run: the bonus waits for the name step
   readonly load: () => Promise<Me | null>;
   readonly sendCode: (email: string) => Promise<void>;
   readonly verify: (code: string) => Promise<Me | null>;
@@ -24,7 +25,11 @@ type AccountState = {
   readonly editEmail: () => void;
   readonly clearError: () => void;
   readonly setPendingJoin: (code: string | null) => void;
+  readonly setPendingBonus: (bonus: PendingBonus | null) => void;
 };
+
+// SIGN UP · +250 CR BONUS: the run that earns it (null if it never reached the server) and the name to keep.
+export type PendingBonus = { readonly runId: string | null; readonly name: string };
 
 export const useAccount = create<AccountState>()((set, get) => ({
   status: "unknown",
@@ -34,6 +39,7 @@ export const useAccount = create<AccountState>()((set, get) => ({
   busy: false,
   error: null,
   pendingJoin: null,
+  pendingBonus: null,
 
   // Ask the server who we are. A network failure on the very first ask shows the sign-in screen
   // (its buttons will say what's wrong); after that, a blip keeps what we already knew.
@@ -82,7 +88,7 @@ export const useAccount = create<AccountState>()((set, get) => ({
       return null;
     }
     set({ busy: true, error: null });
-    const res = await claimName(name);
+    const res = await claimName(name, get().pendingBonus?.runId ?? null); // the bonus, if a best run is waiting
     if (!res.ok) {
       set({ busy: false, error: res });
       return null;
@@ -100,6 +106,7 @@ export const useAccount = create<AccountState>()((set, get) => ({
   },
 
   setPendingJoin: (code) => set({ pendingJoin: code }),
+  setPendingBonus: (bonus) => set({ pendingBonus: bonus }),
 }));
 
 // Which sign-in screen to show, or null when none is needed (signed in with a name, or still asking).

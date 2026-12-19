@@ -1,13 +1,17 @@
 import { useEffect } from "react";
 import type { RaceSession } from "../hooks/useRaceSession";
+import { useBest } from "../hooks/useBest";
+import { useReplay } from "../hooks/useReplay";
 import { useProfile } from "../hooks/useProfile";
 import { useTabs } from "../hooks/useTabs";
+import { BestShare } from "./BestShare";
 import { DriverProfile } from "./DriverProfile";
 import { DrawerTabs } from "./DrawerTabs";
 import { FeedTab } from "./FeedTab";
 import { ProfileTab } from "./ProfileTab";
 import { RaceTab } from "./RaceTab";
 import { RankingsTab } from "./RankingsTab";
+import { ReplayBox } from "./ReplayBox";
 
 type LiveTabsProps = {
   readonly session: RaceSession;
@@ -15,10 +19,13 @@ type LiveTabsProps = {
 };
 
 // LIVE on, signed in, no room: the tabs and the open tab's contents. The phone drawer and the
-// desktop left panel both hold this. Someone's profile replaces the tabs until ← takes you back.
+// desktop left panel both hold this. Someone's profile, a feed replay (FeedEvent) or your best link (BestShare)
+// replaces the tabs until ← takes you back. On desktop the replay uses the phone layout, in the left panel.
 export const LiveTabs = ({ session, desktop }: LiveTabsProps) => {
   const tab = useTabs((s) => s.tab);
   const viewing = useProfile((s) => s.viewing !== null);
+  const replaying = useReplay((s) => s.status !== null);
+  const sharing = useBest((s) => s.sharing !== null);
   const loadMe = useProfile((s) => s.loadMe);
 
   // Fresh card and rivals each time the tabs appear (after a race, they've changed).
@@ -26,6 +33,8 @@ export const LiveTabs = ({ session, desktop }: LiveTabsProps) => {
     void loadMe();
   }, [loadMe]);
 
+  if (replaying) return <ReplayBox />;
+  if (sharing) return <BestShare />;
   if (viewing) return <DriverProfile config={session.config} />;
 
   return (

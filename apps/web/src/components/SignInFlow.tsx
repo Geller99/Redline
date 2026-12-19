@@ -13,7 +13,8 @@ export const SignInFlow = () => {
   // Signed in with a name: load the live wallet, and finish a /j/CODE link that was waiting on sign-in.
   const done = () => {
     void useLiveRoom.getState().loadWallet();
-    const { pendingJoin, setPendingJoin } = useAccount.getState();
+    const { pendingJoin, setPendingJoin, setPendingBonus } = useAccount.getState();
+    setPendingBonus(null); // the name step claimed it (or the account already existed: no bonus then)
     if (pendingJoin) {
       setPendingJoin(null);
       useLiveMode.getState().openDialog("join", pendingJoin);

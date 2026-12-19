@@ -47,6 +47,21 @@ const lineNotice = (finishM: number): Notice => ({
   untilS: Infinity,
 });
 
+const GHOST_ALPHA = 0.42; // Beat My Best: the saved run you race shows through the road
+
+// The ghost's dashed outline (BestRace): it can't be mistaken for a live rival.
+const drawGhostOutline = (ctx: CanvasRenderingContext2D, x: number, y: number): void => {
+  ctx.save();
+  ctx.strokeStyle = "#c9f3ff";
+  ctx.globalAlpha = 0.8;
+  ctx.lineWidth = 2;
+  ctx.setLineDash([6, 5]);
+  ctx.beginPath();
+  ctx.roundRect(x - 31, y - 52, 62, 104, 10);
+  ctx.stroke();
+  ctx.restore();
+};
+
 const shakeOffset = (shake: number): number => (shake > 0.05 ? (Math.random() * 2 - 1) * shake : 0);
 
 export const drawFrame = (
@@ -76,18 +91,20 @@ export const drawFrame = (
 
   const rivalY = rival ? screenY(layout, rival.state.distanceM) : 0;
   const rivalOnScreen = rival !== undefined && rivalY > -100 && rivalY < layout.height + 100;
-    if (rival && rivalOnScreen) {
-    ctx.globalAlpha = overlay.rivalGhost ? 0.35 : 1; // live opponent gone quiet: greyed out, no text
-    drawCar(ctx, rival, laneX(false), rivalY, false, clockS, isFlashing(fx, rivalIndex, clockS));
+  const rivalAlpha = overlay.ghost ? GHOST_ALPHA : overlay.rivalGhost ? 0.35 : 1; // a saved run, or a live opponent gone quiet
+  if (rival && rivalOnScreen) {
+    ctx.globalAlpha = rivalAlpha;
+    drawCar(ctx, rival, laneX(false), rivalY, false, clockS, isFlashing(fx, rivalIndex, clockS), overlay.labels?.[rivalIndex]);
     ctx.globalAlpha = 1;
+    if (overlay.ghost) drawGhostOutline(ctx, laneX(false), rivalY);
   }
-  drawCar(ctx, player, laneX(true), layout.baseY, true, clockS, isFlashing(fx, playerIndex, clockS));
+  drawCar(ctx, player, laneX(true), layout.baseY, true, clockS, isFlashing(fx, playerIndex, clockS), overlay.labels?.[playerIndex]);
   drawParticles(ctx, fx.particles);
 
   // Rival bar only while it fits on screen below the top banner.
   // overlay.waiting tells the bars we're still at the line, so they show "G1" instead of "LAUNCH".
    if (rival && rivalOnScreen && rivalY - 79 > 58 && rivalY - 79 < layout.height - 12) {
-    ctx.globalAlpha = overlay.rivalGhost ? 0.35 : 1;
+    ctx.globalAlpha = rivalAlpha;
     drawRpmBar(ctx, rival, laneX(false), rivalY, run, overlay.waiting, false, fx.racers[rivalIndex]?.call ?? null);
     ctx.globalAlpha = 1;
   }

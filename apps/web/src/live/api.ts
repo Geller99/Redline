@@ -1,5 +1,8 @@
 import {
   parseAuthError,
+  parseBestRun,
+  parseBestRunResult,
+  parseReplay,
   parseGarageReport,
   parseMe,
   parseFeed,
@@ -7,12 +10,16 @@ import {
   parseProfile,
   parseRankings,
   type AuthError,
+  type BestRun,
+  type BestRunRequest,
+  type BestRunResult,
   type Feed,
   type GarageReport,
   type Me,
   type NameCheck,
   type Profile,
   type RankingDistance,
+  type RaceReplay,
   type Rankings,
   type RepairRequest,
 } from "@redline/shared";
@@ -62,8 +69,9 @@ export const requestCode = (email: string): Promise<ApiResult<true>> => call("/a
 export const verifyCode = (email: string, code: string): Promise<ApiResult<Me>> =>
   call("/api/auth/verify", post({ email, code }), parseMe);
 
-// POST /api/auth/name → Me with the new name
-export const claimName = (name: string): Promise<ApiResult<Me>> => call("/api/auth/name", post({ name }), parseMe);
+// POST /api/auth/name → Me with the new name. bestRun: a guest's Beat My Best run, for the +250 CR sign-up bonus.
+export const claimName = (name: string, bestRun: string | null = null): Promise<ApiResult<Me>> =>
+  call("/api/auth/name", post({ name, bestRun }), parseMe);
 
 // GET /api/auth/names/:name → { free }
 export const checkName = (name: string): Promise<ApiResult<NameCheck>> =>
@@ -114,3 +122,16 @@ export const fetchFeed = (): Promise<ApiResult<Feed>> => call("/api/feed", {}, p
 // GET /api/rankings/:distance → QUICKEST TODAY, with your own row
 export const fetchRankings = (distance: RankingDistance): Promise<ApiResult<Rankings>> =>
   call(`/api/rankings/${distance}`, {}, parseRankings);
+
+// ── Beat My Best and feed replays ──
+
+// GET /api/best/:name → their best live ¼ mile run (the ghost). 404 no_best: they don't have one yet.
+export const fetchBest = (name: string): Promise<ApiResult<BestRun>> => call(`/api/best/${encodeURIComponent(name)}`, {}, parseBestRun);
+
+// POST /api/best/:name/runs → the server's own check of your run, and its id (the sign-up bonus asks for it)
+export const postBestRun = (owner: string, run: BestRunRequest): Promise<ApiResult<BestRunResult>> =>
+  call(`/api/best/${encodeURIComponent(owner)}/runs`, post(run), parseBestRunResult);
+
+// GET /api/replays/races/:id (ON THE STRIP) or /api/replays/best/:id (a try at your best link)
+export const fetchReplay = (kind: "races" | "best", id: string): Promise<ApiResult<RaceReplay>> =>
+  call(`/api/replays/${kind}/${encodeURIComponent(id)}`, {}, parseReplay);

@@ -2,9 +2,11 @@ import { useState } from "react";
 import { ENTRY_FEES } from "@redline/shared";
 import { rulesLine } from "../game/liveText";
 import type { RaceSession } from "../hooks/useRaceSession";
+import { useBest } from "../hooks/useBest";
 import { useCarCheck } from "../hooks/useCarCheck";
 import { useLiveMode } from "../hooks/useLiveMode";
 import { useLiveRoom } from "../hooks/useLiveRoom";
+import { useProfile } from "../hooks/useProfile";
 import { CarSelect } from "./pickers/CarSelect";
 import { DifficultySelect } from "./pickers/DifficultySelect";
 import { DistanceSelect } from "./pickers/DistanceSelect";
@@ -18,13 +20,16 @@ type RaceTabProps = {
 
 // RACE (TabRace, DeskRace): the same on a phone and in the desktop left panel. Your car,
 // PRIVATE MATCH | OPEN · SOON, the terms, START GAME and BEAT MY BEST. SETTINGS opens distance, difficulty, entry.
-// A worn car gets the car check first (the parent swaps it in). BEAT MY BEST arrives in P6: greyed out until then.
+// A worn car gets the car check first (the parent swaps it in). BEAT MY BEST opens your link (BestShare);
+// it's greyed out until you have a live ¼ mile time to race.
 export const RaceTab = ({ session }: RaceTabProps) => {
   const [expanded, setExpanded] = useState(false);
   const wallet = useLiveRoom((s) => s.wallet);
   const openDialog = useLiveMode((s) => s.openDialog);
   const checkBusy = useCarCheck((s) => s.busy);
   const check = useCarCheck((s) => s.check);
+  const me = useProfile((s) => s.me);
+  const hasBest = me !== null && me.stats.bestQuarterS !== null;
   const { config, changeConfig } = session;
   const picker = { config, onChange: changeConfig, disabled: false };
   const short = wallet !== null && wallet < config.entry;
@@ -64,7 +69,9 @@ export const RaceTab = ({ session }: RaceTabProps) => {
       <p className="sheet-rules">{short ? "Not enough live credits for this entry" : rulesLine(config.distanceM, config.difficulty, config.entry)}</p>
       <div className="race-actions">
         <button type="button" className="race-start" disabled={short || checkBusy} onClick={() => void goLive()}>START GAME</button>
-        <button type="button" className="race-best" disabled>BEAT MY BEST</button>
+        <button type="button" className="race-best" disabled={!hasBest} onClick={() => me && void useBest.getState().openShare(me.name)}>
+          BEAT MY BEST
+        </button>
       </div>
     </>
   );

@@ -1,11 +1,14 @@
-import { Fragment, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { STRIP_LINE_AFTER } from "@redline/shared";
 import { liveErrorText } from "../game/liveText";
 import type { RaceConfig } from "../game/races";
 import { onlineText, racesNowText } from "../game/socialText";
+import { useBest } from "../hooks/useBest";
 import { useFeed, useFeedPolling } from "../hooks/useFeed";
 import { useLiveRoom } from "../hooks/useLiveRoom";
 import { usePresence } from "../hooks/usePresence";
+import { useReplay } from "../hooks/useReplay";
+import { useTabs } from "../hooks/useTabs";
 import { useTicker } from "../hooks/useTicker";
 import { FeedRow } from "./FeedRow";
 import { ForYouRow } from "./ForYouRow";
@@ -16,7 +19,7 @@ type FeedTabProps = {
   readonly config: RaceConfig; // JOIN brings your RACE-tab car (or the first one from the room's tier)
 };
 
-// FEED (TabInbox): FOR YOU first (live, from your hub), then ON THE STRIP (reloaded every 20 s)
+// FEED (TabInbox, BestFeed): FOR YOU first (live, from your hub: challenges, then tries at your best link), then ON THE STRIP (reloaded every 20 s)
 // with "412 RACES ON THE STRIP RIGHT NOW" under the second line. On desktop Trackside hides on this tab.
 export const FeedTab = ({ config }: FeedTabProps) => {
   useFeedPolling();
@@ -28,6 +31,10 @@ export const FeedTab = ({ config }: FeedTabProps) => {
   const joinError = useLiveRoom((s) => (s.status === "ended" ? s.error : null));
   const [joined, setJoined] = useState(false); // you tapped JOIN: a door error now belongs here
   const now = useTicker(true, 1000); // challenge countdowns and "2m ago"
+  const markFeedSeen = useTabs((s) => s.markFeedSeen);
+
+  // You're looking at FOR YOU: every beat in it now counts as seen (the badge drops them).
+  useEffect(() => markFeedSeen(), [forYou, markFeedSeen]);
 
   // JOIN: straight into their room. Once you're in, the lobby replaces the tabs.
   const join = (code: string) => {
@@ -47,7 +54,15 @@ export const FeedTab = ({ config }: FeedTabProps) => {
       </div>
       {forYou.length === 0 && <p className="social-empty">Nothing waiting for you</p>}
       {forYou.map((item) => (
-        <ForYouRow key={item.challenge.fromId} item={item} now={now} disabled={connecting} onJoin={join} />
+        <ForYouRow
+          key={item.kind === "challenge" ? `c-${item.challenge.fromId}` : `b-${item.notice.id}`}
+          item={item}
+          now={now}
+          disabled={connecting}
+          onJoin={join}
+          onBeatBest={(name) => void useBest.getState().open(name, config.carId)}
+          onReplay={(id) => void useReplay.getState().open("best", id)}
+        />
       ))}
       {joined && joinError && <p className="acc-error">{liveErrorText(joinError)}</p>}
 
@@ -58,7 +73,7 @@ export const FeedTab = ({ config }: FeedTabProps) => {
       {feed && strip.length === 0 && <p className="social-empty">No live races yet</p>}
       {strip.map((event, i) => (
         <Fragment key={event.id}>
-          <FeedRow event={event} now={now} />
+          <FeedRow event={event} now={now} onReplay={(id) => void useReplay.getState().open("races", id)} />
           {i === lineAfter && racesNow}
         </Fragment>
       ))}

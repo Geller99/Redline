@@ -1,0 +1,238 @@
+/* Beat My Best (BestShare, BestEntry, BestWon/BestLost) and feed replays (FeedEvent). */
+
+/* The run to beat: name and rank on the left, the time big on the right */
+.bm-run {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  padding: 10px 12px;
+  background: #0f1520;
+  border: 1px solid #2f3b4f;
+  border-radius: 10px;
+}
+
+.bm-run > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.bm-run b {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+  font-style: italic;
+  font-weight: 1000;
+  letter-spacing: -0.2px;
+}
+
+.bm-run small {
+  display: block;
+  margin-top: 3px;
+  font-size: 11px;
+  color: #9daac2;
+}
+
+.bm-run strong {
+  font-size: 26px;
+  font-weight: 1000;
+  letter-spacing: -1px;
+  font-variant-numeric: tabular-nums;
+}
+
+.bm-rank {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 9px;
+  font-style: normal;
+  font-weight: 900;
+  letter-spacing: 0.8px;
+}
+
+/* "¼ MILE" / "¼ MILE · 2M AGO" on the right of a head */
+.bm-dist {
+  letter-spacing: 1px;
+  color: #7f8ea8;
+}
+
+/* redlineruns.com/b/havoc · YOUR LINK */
+.bm-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-shrink: 0;
+  padding: 10px 12px;
+  font: 800 13px ui-monospace, Menlo, monospace;
+  color: #c9f3ff;
+  overflow-wrap: anywhere;
+  background: #0f1520;
+  border: 1px dashed #44546e;
+  border-radius: 9px;
+}
+
+.bm-link small {
+  flex-shrink: 0;
+  font: 900 9px system-ui, sans-serif;
+  letter-spacing: 1px;
+  color: #7f8ea8;
+}
+
+.bm-note {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.45;
+  text-align: center;
+  color: #8c9db5;
+}
+
+.bm-note b {
+  color: #d6e0ef;
+}
+
+/* RACE: full width, as tall as START GAME */
+.race-start.bm-race {
+  width: 100%;
+  min-height: 50px;
+  font-size: 18px;
+}
+
+/* SIGN UP · +250 CR BONUS: gold, like DAILY */
+.bm-signup {
+  display: grid;
+  gap: 8px;
+  flex-shrink: 0;
+  padding: 11px 12px;
+  background: #1d1c14;
+  border: 1px solid #8a7140;
+  border-radius: 10px;
+}
+
+.bm-signup b {
+  font-size: 12px;
+  font-weight: 1000;
+  letter-spacing: 1px;
+  color: #f3d083;
+}
+
+.bm-signup small {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  line-height: 1.4;
+  color: #c8bd9c;
+}
+
+.bm-signup button {
+  padding: 11px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 1000;
+  letter-spacing: 0.6px;
+  color: #1c1606;
+  background: #f3d083;
+  border: 0;
+  border-radius: 9px;
+  cursor: pointer;
+}
+
+.bm-signup button:focus-visible {
+  outline: 2px solid #6fc8ff;
+  outline-offset: 2px;
+}
+
+/* FOR YOU tries: GUEST after a name; a miss sits quieter and doesn't count on the badge */
+.guest-tag {
+  margin-left: 6px;
+  padding: 1px 4px;
+  font-size: 9px;
+  font-style: normal;
+  font-weight: 900;
+  letter-spacing: 1px;
+  vertical-align: 1px;
+  color: #9daac2;
+  border: 1px solid #44546e;
+  border-radius: 4px;
+}
+
+.social-row.miss {
+  opacity: 0.7;
+}
+
+.fy-best {
+  min-height: 36px;
+  padding: 9px 12px;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+  color: #f5f7ff;
+  background: #222d40;
+  border: 1px solid #40506b;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+/* The replay's two drivers: the winner's edge green, the other red */
+.replay-row {
+  padding-left: 10px;
+  border-left: 3px solid #ff7186;
+}
+
+.replay-row.won {
+  border-left-color: #6ee6b3;
+}
+
+.replay-row b.replay-name {
+  font-size: 16px; /* bigger than a feed line: these are the two drivers on the track */
+}
+
+.replay-row .pf-follow {
+  padding: 5px 10px;
+  font-size: 10px;
+}
+
+/* The pill over the track, like the prototype's REPLAY / BEAT MY BEST tag */
+.stage-pill {
+  position: absolute;
+  top: 30px; /* under the track's own one-line cue */
+  left: 50%;
+  z-index: 5;
+  max-width: calc(100% - 24px);
+  padding: 4px 10px;
+  overflow: hidden;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 1.4px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #f5f7ff;
+  background: #c4485acc;
+  border-radius: 999px;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+/* SHARE VIDEO / RACE AGAIN (and ▶ WATCH / SAVE VIDEO) on one line each, so a guest's sign-up box still fits the half-height drawer */
+.bm-actions {
+  grid-template-columns: repeat(2, minmax(0, 1fr)); /* two equal halves that may shrink, so nothing pushes the panel wider */
+}
+
+.bm-actions button,
+.result-actions.bm-actions button {
+  overflow: hidden;
+  font-size: 14px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* the desktop left panel is narrower than a phone's drawer */
+@media (min-width: 761px) {
+  .bm-actions button,
+  .result-actions.bm-actions button {
+    font-size: 12px;
+  }
+}

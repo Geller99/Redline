@@ -12,7 +12,8 @@ export const EMAIL_MAX = 254; // the longest address email standards allow
 // ── Browser → server bodies ──
 export type CodeRequest = { readonly email: string }; // POST /api/auth/code
 export type VerifyRequest = { readonly email: string; readonly code: string }; // POST /api/auth/verify
-export type NameRequest = { readonly name: string }; // POST /api/auth/name (new accounts only)
+// POST /api/auth/name (new accounts only). bestRun: the Beat My Best run a guest just made, for the sign-up bonus.
+export type NameRequest = { readonly name: string; readonly bestRun: string | null };
 
 // ── Server → browser ──
 // The signed-in player. name is null until a new account picks one (the AccName screen).
@@ -78,7 +79,8 @@ export const parseVerifyRequest = (v: unknown): VerifyRequest | null => {
 export const parseNameRequest = (v: unknown): NameRequest | null => {
   if (!isRecord(v)) return null;
   const name = parseDriverName(v.name);
-  return name ? { name } : null;
+  const bestRun = typeof v.bestRun === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(v.bestRun) ? v.bestRun : null; // a bad id just earns no bonus
+  return name ? { name, bestRun } : null;
 };
 
 // The browser checks the server's answer too: a bad deploy should fail loudly here, not deep in the UI.

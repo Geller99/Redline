@@ -33,7 +33,9 @@ describe("request parsers", () => {
   it("accept valid bodies and drop extra fields", () => {
     expect(parseCodeRequest({ email: "Havoc@mail.com", admin: true })).toEqual({ email: "havoc@mail.com" });
     expect(parseVerifyRequest({ email: "havoc@mail.com", code: "481 723" })).toEqual({ email: "havoc@mail.com", code: "481723" });
-    expect(parseNameRequest({ name: " Havoc ", balance: 1e9 })).toEqual({ name: "Havoc" });
+    expect(parseNameRequest({ name: " Havoc ", balance: 1e9 })).toEqual({ name: "Havoc", bestRun: null });
+    expect(parseNameRequest({ name: "Kay", bestRun: "b-1797-x" })).toEqual({ name: "Kay", bestRun: "b-1797-x" });
+    expect(parseNameRequest({ name: "Kay", bestRun: "../x" })).toEqual({ name: "Kay", bestRun: null }); // a bad id earns no bonus
   });
 
   it("reject bad or missing fields", () => {

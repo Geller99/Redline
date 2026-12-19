@@ -3,6 +3,7 @@ import { seenAgo } from "@redline/shared";
 import { mmss } from "../game/liveText";
 import type { RaceConfig } from "../game/races";
 import { beatBestLabel, challengeErrorText, challengeTerms, headToHeadText, slipTime } from "../game/socialText";
+import { useBest } from "../hooks/useBest";
 import { useLiveRoom } from "../hooks/useLiveRoom";
 import { useProfile } from "../hooks/useProfile";
 import { TABS } from "../hooks/useTabs";
@@ -17,7 +18,7 @@ type DriverProfileProps = {
 
 // Someone else's profile, in place of the tabs. Online (PfOnline): the terms, CHALLENGE and BEAT JAY'S BEST.
 // Challenge sent (PfSent): waiting, the timer, CANCEL. Offline (PfOffline): "Seen 2h ago" and BEAT JAY'S BEST · 6.380.
-// BEAT … BEST arrives with Beat My Best (P6): until then the button shows, greyed out.
+// BEAT … BEST races their best link (BestEntryMe). Greyed out while they have no live ¼ mile time.
 export const DriverProfile = ({ config }: DriverProfileProps) => {
   const viewing = useProfile((s) => s.viewing);
   const them = useProfile((s) => s.them);
@@ -66,6 +67,8 @@ export const DriverProfile = ({ config }: DriverProfileProps) => {
 
   const short = wallet !== null && wallet < config.entry; // can't cover the stake
   const beatBest = beatBestLabel(them.name);
+  const noBest = them.stats.bestQuarterS === null;
+  const raceBest = () => void useBest.getState().open(them.name, config.carId);
 
   return (
     <>
@@ -96,14 +99,14 @@ export const DriverProfile = ({ config }: DriverProfileProps) => {
             <button type="button" className="pf-go" disabled={busy || short} onClick={() => void challenge({ finishM: config.distanceM, difficulty: config.difficulty, stake: config.entry, carId: config.carId })}>
               CHALLENGE
             </button>
-            <button type="button" className="pf-ghost" disabled>{beatBest}</button>
+            <button type="button" className="pf-ghost" disabled={noBest} onClick={raceBest}>{beatBest}</button>
           </div>
           {short && <p className="acc-error">Not enough live credits for this entry</p>}
           {error && <p className="acc-error">{challengeErrorText(error, them.name)}</p>}
         </>
       ) : (
         <div className="pf-actions">
-          <button type="button" className="pf-ghost" disabled>
+          <button type="button" className="pf-ghost" disabled={noBest} onClick={raceBest}>
             {them.stats.bestQuarterS === null ? beatBest : `${beatBest} · ${slipTime(them.stats.bestQuarterS)}`}
           </button>
         </div>

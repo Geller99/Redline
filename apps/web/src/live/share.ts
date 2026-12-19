@@ -45,3 +45,24 @@ export const shareClip = async (blob: Blob, ext: string, code: string): Promise<
   setTimeout(() => URL.revokeObjectURL(url), 10_000); // let the download start before freeing the memory
   return "saved";
 };
+// Beat My Best: your link (redlineruns.com/b/havoc), shared or copied the same way as a room invite.
+export const bestLinkFor = (path: string): string => `${location.origin}${path}`;
+
+export const copyBestLink = async (path: string): Promise<ShareOutcome> => {
+  try {
+    await navigator.clipboard.writeText(bestLinkFor(path));
+    return "copied";
+  } catch {
+    return "failed"; // clipboard blocked: the link is on screen anyway
+  }
+};
+
+export const shareBestLink = async (path: string, name: string): Promise<ShareOutcome> => {
+  if (!("share" in navigator)) return copyBestLink(path);
+  try {
+    await navigator.share({ title: "REDLINE", text: `${name}'s best ¼ mile. Think you're faster? Beat my run.`, url: bestLinkFor(path) });
+    return "shared";
+  } catch {
+    return "failed"; // closed the sheet
+  }
+};

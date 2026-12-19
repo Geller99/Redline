@@ -4,7 +4,8 @@ import { ENTRY_FEES } from "../economy/series";
 // signup: the 1,000 CR every driver starts with · stake: put in at the start of a race · pot: the winner's take
 // refund: nobody won, the stake comes back · penalty: leaving a lobby (half your stake) or receiving that half
 // repair: the pit lane or the car check · refill: topped back up after going broke
-export type LedgerReason = "signup" | "stake" | "pot" | "refund" | "penalty" | "repair" | "refill";
+// bonus: a guest who signed up after a Beat My Best run (ref = the run's id)
+export type LedgerReason = "signup" | "stake" | "pot" | "refund" | "penalty" | "repair" | "refill" | "bonus";
 
 // Live play money. Every player starts with 1,000 CR on the server; real wallets replace this later.
 export const LIVE_START_CREDITS = 1000;

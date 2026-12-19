@@ -1,13 +1,17 @@
-import type { RaceInput } from "@redline/shared";
+import { replayLead, type RaceInput } from "@redline/shared";
+import { bestPill, replayPill } from "../game/bestText";
 import type { Verdict } from "../game/effects";
 import { mmss, verdictFor } from "../game/liveText";
 import { serverNow } from "../live/clock";
 import { remoteFeed, type Remote } from "../live/remote";
 import type { RaceSummary } from "../game/summary";
+import { guestNameOk, useBest } from "./useBest";
+import { useAccount } from "./useAccount";
 import { useLiveHeartbeat } from "./useLiveHeartbeat";
 import { useLiveMode } from "./useLiveMode";
 import { useLiveRoom } from "./useLiveRoom";
 import { useLiveStage } from "./useLiveStage";
+import { useReplay } from "./useReplay";
 import { usePhoneLayout } from "./usePhoneLayout";
 import { useTicker } from "./useTicker";
 import type { RaceSession } from "./useRaceSession";
@@ -36,7 +40,12 @@ export type StageProps = {
     readonly onInput?: (input: RaceInput) => void;
     readonly verdict?: Verdict | null;
     readonly record?: boolean;
+    readonly ghost?: boolean;
+    readonly labels?: readonly string[];
+    readonly spectate?: boolean;
+    readonly trackside?: boolean;
   };
+  readonly pill: string | null; // the pill over the track: "BEAT MY BEST · HAVOC 6.412" or "▶ REPLAY · VIPER VS GHOST"
 };
 
 // The cue at the top of the track with LIVE on and no race running, like the prototype.
@@ -59,11 +68,72 @@ export const useStageProps = (session: RaceSession): StageProps => {
   const phone = usePhoneLayout();
   useLiveHeartbeat(); // 10 beats a second while a live race runs
   useTicker(room?.phase === "lobby" || room?.phase === "result"); // the cue counts down with the lobby or closing timer
+  const best = useBest();
+  const replay = useReplay((s) => s.replay);
+  const replaySetup = useReplay((s) => s.setup);
+  const signedIn = useAccount((s) => s.status === "signedIn");
   const secondsLeft = room?.startsAt == null ? 10 : Math.max(0, (room.startsAt - serverNow(clock)) / 1000);
   const closesIn = room?.expiresAt == null ? null : room.expiresAt - serverNow(clock);
 
+  // A live race always wins the track. Then a feed replay, then a best race, then your own offline race.
+  if (!stage && replay && replaySetup) {
+    return {
+      racing: false, // nobody's driving: the drawer stays up (FeedEvent)
+      pill: replayPill(replay),
+      canvas: {
+        setup: replaySetup,
+        playerIndex: replayLead(replay), // the camera follows the winner; your own car isn't in it
+        started: true, // it plays as soon as it loads
+        lineCue: "▶ WATCH TO SEE IT AGAIN",
+        tag: "", // the pill says it
+        liveGarage: false,
+        onStartRequest: useReplay.getState().watch,
+        onFinish: noop,
+        onResetRequest: noop,
+        abortSignal: 0,
+        onAbort: noop,
+        startAtMs: null,
+        remote: null,
+        record: true, // filmed, so SAVE VIDEO is ready when it ends
+        labels: replay.drivers.map((d) => d.driver.name.toUpperCase()),
+        spectate: true,
+        trackside: false,
+      },
+    };
+  }
+
+  if (!stage && best.setup && best.best) {
+    const ready = signedIn || guestNameOk(best.guestName); // a guest needs a name before the line takes a tap
+    return {
+      racing: best.status === "racing",
+      pill: bestPill(best.best),
+      canvas: {
+        setup: best.setup,
+        playerIndex: 0,
+        started: best.status === "racing" || best.status === "result",
+        lineCue: ready ? "TAP TRACK TO RACE THE GHOST" : "ENTER YOUR NAME TO RACE",
+        tag: "", // the pill says it
+        liveGarage: false, // no wear: the garage tiles stay still
+        onStartRequest: () => {
+          if (ready) useBest.getState().race(); // at the line, or RACE AGAIN after the finish
+        },
+        onFinish: (summary) => void useBest.getState().finish(summary.taps, summary.report),
+        onResetRequest: noop, // R does nothing: ← on the box leaves
+        abortSignal: 0,
+        onAbort: noop,
+        startAtMs: null,
+        remote: null,
+        record: true, // SHARE VIDEO
+        ghost: true,
+        labels: ["YOU", best.best.ownerName.toUpperCase()],
+        trackside: false,
+      },
+    };
+  }
+
   if (stage) {
     return {
+      pill: null,
       racing: liveRacing,
       canvas: {
         setup: stage.setup,
@@ -89,6 +159,7 @@ export const useStageProps = (session: RaceSession): StageProps => {
   }
 
   return {
+    pill: null,
     racing: session.phase === "racing",
     canvas: {
       setup: session.setup,

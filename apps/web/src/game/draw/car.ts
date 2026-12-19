@@ -15,6 +15,7 @@ export const drawCar = (
   isPlayer: boolean,
   clockS: number,
   flashing: boolean, // true for a moment right after a shift
+  label?: string, // the name over the car at the finish (default YOU / RIVAL)
 ): void => {
   const { car } = r.racer.driver;
   const { state } = r;
@@ -145,7 +146,7 @@ export const drawCar = (
   if (state.finishTimeS !== null) {
     ctx.font = "900 10px system-ui";
     ctx.fillStyle = light;
-    ctx.fillText(isPlayer ? "YOU" : "RIVAL", 0, -65);
+    ctx.fillText(label ?? (isPlayer ? "YOU" : "RIVAL"), 0, -65);
   }
   ctx.restore();
 };

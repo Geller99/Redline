@@ -2,12 +2,14 @@ import { useEffect } from "react";
 import type { CarProfile, Tier } from "@redline/shared";
 import type { Bank } from "../game/bank/bank";
 import { selectSignInStep, useAccount } from "../hooks/useAccount";
+import { useBest } from "../hooks/useBest";
 import { useCarCheck } from "../hooks/useCarCheck";
 import { useLiveMode } from "../hooks/useLiveMode";
 import { selectInRoom, useLiveRoom } from "../hooks/useLiveRoom";
 import { useProfile } from "../hooks/useProfile";
 import type { RaceSession } from "../hooks/useRaceSession";
 import { useTabs } from "../hooks/useTabs";
+import { BestFlow } from "./BestFlow";
 import { CarCheck } from "./CarCheck";
 import { DriverProfile } from "./DriverProfile";
 import { LiveTabs } from "./LiveTabs";
@@ -35,6 +37,7 @@ const carLine = (car: CarProfile): string => `${car.displayName} · ${car.engine
 // LIVE on, signed out (DeskAccEmail/Code/Name): the sign-in steps, then Trackside.
 // LIVE on, signed in: your card on top, then the tabs and the open tab (DeskRace, DeskMe, DeskFeed),
 // then Trackside (hidden on FEED). In a room the tabs go: the room card instead (DeskRoomResult).
+// Racing someone's best (DeskBestEntry, DeskBestWon), LIVE on or off: its box in the live box, then Trackside.
 export const ClubPanel = ({ session, bank }: ClubPanelProps) => {
   const [you, rival] = session.setup.racers;
   const live = useLiveMode((s) => s.live);
@@ -49,11 +52,23 @@ export const ClubPanel = ({ session, bank }: ClubPanelProps) => {
   const challengeWaiting = useProfile((s) => s.sent !== null);
   const loadMe = useProfile((s) => s.loadMe);
   const tab = useTabs((s) => s.tab);
+  const racingBest = useBest((s) => s.status !== null);
 
   // A live race just ended: your card's rank and stats have moved.
   useEffect(() => {
     if (live && result) void loadMe();
   }, [live, result, loadMe]);
+
+  if (racingBest) {
+    return (
+      <aside className="panel">
+        <div className="seriesbox live-box">
+          <BestFlow config={session.config} />
+        </div>
+        <TracksideFeed />
+      </aside>
+    );
+  }
 
   if (!live) {
     return (

@@ -12,6 +12,7 @@ import type { AppEnv } from "../env";
 import { loginCodeHash, randomUint32 } from "../auth/crypto";
 import { sendLoginCode } from "../auth/email";
 import { requireUser, startSession } from "../auth/session";
+import { claimBonus } from "../db/best";
 import { addWrongTry, consumeCode, loadCode, saveCode } from "../db/loginCodes";
 import { claimName, createUser, findByEmail, isNameFree, loadMe } from "../db/users";
 
@@ -74,11 +75,13 @@ authRoutes.get("/names/:name", async (c) => {
   return c.json({ free: await isNameFree(c.env.DB, name) });
 });
 
-// POST /api/auth/name { name } → 200 Me. New accounts only: a name is picked once.
+// POST /api/auth/name { name, bestRun } → 200 Me. New accounts only: a name is picked once.
 authRoutes.post("/name", requireUser, async (c) => {
   const req = parseNameRequest(await c.req.json().catch(() => null));
   if (!req) return c.json({ error: "badName" }, 400);
   const result = await claimName(c.env.DB, c.get("userId"), req.name);
   if (result !== "ok") return c.json({ error: result }, 409);
+  // A guest who just raced a best link: +250 CR on top of the 1,000 (once, within the hour). No bonus is no error.
+  if (req.bestRun) await claimBonus(c.env.DB, req.bestRun, c.get("userId"), Date.now());
   return meResponse(c, c.get("userId"));
 });

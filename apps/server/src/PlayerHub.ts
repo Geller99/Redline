@@ -1,13 +1,15 @@
 import { DurableObject } from "cloudflare:workers";
 import {
-  EMPTY_HUB,
   ONLINE_BEAT_MS,
+  addBestNotice,
   addChallenge,
   forYouItems,
   liveChallenges,
+  loadedHub,
   nextHubAlarm,
   removeChallenge,
   type Challenge,
+  type BestNotice,
   type ChallengeEnd,
   type HubMessage,
   type HubState,
@@ -18,18 +20,18 @@ import { USER_HEADER } from "./env";
 
 // One PlayerHub per driver: a Durable Object named by their user id (idFromName(userId)).
 // It knows if they're online (any of their tabs has its hub socket open), when they were last seen,
-// and what's waiting in FOR YOU (challenges, for 60 s each). The rules live in @redline/shared (social/player).
+// and what's waiting in FOR YOU (challenges, for 60 s each; tries at their best link, for a week). The rules live in @redline/shared (social/player).
 // While a socket is open it also keeps the driver's row in D1's online table fresh: that's the FEED's "● ONLINE" count.
 // (Cloudflare calls these as class methods, so they stay methods instead of arrow functions.)
 
 export class PlayerHub extends DurableObject<Env> {
-  private hub: HubState = EMPTY_HUB;
+  private hub: HubState = loadedHub(undefined);
   private owner: string | null = null; // whose hub this is: learned from the first socket or call
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     ctx.blockConcurrencyWhile(async () => {
-      this.hub = (await ctx.storage.get<HubState>("hub")) ?? EMPTY_HUB;
+      this.hub = loadedHub(await ctx.storage.get<HubState>("hub")); // a hub saved before P6 gains an empty notices list
       this.owner = (await ctx.storage.get<string>("owner")) ?? null;
     });
   }
@@ -80,6 +82,15 @@ export class PlayerHub extends DurableObject<Env> {
   // The challenger cancelled, or this driver joined their room: it leaves FOR YOU.
   async removeChallenge(fromId: string): Promise<void> {
     this.hub = removeChallenge(this.hub, fromId, Date.now());
+    await this.save();
+    this.pushForYou();
+  }
+
+  // Someone raced this driver's best link (the Worker checked it first). Kept even while they're offline:
+  // it's waiting in FOR YOU next time they open the game.
+  async bestNotice(ownerId: string, notice: BestNotice): Promise<void> {
+    await this.learnOwner(ownerId);
+    this.hub = addBestNotice(this.hub, notice, Date.now());
     await this.save();
     this.pushForYou();
   }

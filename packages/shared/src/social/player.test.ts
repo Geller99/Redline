@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   CHALLENGE_MS,
   EMPTY_HUB,
+  addBestNotice,
   addChallenge,
   forYouItems,
+  loadedHub,
   newChallenge,
   nextHubAlarm,
   parseChallengeRequest,
@@ -51,5 +53,26 @@ describe("parsing", () => {
     expect(parseHubMessage(bad)).toBeNull();
     expect(parseHubMessage(JSON.stringify({ type: "challengeEnded", toId: "kay", reason: "expired" }))).toEqual({ type: "challengeEnded", toId: "kay", reason: "expired" });
     expect(parseHubMessage("nope")).toBeNull();
+  });
+});
+
+describe("tries at your best link (P6)", () => {
+  const notice = { id: "b1", fromId: null, fromName: "Sam", carId: "viper-acr", timeS: 6.401, marginS: 0.011, beat: true, at: 5_000 };
+
+  it("stay in FOR YOU after the challenges, whether you're online or not", () => {
+    const hub = addBestNotice(addChallenge(EMPTY_HUB, fromJay, 1000), notice, 5_000);
+    expect(forYouItems(hub, 6_000)).toEqual([{ kind: "challenge", challenge: fromJay }, { kind: "best", notice }]);
+    expect(forYouItems(hub, 1000 + CHALLENGE_MS)).toEqual([{ kind: "best", notice }]); // the challenge ran out, the try stays
+  });
+
+  it("a hub saved before P6 loads with no tries", () => {
+    expect(loadedHub({ lastSeen: 7, challenges: [] })).toEqual({ lastSeen: 7, challenges: [], notices: [] });
+    expect(loadedHub(undefined)).toEqual(EMPTY_HUB);
+  });
+
+  it("arrive on the socket checked like everything else", () => {
+    const text = JSON.stringify({ type: "forYou", items: [{ kind: "best", notice }] });
+    expect(parseHubMessage(text)).toEqual({ type: "forYou", items: [{ kind: "best", notice }] });
+    expect(parseHubMessage(JSON.stringify({ type: "forYou", items: [{ kind: "best", notice: { ...notice, at: -1 } }] }))).toBeNull();
   });
 });

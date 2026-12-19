@@ -64,6 +64,10 @@ type RaceCanvasProps = {
   readonly onInput?: (input: RaceInput) => void; // live: each of your taps, to send to the server
   readonly verdict?: Verdict | null; // live: the referee's VICTORY/DEFEAT, once the server sends it
   readonly record?: boolean; // live: film the race for SHARE VIDEO
+  readonly ghost?: boolean; // Beat My Best: the other car is a saved run (see-through, dashed outline)
+  readonly labels?: readonly string[]; // names over the cars at the finish, by racer
+  readonly spectate?: boolean; // a replay: taps don't drive anything (a tap at the line or after the finish still asks to start)
+  readonly trackside?: boolean; // false: this race stays out of Trackside and the garage tiles (best races, replays)
 };
 
 export const RaceCanvas = (props: RaceCanvasProps) => {
@@ -145,19 +149,19 @@ export const RaceCanvas = (props: RaceCanvasProps) => {
       if (remote) useLiveGears.getState().show(run.racers.map((r) => r.state.gear));
       // Live panels. The loop isn't React, so it writes to the Zustand stores with getState().
       // Stops once the finish is reported: from then on the bank and the session own it.
-      if (!waiting && !reported) {
+      if (!waiting && !reported && latest.current.trackside !== false) {
         const me = run.racers[playerIndex]?.state;
         // Garage panel: wear so far plus engine temp, straight from the sim.
         if (latest.current.liveGarage && me) useLiveRace.getState().show(liveWear(run, playerIndex), me.heat);
         const { post } = useTrackside.getState();
         for (const line of watchRace(feedWatch, run, playerIndex)) post(line);
       }
-      const { lineCue, tag, coveredPx } = latest.current;
+      const { lineCue, tag, coveredPx, ghost, labels, spectate } = latest.current;
       // Grey the opponent out after 0.5 s of silence, but only once the green is lit and they're still racing.
       const opponent = run.racers[opponentIndex]?.state;
       const rivalGhost = remote !== undefined && remote !== null && run.green && opponent?.finishTimeS === null
         && Date.now() - remote.lastHeardAt() > GHOST_AFTER_MS;
-      drawFrame(ctx, run, playerIndex, layout, screen, clockS, fx, { waiting, lineCue, tag, sheetOpen: coveredPx > 0, rivalGhost });
+      drawFrame(ctx, run, playerIndex, layout, screen, clockS, fx, { waiting, lineCue, tag, sheetOpen: coveredPx > 0, rivalGhost, ghost, labels, spectate });
       const sound = soundRef.current;
       const cues = fx.sounds.splice(0); // take this frame's cues and empty the queue
       if (sound && waiting) silenceEngines(sound);
@@ -222,6 +226,7 @@ export const RaceCanvas = (props: RaceCanvasProps) => {
         if (action === "tap") latest.current.onStartRequest();
         return;
       }
+      if (latest.current.spectate) return; // a replay drives itself
 
       const now = raceClockS(startedAtRef.current, performance.now());
       advanceRace(run, now); // catch the race up to this exact moment first

@@ -1,3 +1,4 @@
+import { addNotice, liveNotices, parseBestNotice, type BestNotice } from "../best/best";
 import { ENTRY_FEES } from "../economy/series";
 import type { RoomSettings } from "../live/protocol";
 import { LIVE_DISTANCES_M } from "../live/settings";
@@ -19,17 +20,23 @@ export type Challenge = {
   readonly expiresAt: number;
 };
 
-// FOR YOU: what's waiting for you, newest first. The tab badge counts these.
-// (P6 adds "Kay beat your best".)
-export type ForYouItem = { readonly kind: "challenge"; readonly challenge: Challenge };
+// FOR YOU: what's waiting for you. Challenges first (they run out), then tries at your best link, newest first.
+// The tab badge counts challenges and beats you haven't seen; misses never count.
+export type ForYouItem =
+  | { readonly kind: "challenge"; readonly challenge: Challenge }
+  | { readonly kind: "best"; readonly notice: BestNotice }; // "Kay beat your best" / "Lee missed your best"
 
 // What a hub keeps between visits.
 export type HubState = {
   readonly lastSeen: number | null; // when their last socket closed; null: never online
   readonly challenges: readonly Challenge[]; // sent to them, still waiting
+  readonly notices: readonly BestNotice[]; // tries at their best link, newest first (kept a week, 10 at most)
 };
 
-export const EMPTY_HUB: HubState = { lastSeen: null, challenges: [] };
+export const EMPTY_HUB: HubState = { lastSeen: null, challenges: [], notices: [] };
+
+// A hub stored before P6 has no notices: fill in what's missing.
+export const loadedHub = (stored: Partial<HubState> | undefined): HubState => ({ ...EMPTY_HUB, ...stored });
 
 // Online status, as a profile shows it: "● ONLINE" or "Seen 2h ago".
 export type Presence = {
@@ -55,8 +62,16 @@ export const removeChallenge = (state: HubState, fromId: string, now: number): H
   challenges: liveChallenges(state, now).filter((c) => c.fromId !== fromId),
 });
 
-export const forYouItems = (state: HubState, now: number): readonly ForYouItem[] =>
-  liveChallenges(state, now).map((challenge) => ({ kind: "challenge", challenge }));
+export const forYouItems = (state: HubState, now: number): readonly ForYouItem[] => [
+  ...liveChallenges(state, now).map((challenge): ForYouItem => ({ kind: "challenge", challenge })),
+  ...liveNotices(state.notices, now).map((notice): ForYouItem => ({ kind: "best", notice })),
+];
+
+// Someone raced your best link: it goes to the top of your tries. (Stored whether you're online or not.)
+export const addBestNotice = (state: HubState, notice: BestNotice, now: number): HubState => ({
+  ...state,
+  notices: addNotice(state.notices, notice, now),
+});
 
 // When the hub should wake up to drop the next challenge that runs out (null: nothing waiting).
 export const nextHubAlarm = (state: HubState): number | null =>
@@ -110,6 +125,19 @@ const parseChallenge = (v: unknown): Challenge | null => {
   return { fromId, fromName, code, settings, sentAt, expiresAt };
 };
 
+const parseForYouItem = (item: unknown): ForYouItem | null => {
+  if (!isRecord(item)) return null;
+  if (item.kind === "challenge") {
+    const challenge = parseChallenge(item.challenge);
+    return challenge && { kind: "challenge", challenge };
+  }
+  if (item.kind === "best") {
+    const notice = parseBestNotice(item.notice);
+    return notice && { kind: "best", notice };
+  }
+  return null;
+};
+
 // Server → browser over the hub socket. Our own server sends it, but it's still checked like everything else.
 export const parseHubMessage = (text: string): HubMessage | null => {
   let data: unknown;
@@ -120,8 +148,8 @@ export const parseHubMessage = (text: string): HubMessage | null => {
   }
   if (!isRecord(data)) return null;
   if (data.type === "forYou" && Array.isArray(data.items)) {
-    const items = data.items.map((item) => (isRecord(item) && item.kind === "challenge" ? parseChallenge(item.challenge) : null));
-    return items.every((c): c is Challenge => c !== null) ? { type: "forYou", items: items.map((challenge) => ({ kind: "challenge", challenge })) } : null;
+    const items = data.items.map(parseForYouItem);
+    return items.every((i): i is ForYouItem => i !== null) ? { type: "forYou", items } : null;
   }
   if (data.type === "challengeEnded" && typeof data.toId === "string" && (data.reason === "expired" || data.reason === "cancelled")) {
     return { type: "challengeEnded", toId: data.toId, reason: data.reason };

@@ -1,13 +1,19 @@
+import { unseenBeats } from "@redline/shared";
 import { usePresence } from "../hooks/usePresence";
 import { TABS, useTabs } from "../hooks/useTabs";
 import "../styles/tabs.css";
 
 // RACE · FEED · PROFILE · RANKINGS (TabRace and friends). The FEED badge counts only FOR YOU:
-// challenges waiting for you (and, from P6, "Kay beat your best").
+// challenges waiting for you, and "Kay beat your best" lines you haven't seen yet (misses never count).
 export const DrawerTabs = () => {
   const tab = useTabs((s) => s.tab);
   const setTab = useTabs((s) => s.setTab);
-  const forYou = usePresence((s) => s.forYou.length);
+  const seenAt = useTabs((s) => s.feedSeenAt);
+  const forYou = usePresence((s) => {
+    const challenges = s.forYou.filter((i) => i.kind === "challenge").length;
+    const notices = s.forYou.flatMap((i) => (i.kind === "best" ? [i.notice] : []));
+    return challenges + unseenBeats(notices, seenAt);
+  });
 
   return (
     <nav className="drawer-tabs" role="tablist">

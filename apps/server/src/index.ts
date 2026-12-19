@@ -1,10 +1,12 @@
 import { Hono } from "hono";
 import type { AppEnv } from "./env";
 import { authRoutes } from "./routes/auth";
+import { bestRoutes } from "./routes/best";
 import { feedRoutes } from "./routes/feed";
 import { garageRoutes } from "./routes/garage";
 import { playerRoutes } from "./routes/players";
 import { rankingRoutes } from "./routes/rankings";
+import { replayRoutes } from "./routes/replays";
 import { roomRoutes } from "./routes/rooms";
 
 // Cloudflare finds the Durable Object class through the Worker's exports.
@@ -23,6 +25,8 @@ app.route("/api/garage", garageRoutes); // the live garage: the car check's cond
 app.route("/api/players", playerRoutes); // profiles, follows, challenges, your hub socket
 app.route("/api/feed", feedRoutes); // the FEED tab: ON THE STRIP and the online count
 app.route("/api/rankings", rankingRoutes); // QUICKEST TODAY
+app.route("/api/best", bestRoutes); // Beat My Best: the run to beat, and every try at it
+app.route("/api/replays", replayRoutes); // feed replays: saved races with every tap
 
 // Any other /api path gets a JSON 404 instead of the game's HTML page.
 app.notFound((c) => c.json({ error: "not found" }, 404));

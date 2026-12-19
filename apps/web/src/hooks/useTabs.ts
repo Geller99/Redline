@@ -15,12 +15,31 @@ export const TABS: readonly { readonly id: TabId; readonly label: string }[] = [
 
 type TabsState = {
   readonly tab: TabId;
+  readonly feedSeenAt: number; // when you last looked at FOR YOU: beats since then light the FEED badge
   readonly setTab: (tab: TabId) => void;
+  readonly markFeedSeen: () => void;
+};
+
+const SEEN_KEY = "redline.feedSeenAt"; // kept on this device, so a beat you've seen stays seen tomorrow
+const savedSeenAt = (): number => {
+  try {
+    return Number(localStorage.getItem(SEEN_KEY)) || 0;
+  } catch {
+    return 0;
+  }
 };
 
 export const useTabs = create<TabsState>()((set) => ({
   tab: "race",
+  feedSeenAt: savedSeenAt(),
   setTab: (tab) => set({ tab }),
+  markFeedSeen: () => {
+    const now = Date.now();
+    set({ feedSeenAt: now });
+    try {
+      localStorage.setItem(SEEN_KEY, String(now));
+    } catch {}
+  },
 }));
 
 // LIVE switched on: back to RACE. (subscribe runs outside React, on every change to useLiveMode,

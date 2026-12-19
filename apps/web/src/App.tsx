@@ -11,6 +11,8 @@ import { RaceCanvas } from "./components/RaceCanvas";
 import { RightPanel } from "./components/RightPanel";
 import { ShellHeader } from "./components/ShellHeader";
 import { SoundButton } from "./components/SoundButton";
+import { StagePill } from "./components/StagePill";
+import { useBestLink } from "./hooks/useBestLink";
 import { useElementHeight } from "./hooks/useElementHeight";
 import { useJoinLink } from "./hooks/useJoinLink";
 import { useLocalBank } from "./hooks/useLocalBank";
@@ -44,6 +46,7 @@ export const App = () => {
     </>
   );
   useJoinLink(); // /j/CODE opens the join dialog
+  useBestLink(); // /b/name puts their best on the line
   usePresenceSocket(); // signed in: your hub socket (online status, FOR YOU)
 
   return (
@@ -54,6 +57,7 @@ export const App = () => {
 
       <section className="stage">
         <RaceCanvas {...stage.canvas} muted={muted} coveredPx={phone ? sheetPx : 0} />
+        <StagePill text={stage.pill} />
         <LiveBanner />
         {/* the live dialogs sit over the track only, like the prototype (a bottom sheet on phones) */}
         <PrivateMatchDialog config={session.config} />
