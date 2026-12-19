@@ -4,7 +4,6 @@ import { replayDriverLine, replayWhen } from "../game/bestText";
 import { shareClip, type ShareOutcome } from "../live/share";
 import { useClip } from "../hooks/useClip";
 import { useReplay } from "../hooks/useReplay";
-import { CrewTag } from "./CrewTag";
 import "../styles/tabs.css";
 import "../styles/profile.css";
 import "../styles/live.css";
@@ -54,7 +53,6 @@ export const ReplayBox = () => {
             <span>
               <b className="replay-name">
                 {d.driver.name}
-                {d.driver.crew && <CrewTag crew={d.driver.crew} />}
               </b>
               <small>{replayDriverLine(replay, seat, seat === lead && d.timeS !== null)}</small>
             </span>

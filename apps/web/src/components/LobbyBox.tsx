@@ -8,7 +8,6 @@ import { useTicker } from "../hooks/useTicker";
 import { LivePitBox } from "./LivePitBox";
 import { LiveResultBox } from "./LiveResultBox";
 import { MatchBox } from "./MatchBox";
-import { CrewTag } from "./CrewTag";
 import { TierCarSelect } from "./TierCarSelect";
 import "../styles/live.css";
 
@@ -87,7 +86,7 @@ export const LobbyBox = () => {
             {room.players.map((p, i) => (
               <li key={i} className={i === room.you ? "you" : "them"}>
                 <span>
-                  <b>{p.name}{i === room.you ? " (you)" : ""}{p.crew && <CrewTag crew={p.crew} />}</b>
+                  <b>{p.name}{i === room.you ? " (you)" : ""}</b>
                   <small>{carName(p.carId)} · {Math.round(p.condition.engineHealth)}% / {Math.round(p.condition.tireHealth)}%</small>
                 </span>
                 <em className={p.ready && phase === "lobby" ? "ready" : ""}>{status(i, p.connected, p.ready)}</em>
