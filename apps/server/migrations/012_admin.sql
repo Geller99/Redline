@@ -1,0 +1,3 @@
+-- Admin accounts: the owner's test account is max level. Its rank reads as a full 20-win record
+-- (WANTED) everywhere, whatever it has raced. Set by hand: UPDATE users SET admin = 1 WHERE id = ...
+ALTER TABLE users ADD COLUMN admin INTEGER NOT NULL DEFAULT 0;

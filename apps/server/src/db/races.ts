@@ -42,8 +42,13 @@ export const raceRows = (db: D1Database, r: RaceRecord): D1PreparedStatement[] =
 
 type RankRow = { readonly won: number; readonly vs_crew: number };
 
+// An admin account (users.admin = 1) is max level: its rank reads as 20 straight wins, so WANTED everywhere.
+const ADMIN_RACES: readonly RankRace[] = Array.from({ length: RANK_WINDOW }, () => ({ won: true, vsCrew: false }));
+
 // A driver's last 20 counted races (somebody won), oldest first: what rankStanding takes.
 export const loadRankRaces = async (db: D1Database, userId: string): Promise<RankRace[]> => {
+  const admin = await db.prepare("SELECT admin FROM users WHERE id = ?1").bind(userId).first<{ admin: number }>();
+  if (admin?.admin === 1) return [...ADMIN_RACES];
   const { results } = await db
     .prepare(
       `SELECT e.won, e.vs_crew FROM race_entries e JOIN races r ON r.id = e.race_id
