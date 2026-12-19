@@ -8,7 +8,7 @@ import { DIFFICULTY_OPTIONS, DISTANCES } from "./races";
 
 const distanceLabel = (meters: number): string => DISTANCES.find((d) => d.meters === meters)?.label ?? `${Math.round(meters)} m`;
 const difficultyLabel = (value: string): string => DIFFICULTY_OPTIONS.find((d) => d.value === value)?.label ?? value;
-export const TIER_NAMES = { street: "Street", sport: "Sport", elite: "Elite" } as const;
+export const TIER_NAMES = { street: "Street", sport: "Sport", elite: "Elite", kami: "Kami" } as const;
 
 // "¼ mile · Sport · Sport cars · 100 CR each" · an open room leaves the difficulty out: "¼ mile · Sport cars · 50 CR each"
 export const termsLine = (s: RoomSettings): string =>
@@ -51,6 +51,8 @@ export const liveErrorText = (error: LiveError): string => {
       return "That car needs repairs before it can race.";
     case "car_locked":
       return "One car change per pit stop. Race to change again.";
+    case "rank_locked":
+      return "That Kami car opens at a higher rank. Climb and it's yours for good.";
     case "network":
       return "Couldn't reach the server. Check your connection.";
     case "bad_message":

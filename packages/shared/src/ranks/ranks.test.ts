@@ -13,7 +13,8 @@ describe("rankStanding", () => {
   it("keeps new drivers ROOKIE for their first 5 races, filling the bar as they go", () => {
     expect(rankStanding([])).toEqual({ rank: "ROOKIE", score: 0, bar: 0, races: 0 });
     expect(rankStanding(times(3, W))).toMatchObject({ rank: "ROOKIE", score: 3, bar: 0.6, races: 3 });
-    expect(rankStanding(times(5, W)).rank).toBe("KINGPIN");
+    expect(rankStanding(times(5, W)).rank).toBe("HOTSHOT"); // a perfect start, but it takes 8 races for KINGPIN
+    expect(rankStanding(times(8, W)).rank).toBe("KINGPIN");
   });
 
   it("matches the mockups: 13–7 is KINGPIN, 11–9 is HOTSHOT", () => {
@@ -35,6 +36,14 @@ describe("rankStanding", () => {
     expect(at(0)).toMatchObject({ rank: "ROOKIE", score: -20, bar: 0 });
   });
 
+  it("a hot streak can't jump ranks: OUTLAW takes 15 races, WANTED all 20", () => {
+    expect(rankStanding(times(6, W)).rank).toBe("HOTSHOT");
+    expect(rankStanding(times(12, W)).rank).toBe("KINGPIN"); // +12, but only 12 races
+    expect(rankStanding(times(15, W)).rank).toBe("OUTLAW");
+    expect(rankStanding(times(19, W)).rank).toBe("OUTLAW"); // +19, one race short of WANTED
+    expect(rankStanding(times(20, W)).rank).toBe("WANTED");
+  });
+
   it("counts a loss to a crew driver as half, and a crew win as a full win", () => {
     expect(rankStanding([...times(5, W), CL]).score).toBe(4.5);
     expect(rankStanding(times(5, CW)).score).toBe(5);
@@ -49,10 +58,10 @@ describe("rankStanding", () => {
   });
 
   it("places the bar inside the rank", () => {
-    // KINGPIN runs +3 … +9, so +6 is halfway
-    expect(rankStanding([...times(13, W), ...times(7, L)]).bar).toBeCloseTo(0.5);
+    // KINGPIN runs +3 up to OUTLAW's +10, so +6 is 3/7 of the way
+    expect(rankStanding([...times(13, W), ...times(7, L)]).bar).toBeCloseTo(3 / 7);
     // KINGPIN floor
-    expect(rankStanding([...times(4, W), ...times(1, L)]).bar).toBe(0);
+    expect(rankStanding([...times(10, W), ...times(7, L)]).bar).toBe(0);
   });
 });
 

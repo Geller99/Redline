@@ -14,6 +14,7 @@ export const TIER_RATE: Record<Tier, number> = {
   street: 0.88,
   sport: 1,
   elite: 1.13,
+  kami: 1.26,
 };
 
 export type Gear = {
@@ -45,7 +46,7 @@ const sample = (ref: readonly number[], index: number, count: number): number =>
 
 export const buildGearing = (car: CarProfile): Gearing => {
   const count = car.transmission.gearCount;
-  const rate = TIER_RATE[car.tier];
+  const rate = TIER_RATE[car.tier] * (car.boost ?? 1); // a boosted classic gets a little more than its tier
   const windowScale = car.redlineRpm / REF_REDLINE_RPM;
 
   const gears = Array.from({ length: count }, (_, i) => ({

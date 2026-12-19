@@ -95,7 +95,8 @@ export type RoomNotice =
 
 export type ErrorCode =
   | "bad_message" | "not_found" | "room_full" | "wrong_tier" | "cant_afford" | "car_broken" | "not_now"
-  | "car_locked"; // one car change per pit stop
+  | "car_locked" // one car change per pit stop
+  | "rank_locked"; // a Kami car your best rank hasn't opened yet
 
 // ── Game → server ──
 export type ClientMessage =

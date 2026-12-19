@@ -30,7 +30,7 @@ type ClubPanelProps = {
   readonly bank: Bank;
 };
 
-const TIER_NUMBER: Record<Tier, number> = { street: 1, sport: 2, elite: 3 };
+const TIER_NUMBER: Record<Tier, number> = { street: 1, sport: 2, elite: 3, kami: 4 };
 
 // A result is up and the room is between races (result, or waiting after the guest left).
 const inRoomAfterRace = (hasResult: boolean, phase: string | undefined): boolean =>

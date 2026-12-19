@@ -5,7 +5,7 @@ import { useMatchmaking } from "../hooks/useMatchmaking";
 import { useTicker } from "../hooks/useTicker";
 import "../styles/live.css";
 
-// OPEN MATCH, searching (OpenSearch): your queue, your car IN QUEUE, "Finding a driver…" and the 15 s
+// OPEN MATCH, searching (OpenSearch): your queue, your car IN QUEUE, "Finding a driver…" and the 14 s
 // running down. No tabs meanwhile. CANCEL leaves the queue. A driver found → the room's lobby takes over.
 export const OpenSearchBox = () => {
   const search = useMatchmaking((s) => s.search);

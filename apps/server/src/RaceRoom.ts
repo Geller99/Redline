@@ -18,6 +18,7 @@ import { USER_HEADER } from "./env";
 import { loadGarage, wearRow } from "./db/garage";
 import { balanceOf, ledgerRow } from "./db/ledger";
 import { loadRankRaces, raceRows } from "./db/races";
+import { touchPeak } from "./db/peak";
 import { loadName } from "./db/users";
 
 // One live room = one Durable Object: a tiny server Cloudflare creates per room code.
@@ -135,14 +136,16 @@ export class RaceRoom extends DurableObject<Env> {
     this.ctx.waitUntil(hub.removeChallenge(host));
   };
 
-  // Everything the room needs to let a user in: their name, CR balance, garage and last 20 races (for rank).
+  // Everything the room needs to let a user in: their name, CR balance, garage, last 20 races (for rank) and best rank ever.
   // Null without a name.
   private loadJoining = async (userId: string, carId: string): Promise<Joining | null> => {
     const db = this.env.DB;
     const [name, credits, garage, rankRaces] = await Promise.all([
       loadName(db, userId), balanceOf(db, userId, "CR"), loadGarage(db, userId), loadRankRaces(db, userId),
     ]);
-    return name ? { playerId: userId, name, carId, credits, garage, rankRaces } : null;
+    if (!name) return null;
+    const peak = await touchPeak(db, userId, rankRaces); // their best rank ever opens Kami cars
+    return { playerId: userId, name, carId, credits, garage, rankRaces, peak };
   };
 
   // A step's finished race, money and wear, all in one batch (all or nothing): a race is never saved
