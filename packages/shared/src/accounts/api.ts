@@ -1,5 +1,6 @@
 // The sign-in API's contract: what the browser sends, what the server answers, and a parser for each.
 // Both sides import these, so a change here shows up as a type error on whichever side forgot it.
+import { parseRank, type Rank } from "../ranks/ranks";
 import { parseDriverName } from "./names";
 import { parseLoginCode } from "./loginCode";
 
@@ -23,6 +24,7 @@ export type Me = {
   readonly balance: number;
   readonly currency: Currency;
   readonly email?: string | null; // the address you sign in with (PROFILE's ACCOUNT block)
+  readonly peak?: Rank; // the best rank you've ever reached: which Kami cars are open to you
 };
 
 // DELETE /api/auth/me { name }: you type your driver name to confirm (case ignored).
@@ -90,14 +92,15 @@ export const parseNameRequest = (v: unknown): NameRequest | null => {
 // The browser checks the server's answer too: a bad deploy should fail loudly here, not deep in the UI.
 export const parseMe = (v: unknown): Me | null => {
   if (!isRecord(v)) return null;
-  const { id, name, balance, currency, email } = v;
+  const { id, name, balance, currency, email, peak } = v;
   if (typeof id !== "string" || id.length === 0) return null;
   const cleanName = name === null ? null : parseDriverName(name);
   if (name !== null && cleanName === null) return null; // a name is either missing (null) or valid
   if (typeof balance !== "number" || !Number.isInteger(balance)) return null;
   if (!isCurrency(currency)) return null;
   if (email !== undefined && email !== null && typeof email !== "string") return null;
-  return { id, name: cleanName, balance, currency, ...(typeof email === "string" && { email }) };
+  const peakRank = parseRank(peak);
+  return { id, name: cleanName, balance, currency, ...(typeof email === "string" && { email }), ...(peakRank && { peak: peakRank }) };
 };
 
 export const parseAuthError = (v: unknown): AuthError | null => (isRecord(v) && isAuthError(v.error) ? v.error : null);

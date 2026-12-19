@@ -40,7 +40,7 @@ describe("open queues", () => {
     expect(viper.rival?.userId).toBe("viper"); // the longest-waiting driver in the queue goes first
   });
 
-  it("a driver whose 15 s ran out isn't matched with a human any more", () => {
+  it("a driver whose 14 s ran out isn't matched with a human any more", () => {
     const a = join(EMPTY_QUEUES, seeker("havoc", 0), 0).queues;
     expect(join(a, seeker("jay", SEARCH_MS), SEARCH_MS).rival).toBeNull();
   });

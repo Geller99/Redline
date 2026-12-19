@@ -1,4 +1,5 @@
-// Factory horsepower for every car on the roster, as the maker rated it (the version the game models).
+// Factory horsepower for every car on the roster, as the maker rated it (the version the game models);
+// a boosted classic shows its built number.
 // Shown on Beat My Run cards and nowhere in the physics: the sim tunes each car by tier, not by this number.
 export const CAR_HP: Readonly<Record<string, number>> = {
   "corvette-z06": 505, "mustang-gt": 460, "supra-mk4": 320, "rx-7-fd": 255, "challenger-hellcat": 717,
@@ -18,6 +19,10 @@ export const CAR_HP: Readonly<Record<string, number>> = {
   "ford-focus-rs": 350, "chevrolet-corvette-c8-stingray": 495, "chevrolet-corvette-c8-z06": 670,
   "chevrolet-camaro-ss": 455, "pontiac-gto": 400, "cadillac-ct5-v-blackwing": 668, "dodge-charger-scat-pack": 485,
   "dodge-challenger-demon-170": 1025, "ferrari-f8-tributo": 710, "lamborghini-aventador-svj": 759,
+  // Kami. The boosted classics show their built power, not the factory number.
+  "ford-gt": 660, "lamborghini-gallardo-superleggera": 562, "porsche-carrera-gt": 603, "ferrari-enzo": 651,
+  "ford-gt40": 850, "ferrari-f40": 760, "lamborghini-countach": 780, "shelby-cobra-427": 820, "buick-gnx": 700,
+  "supra-mk4-10s": 1000, "honda-civic-eg-hatch": 650, "mustang-cobra-terminator": 1100,
 };
 
 export const carHp = (carId: string): number | null => CAR_HP[carId] ?? null;

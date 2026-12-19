@@ -4,7 +4,7 @@ import type { RoomSettings } from "../live/protocol";
 import type { Rank } from "../ranks/ranks";
 import type { Difficulty } from "../sim/difficulty";
 
-// Open matchmaking: 6 queues (3 car tiers × 2 stakes). You wait up to 15 s for a human in your queue;
+// Open matchmaking: 8 queues (4 car tiers × 2 stakes). You wait up to 14 s for a human in your queue;
 // after that a crew driver steps in. The rules are pure functions over a plain object, so the
 // Matchmaker Durable Object only stores it, wakes up, and makes rooms.
 
@@ -12,7 +12,7 @@ export const OPEN_STAKES = [50, 100] as const;
 export type OpenStake = (typeof OPEN_STAKES)[number];
 export const OPEN_FINISH_M = 402.336; // ¼ mile only, for now
 export const OPEN_DIFFICULTY: Difficulty = "sport"; // the shift and launch windows every open race uses
-export const SEARCH_MS = 15_000; // how long you wait for a human before a crew driver steps in
+export const SEARCH_MS = 14_000; // how long you wait for a human before a crew driver steps in
 export const OPEN_JOIN_MS = 20_000; // a matched room nobody joins closes after this
 export const MATCHED_KEEP_MS = 60_000; // how long a "matched" answer waits for your phone to ask again
 export const RETRY_MS = 5_000; // no crew driver free (or no room code): try again this much later
@@ -43,7 +43,7 @@ export type MatchTicket =
   | { readonly status: "matched"; readonly code: string }
   | { readonly status: "none" };
 
-const TIERS: readonly string[] = ["street", "sport", "elite"];
+const TIERS: readonly string[] = ["street", "sport", "elite", "kami"];
 
 export const parseMatchTicket = (v: unknown): MatchTicket | null => {
   if (typeof v !== "object" || v === null) return null;
@@ -99,7 +99,7 @@ export const found = (q: Queues, userIds: readonly string[], code: string, now: 
     return { ...rest, found: [...rest.found, { userId, code, at: now }] };
   }, q);
 
-// Drivers whose 15 s ran out: they get a crew driver.
+// Drivers whose 14 s ran out: they get a crew driver.
 export const due = (q: Queues, now: number): Seeker[] => q.seekers.filter((s) => s.until <= now);
 
 // Couldn't seat a crew driver just now: wait a little and try again.
@@ -119,7 +119,7 @@ export const ticketOf = (q: Queues, userId: string): MatchTicket => {
   return s ? { status: "searching", tier: s.tier, stake: s.stake, until: s.until } : { status: "none" };
 };
 
-// When the Matchmaker should next wake: the first 15 s to run out, or the first old answer to drop.
+// When the Matchmaker should next wake: the first 14 s to run out, or the first old answer to drop.
 export const nextWake = (q: Queues): number | null => {
   const times = [...q.seekers.map((s) => s.until), ...q.found.map((f) => f.at + MATCHED_KEEP_MS)];
   return times.length > 0 ? Math.min(...times) : null;

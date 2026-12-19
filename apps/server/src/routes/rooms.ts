@@ -1,5 +1,6 @@
 import { Hono } from "hono";
-import { parseCreateRoom } from "@redline/shared";
+import { canDriveId, parseCreateRoom } from "@redline/shared";
+import { touchPeak } from "../db/peak";
 import { USER_HEADER, type AppEnv } from "../env";
 import { requireUser } from "../auth/session";
 
@@ -13,10 +14,14 @@ export const newCode = (): string => String(10000 + ((crypto.getRandomValues(new
 
 const isCode = (code: string): boolean => /^\d{5}$/.test(code);
 
-// POST /api/rooms { finishM, difficulty, stake, carId } → 201 { code }
+// POST /api/rooms { finishM, difficulty, stake, carId } → 201 { code } · 403 rank_locked: a Kami car not yet open
 roomRoutes.post("/", requireUser, async (c) => {
-  const settings = parseCreateRoom(await c.req.json().catch(() => null));
+  const body: unknown = await c.req.json().catch(() => null);
+  const settings = parseCreateRoom(body);
   if (!settings) return c.json({ error: "bad_request" }, 400);
+  // A Kami room needs a Kami car you've opened (parseCreateRoom already checked the car exists).
+  const carId = String((body as { carId?: unknown }).carId);
+  if (!canDriveId(carId, await touchPeak(c.env.DB, c.get("userId")))) return c.json({ error: "rank_locked" }, 403);
   // A code might be taken: try a few.
   for (let tries = 0; tries < 5; tries++) {
     const code = newCode();

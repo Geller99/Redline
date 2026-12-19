@@ -1,8 +1,11 @@
 // packages/shared/src/cars/types.ts
 
+import type { Rank } from "../ranks/ranks";
+
 export type Drivetrain = "RWD" | "AWD" | "FWD";
 export type TransmissionKind = "manual" | "dct" | "automatic";
-export type Tier = "street" | "sport" | "elite";
+export type Tier = "street" | "sport" | "elite" | "kami"; // kami: the top tier, unlocked by rank
+export type Induction = "turbo" | "supercharged"; // what the engine breathes through; absent: naturally aspirated
 export type BodyStyle = "coupe" | "muscle" | "hatch";
 
 export type Transmission = {
@@ -22,6 +25,9 @@ export type CarProfile = {
   readonly drivetrain: Drivetrain;
   readonly transmission: Transmission;
   readonly tier: Tier;
+  readonly induction?: Induction; // turbo: spool and blow-off flutter; supercharged: the whine
+  readonly unlock?: Rank; // Kami cars: the best rank ever reached that opens them (OUTLAW or WANTED)
+  readonly boost?: number; // boosted classics: × the tier's pace, so a 60s legend runs with hypercars
   readonly look: {
     readonly color: string;
     readonly bodyStyle: BodyStyle;

@@ -268,17 +268,17 @@ describe("the pit lane", () => {
   });
 
   it("only the host can change the tier", () => {
-    expect(stepRoom(result(), say("jay", { type: "car", carId: "lexus-lfa" }), 16000).out[0]?.msg).toEqual({ type: "error", code: "wrong_tier" });
+    expect(stepRoom(result(), say("jay", { type: "car", carId: "audi-r8" }), 16000).out[0]?.msg).toEqual({ type: "error", code: "wrong_tier" });
   });
 
   it("the host's elite car moves the room to elite and takes the guest's car with it", () => {
-    const step = stepRoom(result(), say("havoc", { type: "car", carId: "lexus-lfa" }), 16000);
+    const step = stepRoom(result(), say("havoc", { type: "car", carId: "audi-r8" }), 16000);
     expect(step.room?.settings.tier).toBe("elite");
     const jaysCar = step.room?.players[1]?.carId;
     expect(tierOf(jaysCar)).toBe("elite");
     expect(step.room?.players[1]?.carLocked).toBe(false); // the move wasn't Jay's pick: he still gets one
     expect(step.out.find((o) => o.to === "jay" && o.msg.type === "notice")?.msg).toEqual({
-      type: "notice", notice: { kind: "switched", name: "Havoc", byYou: false, carId: "lexus-lfa", tier: "elite", yourCarId: jaysCar },
+      type: "notice", notice: { kind: "switched", name: "Havoc", byYou: false, carId: "audi-r8", tier: "elite", yourCarId: jaysCar },
     });
     // Both can rematch straight away in the new tier.
     const next = run(step.room!, [say("havoc", { type: "rematch" }), 17000], [say("jay", { type: "rematch" }), 17500]).room!;
@@ -334,7 +334,7 @@ describe("V2: lag, ranks and the race record", () => {
     const placed = { ...havoc, rankRaces: Array.from({ length: 19 }, () => ({ won: true, vsCrew: false })) };
     const r = run(room(), [join(placed), 0], [join(jay), 1000], [say("havoc", { type: "ready" }), 2000], [say("jay", { type: "ready" }), 3000]).room!;
     const msg = win(r).out.find((o) => o.to === "havoc" && o.msg.type === "result")?.msg;
-    expect(msg).toMatchObject({ result: { rank: { before: { rank: "WANTED", races: 19 }, after: { rank: "WANTED", races: 20, score: 20 } } } });
+    expect(msg).toMatchObject({ result: { rank: { before: { rank: "OUTLAW", races: 19 }, after: { rank: "WANTED", races: 20, score: 20 } } } });
   });
 
   it("a race nobody won doesn't count for rank", () => {
@@ -384,11 +384,11 @@ describe("P7: open rooms and crew seats", () => {
     expect(openRoom().expiresAt).toBe(OPEN_JOIN_MS);
   });
 
-  it("the crew driver taps READY on its own 2–7 s into the lobby; both ready starts the race", () => {
+  it("the crew driver taps READY on its own 1.5–4 s into the lobby; both ready starts the race", () => {
     const r = crewLobby();
     const at = crewReadyAt(r);
-    expect(at).toBeGreaterThanOrEqual(1000 + 2000);
-    expect(at).toBeLessThan(1000 + 7000);
+    expect(at).toBeGreaterThanOrEqual(1000 + 1500);
+    expect(at).toBeLessThan(1000 + 4000);
     expect(nextAlarm(r)).toBe(at); // sooner than the 10 s lobby timer
     const step = run(r, [say("havoc", { type: "ready" }), 1500], [{ kind: "tick" }, at]);
     expect(step.room?.phase).toBe("racing");
@@ -489,4 +489,31 @@ describe("P7: open rooms and crew seats", () => {
     const elite = roster.find((c) => c.tier === "elite")!.id;
     expect(stepRoom(result, say("havoc", { type: "car", carId: elite }), 21_000).out[0]?.msg).toEqual({ type: "error", code: "wrong_tier" });
   });
+
+describe("Kami: cars open with your best rank ever", () => {
+  const KAMI = { ...SETTINGS, tier: "kami" } as const;
+  const none = { engine: 0, tires: 0 };
+  const result = () => stepRoom(racing(), { kind: "raceOver", outcome: { winner: 0, timesS: [7.4, 7.7], marginM: 3, wear: [none, none] } }, 15000).room!;
+  const wanted = { ...havoc, carId: "ferrari-enzo", peak: "WANTED" } as const;
+
+  it("a locked Kami car can't join; your best rank opens it", () => {
+    const shut = stepRoom(createRoom("60001", KAMI, 0), { kind: "join", joining: { ...havoc, carId: "ferrari-enzo" } }, 0);
+    expect(shut.out[0]?.msg).toEqual({ type: "error", code: "rank_locked" });
+    const open = stepRoom(createRoom("60001", KAMI, 0), { kind: "join", joining: wanted }, 0);
+    expect(open.room?.players[0]?.peak).toBe("WANTED");
+  });
+
+  it("an OUTLAW peak opens the OUTLAW cars, not the WANTED ones", () => {
+    const outlaw = { ...havoc, carId: "mclaren-720s", peak: "OUTLAW" } as const;
+    expect(stepRoom(createRoom("60002", KAMI, 0), { kind: "join", joining: outlaw }, 0).room?.players).toHaveLength(1);
+    const r = stepRoom(createRoom("60002", KAMI, 0), { kind: "join", joining: outlaw }, 0).room!;
+    expect(stepRoom(r, say("havoc", { type: "car", carId: "ferrari-enzo" }), 100).out[0]?.msg).toEqual({ type: "error", code: "rank_locked" });
+  });
+
+  it("the host can't move the room to Kami when the guest has nothing there", () => {
+    const step = stepRoom({ ...result(), players: result().players.map((p) => (p.playerId === "havoc" ? { ...p, peak: "WANTED" as const } : p)) },
+      say("havoc", { type: "car", carId: "ferrari-enzo" }), 16000);
+    expect(step.out[0]?.msg).toEqual({ type: "error", code: "rank_locked" });
+  });
+});
 });

@@ -12,7 +12,7 @@ export const ensureCrew = async (db: D1Database, now: number): Promise<void> => 
   await db.batch([
     ...CREW.map((d) =>
       db
-        .prepare("INSERT OR IGNORE INTO users (id, name, name_key, created_at, crew) VALUES (?1, ?2, ?3, ?4, ?5)")
+        .prepare("INSERT OR IGNORE INTO users (id, name, name_key, created_at, crew, peak_rank) VALUES (?1, ?2, ?3, ?4, ?5, 'WANTED')")
         .bind(d.id, d.name, nameKey(d.name), now, d.crew),
     ),
     // The start money, once per crew driver who has none yet.

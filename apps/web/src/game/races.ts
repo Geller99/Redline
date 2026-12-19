@@ -46,6 +46,7 @@ export const TIER_LABELS: Record<Tier, string> = {
   street: "TIER 1 · STREET",
   sport: "TIER 2 · SPORT",
   elite: "TIER 3 · ELITE",
+  kami: "TIER 4 · KAMI",
 };
 
 const firstCar = roster[0]!; // the roster test guarantees it isn't empty

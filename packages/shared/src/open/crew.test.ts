@@ -81,11 +81,11 @@ describe("the crews", () => {
     expect(pickCrew([], "KINGPIN", now, 0.1)).toBeNull();
   });
 
-  it("taps READY 2–7 s into the lobby", () => {
+  it("taps READY 1.5–4 s into the lobby", () => {
     for (const seed of ["48217-0", "11111-3", "90000-1"]) {
       const ms = crewReadyDelayMs(seed);
-      expect(ms).toBeGreaterThanOrEqual(2000);
-      expect(ms).toBeLessThan(7000);
+      expect(ms).toBeGreaterThanOrEqual(1500);
+      expect(ms).toBeLessThan(4000);
     }
   });
 });

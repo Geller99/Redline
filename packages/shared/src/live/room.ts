@@ -1,10 +1,11 @@
 import { roster } from "../cars/roster";
+import { canDrive, higherRank } from "../cars/unlocks";
 import type { Currency } from "../accounts/api";
 import type { Tier } from "../cars/types";
 import { applyWear, canRace, conditionOf, repair as repairCar, type Garage, type Service, type Wear } from "../economy/garage";
 import { crewAfterRace, crewOnAsk, crewReadyDelayMs, type CrewMood } from "../open/crew";
 import { OPEN_JOIN_MS } from "../open/queues";
-import { RANK_WINDOW, rankStanding, type RankRace } from "../ranks/ranks";
+import { RANK_WINDOW, rankStanding, type Rank, type RankRace } from "../ranks/ranks";
 import type { Difficulty } from "../sim/difficulty";
 import { FRESH_CONDITION, type Condition } from "../sim/drivers";
 import { COUNTDOWN_SECONDS, isValidLog, type RaceInput } from "../sim/inputs";
@@ -29,7 +30,7 @@ const ROOM_CURRENCY: Currency = "CR"; // every live room plays for CR, for now
 // · Waiting: the host's room stays open while they're away (sharing the link), until its 90 s are up.
 //
 // Open rooms (open matchmaking): anyone leaving closes the room for both, a room nobody joins closes after 20 s,
-// and the tier never moves. A crew seat has no socket: it never quits, readies 2–7 s into the lobby,
+// and the tier never moves. A crew seat has no socket: it never quits, readies 1.5–4 s into the lobby,
 // always offers a rematch it can afford, and its car takes no wear.
 //
 // The pit lane (waiting or result): repairs any time; one car change per pit stop (carLocked until the next race).
@@ -50,6 +51,7 @@ export type LivePlayer = {
   readonly goneSince: number | null; // null: connected. Otherwise when their socket closed.
   readonly lastSeen: number; // their last message: racing, 3 s past this means they quit
   readonly rankRaces: readonly RankRace[]; // their last 20 counted races, oldest first: loaded at join, grows after each race
+  readonly peak: Rank; // the best rank they've ever reached: it opens Kami cars, and only goes up
   readonly lagMs: readonly number[]; // the server's last few round trips to this phone (probe → echo)
   readonly crew: CrewSeat | null; // a house crew driver, driven by the sim's AI; null for a person
 };
@@ -96,6 +98,7 @@ export type Joining = {
   readonly credits: number;
   readonly garage: Garage;
   readonly rankRaces: readonly RankRace[]; // their last 20 counted live races, oldest first
+  readonly peak?: Rank; // their best rank ever from the database (missing: ROOKIE); their rank now counts too
   readonly crew?: CrewSeat | null; // set by the Matchmaker when it seats a crew driver
 };
 
@@ -249,9 +252,10 @@ const crewHearsAsk = (room: Room, now: number): Room => ({
   }),
 });
 
-// The tier moved: a car from it for this player. The first one A to Z that isn't broken in their garage.
-const firstCarOf = (tier: Tier, garage: Garage): string => {
-  const cars = roster.filter((c) => c.tier === tier).sort((a, b) => a.displayName.localeCompare(b.displayName));
+// The tier moved: a car from it for this player. The first one A to Z they've unlocked and that isn't broken.
+// Empty: nothing in that tier is open to them yet.
+const firstCarOf = (tier: Tier, garage: Garage, peak: Rank): string => {
+  const cars = roster.filter((c) => c.tier === tier && canDrive(c, peak)).sort((a, b) => a.displayName.localeCompare(b.displayName));
   return (cars.find((c) => canRace(conditionOf(garage, c.id))) ?? cars[0])?.id ?? "";
 };
 
@@ -259,11 +263,12 @@ const firstCarOf = (tier: Tier, garage: Garage): string => {
 const noticeAll = (players: readonly LivePlayer[], build: (p: LivePlayer) => RoomNotice): Outgoing[] =>
   players.filter(isHere).map((p) => ({ to: p.playerId, msg: { type: "notice", notice: build(p) } }));
 
-// A car this player may race here: exists, right tier, not broken. Null when it's fine.
-const carProblem = (room: Room, carId: string, garage: Garage): ErrorCode | null => {
+// A car this player may race here: exists, right tier, unlocked, not broken. Null when it's fine.
+const carProblem = (room: Room, carId: string, garage: Garage, peak: Rank): ErrorCode | null => {
   const car = carById(carId);
   if (!car) return "bad_message";
   if (car.tier !== room.settings.tier) return "wrong_tier";
+  if (!canDrive(car, peak)) return "rank_locked";
   return canRace(conditionOf(garage, carId)) ? null : "car_broken";
 };
 
@@ -354,7 +359,8 @@ const settle = (room: Room, raw: RaceOutcome, now: number): Step => {
       const plan = crewAfterRace(p.crew.mood, races, credits >= stake, `${room.code}-${room.round}-${p.playerId}`, now);
       return { ...p, credits, rankRaces, rematch: false, crew: { ...p.crew, races, ...plan } };
     }
-    return { ...p, credits, rankRaces, garage: applyWear(p.garage, racer.carId, wear) };
+    // A new best rank is theirs for good (Kami cars open with it).
+    return { ...p, credits, rankRaces, peak: higherRank(p.peak, rank.after.rank), garage: applyWear(p.garage, racer.carId, wear) };
   });
 
   // Saved with the money: the seed and every accepted tap are enough to replay this race exactly.
@@ -447,14 +453,19 @@ const switchCar = (room: Room, me: LivePlayer, carId: string): Step => {
   const newTier = car.tier !== room.settings.tier ? car.tier : null;
   // Only the host, only in the pit, and never in an open room (its queue was for one tier).
   if (newTier && (!pit || me.playerId !== room.hostId || room.settings.open)) return fail(room, me.playerId, "wrong_tier");
+  if (!canDrive(car, me.peak)) return fail(room, me.playerId, "rank_locked");
   if (!canRace(conditionOf(me.garage, carId))) return fail(room, me.playerId, "car_broken");
+  // Moving to Kami takes everyone: the other driver needs a car there they've unlocked.
+  if (newTier && room.players.some((p) => p.playerId !== me.playerId && firstCarOf(newTier, p.garage, p.peak) === "")) {
+    return fail(room, me.playerId, "rank_locked");
+  }
 
   const settings = newTier ? { ...room.settings, tier: newTier } : room.settings;
   const moved = new Map<string, string>(); // playerId → the car the tier change put them in
   const players = clearOffers(room.players).map((p) => {
     if (p.playerId === me.playerId) return { ...p, carId, carLocked: pit };
     if (!newTier || carById(p.carId)?.tier === newTier) return p;
-    const theirs = firstCarOf(newTier, p.garage);
+    const theirs = firstCarOf(newTier, p.garage, p.peak);
     moved.set(p.playerId, theirs);
     return { ...p, carId: theirs }; // not their pick: they still get their one change
   });
@@ -515,12 +526,13 @@ const join = (room: Room, j: Joining, now: number): Step => {
   }
 
   if (room.players.length >= 2) return fail(room, j.playerId, "room_full");
-  const problem = carProblem(room, j.carId, j.garage);
+  const peak = higherRank(j.peak ?? "ROOKIE", rankStanding(j.rankRaces).rank);
+  const problem = carProblem(room, j.carId, j.garage, peak);
   if (problem) return fail(room, j.playerId, problem);
   const credits = refillIfBroke(j.credits);
   if (credits < room.settings.stake) return fail(room, j.playerId, "cant_afford");
 
-  const player: LivePlayer = { ...j, crew: j.crew ?? null, credits, ready: false, rematch: false, carLocked: false, goneSince: null, lastSeen: now, lagMs: [] };
+  const player: LivePlayer = { ...j, peak, crew: j.crew ?? null, credits, ready: false, rematch: false, carLocked: false, goneSince: null, lastSeen: now, lagMs: [] };
   const full = room.players.length + 1 === 2;
   // The lobby opens: a crew driver picks its moment to tap READY.
   const readyAt = now + crewReadyDelayMs(`${room.code}-${room.round}`);

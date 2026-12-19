@@ -1,6 +1,7 @@
 export type { BodyStyle, CarProfile, Drivetrain, Tier, Transmission, TransmissionKind } from "./cars/types";
 export { CAR_HP, carHp } from "./cars/specs";
 export { roster } from "./cars/roster";
+export { canDrive, canDriveId, higherRank, unlockRankOf } from "./cars/unlocks";
 export { createRng } from "./sim/rng";
 export { COUNTDOWN_SECONDS, isValidLog, type InputLog, type InputType, type RaceInput } from "./sim/inputs";
 export { DIFFICULTIES, type Difficulty, type DifficultyLevel } from "./sim/difficulty";

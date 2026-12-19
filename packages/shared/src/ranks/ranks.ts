@@ -21,7 +21,8 @@ const LOSS_POINTS = -1;
 const CREW_LOSS_POINTS = -0.5;
 
 // Each rank starts at its floor and runs up to the next rank's floor. Score range is -20 … +20.
-// Integer scores: ROOKIE ≤ -5 · HOTSHOT -4…+2 · KINGPIN +3…+8 · OUTLAW +9…+14 · WANTED ≥ +15.
+// Integer scores: ROOKIE ≤ -5 · HOTSHOT -4…+2 · KINGPIN +3…+9 · OUTLAW +10…+15 · WANTED ≥ +16
+// (over a full 20: 15 wins for OUTLAW, 18 for WANTED).
 // A half-point score that hasn't reached a floor stays below it (2.5 is still HOTSHOT).
 const SCORE_MIN = RANK_WINDOW * LOSS_POINTS; // -20
 const SCORE_MAX = RANK_WINDOW * WIN_POINTS; // +20
@@ -29,9 +30,13 @@ const RANK_FLOORS: Readonly<Record<Rank, number>> = {
   ROOKIE: SCORE_MIN,
   HOTSHOT: -4,
   KINGPIN: 3,
-  OUTLAW: 9,
-  WANTED: 15,
+  OUTLAW: 10,
+  WANTED: 16,
 };
+
+// And the races it takes: a hot streak can't jump you up. KINGPIN needs 8 counted races, OUTLAW 15,
+// WANTED the full 20. With fewer, you top out at the highest rank your race count allows.
+const RANK_RACES: Readonly<Record<Rank, number>> = { ROOKIE: 0, HOTSHOT: 0, KINGPIN: 8, OUTLAW: 15, WANTED: 20 };
 
 // One finished live race, seen from your side. Beat My Run and crew races count too.
 export type RankRace = {
@@ -60,7 +65,7 @@ export const rankStanding = (racesOldestFirst: readonly RankRace[]): RankStandin
   if (counted.length < RANK_MIN_RACES) return { rank: "ROOKIE", score, bar: counted.length / RANK_MIN_RACES, races: counted.length };
 
   // The highest rank whose floor the score has reached. ROOKIE's floor is the lowest score possible, so one always matches.
-  const rank = [...RANKS].reverse().find((r) => score >= RANK_FLOORS[r]) ?? "ROOKIE";
+  const rank = [...RANKS].reverse().find((r) => score >= RANK_FLOORS[r] && counted.length >= RANK_RACES[r]) ?? "ROOKIE";
   const next = RANKS[rankIndex(rank) + 1];
   const top = next ? RANK_FLOORS[next] : SCORE_MAX;
   const bar = clamp01((score - RANK_FLOORS[rank]) / (top - RANK_FLOORS[rank]));

@@ -13,7 +13,7 @@ import { MAX_RACE_S } from "../sim/race";
 import { createRng } from "../sim/rng";
 import { OPEN_STAKES, openSettings, type OpenStake } from "./queues";
 
-// The house crews: about 200 drivers who step in when no human turns up in 15 s, and race each other
+// The house crews: about 200 drivers who step in when no human turns up in 14 s, and race each other
 // in cheap batches so the strip never sleeps. No "AI" label anywhere, just a crew tag ("⬢ NIGHTSHIFT").
 // Each driver is a seeded AI racer in the sim, so phones, the server and replays all drive it the same way.
 // Crew drivers never race in private matches or for real money.
@@ -216,8 +216,8 @@ export const crewOnAsk = (mood: CrewMood, plan: CrewPlan, seed: string, now: num
   return { offerAt: now + between(`${seed}:take`, 800, 2200), leaveAt: null }; // a beat, like a person reading it
 };
 
-// How long a crew driver takes to tap READY in the lobby: 2 … 7 s, like a person would.
-export const crewReadyDelayMs = (seed: string): number => 2000 + Math.floor(unit(`${seed}:ready`) * 5000);
+// How long a crew driver takes to tap READY in the lobby: 1.5 … 4 s, like a person who came to race.
+export const crewReadyDelayMs = (seed: string): number => 1500 + Math.floor(unit(`${seed}:ready`) * 2500);
 
 // ── Crew-vs-crew batches (the cron, every 5 minutes) ──
 
@@ -234,7 +234,7 @@ export const crewRacesFor = (now: number): number => {
 
 export type CrewMatch = { readonly a: CrewDriver; readonly b: CrewDriver; readonly tier: Tier; readonly stake: OpenStake };
 
-const TIERS: readonly Tier[] = ["street", "sport", "elite"];
+const TIERS: readonly Tier[] = ["street", "sport", "elite", "kami"]; // crews hold every rank: Kami is open to them
 
 // Pairs for one batch, from drivers who can afford the cheapest stake. Each driver races once per batch.
 // 100 CR only when both can afford it (and a coin says so). Seeded: the same seed gives the same pairs.

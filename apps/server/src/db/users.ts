@@ -1,4 +1,5 @@
 import { LIVE_START_CREDITS, nameKey, type Me } from "@redline/shared";
+import { touchPeak } from "./peak";
 import { newUserId } from "../auth/crypto";
 import { balanceOf, ledgerRow } from "./ledger";
 
@@ -37,13 +38,14 @@ export const createUser = async (db: D1Database, email: string): Promise<string>
 
 // The signed-in player as the browser sees them, with the email they sign in with. Null if the user no longer exists.
 export const loadMe = async (db: D1Database, userId: string): Promise<Me | null> => {
-  const [user, login, balance] = await Promise.all([
+  const [user, login, balance, peak] = await Promise.all([
     db.prepare("SELECT id, name FROM users WHERE id = ?1").bind(userId).first<UserRow>(),
     db.prepare("SELECT subject FROM logins WHERE user_id = ?1 AND method = 'email'").bind(userId).first<{ subject: string }>(),
     balanceOf(db, userId, "CR"),
+    touchPeak(db, userId),
   ]);
   if (!user) return null;
-  return { id: user.id, name: user.name, balance, currency: "CR", email: login?.subject ?? null };
+  return { id: user.id, name: user.name, balance, currency: "CR", email: login?.subject ?? null, peak };
 };
 
 // DELETE ACCOUNT. The user row goes, and every table that belongs to them goes with it (ON DELETE CASCADE):

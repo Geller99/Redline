@@ -35,7 +35,7 @@ export const LivePitBox = () => {
   if (!me) return null;
   const host = room.you === 0;
   const closesIn = room.expiresAt === null ? null : room.expiresAt - serverNow(clock);
-  const pitError = error === "car_locked" || error === "cant_afford" || error === "car_broken" || error === "wrong_tier" ? error : null;
+  const pitError = error === "car_locked" || error === "rank_locked" || error === "cant_afford" || error === "car_broken" || error === "wrong_tier" ? error : null;
 
   // The big button: what a rematch looks like from here.
   const bigButton = !them ? (

@@ -12,7 +12,17 @@ type EngineVoice = {
   readonly noiseMix: GainNode;
   readonly filter: BiquadFilterNode;
   readonly vol: GainNode;
+  // Forced induction, silent on naturally aspirated cars:
+  readonly whine: OscillatorNode; // supercharged: the blower's whine, pitched with the crank
+  readonly whineGain: GainNode;
+  readonly spool: OscillatorNode; // turbo: the whistle as boost builds
+  readonly spoolGain: GainNode;
+  readonly flutterLfo: OscillatorNode; // turbo: the blow-off flutter on a shift ("stu-tu-tu")
+  readonly flutterEnv: GainNode;
   carId: string | null; // which car this voice is shaped for
+  boost: number; // 0 … 1: how much boost the turbo has built (it lags the revs, and dumps on a shift)
+  wasShifting: boolean; // last frame was mid-shift: the flutter fires on the way in
+  lastClockS: number;
 };
 
 export type SoundSystem = {
@@ -81,6 +91,46 @@ const createVoice = (
   noiseMix.gain.value = 0.4;
   panner.pan.value = pan;
 
+  // Supercharger whine: a buzzy saw narrowed to a singing band, after the engine's lowpass so it cuts through.
+  const whine = ctx.createOscillator();
+  const whineBand = ctx.createBiquadFilter();
+  const whineGain = ctx.createGain();
+  whine.type = "sawtooth";
+  whineBand.type = "bandpass";
+  whineBand.Q.value = 6;
+  whineGain.gain.value = 0;
+  whine.connect(whineBand).connect(whineGain).connect(vol);
+  whine.frequency.value = 1000;
+  whineBand.frequency.value = 3000;
+
+  // Turbo spool: a pure whistle that climbs with boost.
+  const spool = ctx.createOscillator();
+  const spoolGain = ctx.createGain();
+  spool.type = "sine";
+  spoolGain.gain.value = 0;
+  spool.connect(spoolGain).connect(vol);
+
+  // Blow-off flutter: hissing noise chopped about 20 times a second, then a quick fade. It goes straight to the
+  // pan (not through vol), because vol dips during a shift and the flutter is the sound of the shift.
+  const flutterSrc = ctx.createBufferSource();
+  const flutterBand = ctx.createBiquadFilter();
+  const flutterChop = ctx.createGain();
+  const flutterLfo = ctx.createOscillator();
+  const flutterDepth = ctx.createGain();
+  const flutterEnv = ctx.createGain();
+  flutterSrc.buffer = noise;
+  flutterSrc.loop = true;
+  flutterBand.type = "bandpass";
+  flutterBand.frequency.value = 1500;
+  flutterBand.Q.value = 1.1;
+  flutterChop.gain.value = 0.5;
+  flutterLfo.type = "square";
+  flutterLfo.frequency.value = 21;
+  flutterDepth.gain.value = 0.5; // the chop swings the gain 0 … 1
+  flutterEnv.gain.value = 0;
+  flutterSrc.connect(flutterBand).connect(flutterChop).connect(flutterEnv).connect(panner);
+  flutterLfo.connect(flutterDepth).connect(flutterChop.gain);
+
   // tone + rumble + pulsed noise → grit → lowpass → volume → pan → out
   osc.connect(synth);
   low.connect(lowGain).connect(synth);
@@ -92,7 +142,14 @@ const createVoice = (
   low.start();
   noiseSrc.start(0, noiseOffsetS);
   pulseOsc.start();
-  return { osc, low, lowGain, pulseOsc, noiseBand, noiseMix, filter, vol, carId: null };
+  whine.start();
+  spool.start();
+  flutterSrc.start(0, noiseOffsetS + 0.71);
+  flutterLfo.start();
+  return {
+    osc, low, lowGain, pulseOsc, noiseBand, noiseMix, filter, vol, whine, whineGain, spool, spoolGain, flutterLfo, flutterEnv,
+    carId: null, boost: 0, wasShifting: false, lastClockS: 0,
+  };
 };
 
 // A stream of the mix for MediaRecorder. Older browsers lack it: the video is then silent.
@@ -161,6 +218,42 @@ const shapeVoice = (ctx: AudioContext, voice: EngineVoice, car: CarProfile): voi
   voice.noiseMix.gain.value = 0.48 + (1 - timbre) * 0.24;
 };
 
+// Forced induction, every frame. Supercharged: the whine rides the revs, louder as they climb (it's belt-driven,
+// so there's no lag). Turbo: boost builds behind the revs, the whistle climbs with it, and on each shift the
+// boost dumps through the blow-off valve as a flutter.
+const breathe = (
+  ctx: AudioContext, voice: EngineVoice, car: CarProfile, rpm: number, pulling: boolean, shifting: boolean, proximity: number, clockS: number,
+): void => {
+  const now = ctx.currentTime;
+  const dt = Math.min(0.1, Math.max(0, clockS - voice.lastClockS));
+  voice.lastClockS = clockS;
+  const revs = Math.min(1, rpm / car.redlineRpm);
+
+  // Supercharger
+  const sc = car.induction === "supercharged";
+  voice.whine.frequency.setTargetAtTime(Math.max(200, rpm * 0.52), now, 0.02);
+  voice.whineGain.gain.setTargetAtTime(sc && pulling ? 0.12 + 0.55 * revs * revs : sc ? 0.05 : 0, now, 0.03);
+
+  // Turbo: boost follows the revs from about a third of redline, with lag, and only on throttle.
+  const turbo = car.induction === "turbo";
+  const target = turbo && pulling ? Math.min(1, Math.max(0, (revs - 0.35) / 0.55)) : 0;
+  voice.boost += (target - voice.boost) * Math.min(1, dt * (target > voice.boost ? 2.2 : 6));
+  voice.spool.frequency.setTargetAtTime(1600 + voice.boost * 5200, now, 0.03);
+  voice.spoolGain.gain.setTargetAtTime(turbo ? 0.16 * voice.boost * voice.boost : 0, now, 0.04);
+
+  // The shift starts: the blow-off valve lets go. Stronger with more boost; the rival's is quieter at a distance.
+  if (turbo && shifting && !voice.wasShifting && voice.boost > 0.25) {
+    const peak = (0.18 + 0.32 * voice.boost) * proximity;
+    voice.flutterLfo.frequency.setValueAtTime(18 + voice.boost * 8, now);
+    voice.flutterLfo.frequency.linearRampToValueAtTime(11, now + 0.45); // the flutter slows as it empties
+    voice.flutterEnv.gain.cancelScheduledValues(now);
+    voice.flutterEnv.gain.setValueAtTime(peak, now);
+    voice.flutterEnv.gain.exponentialRampToValueAtTime(0.0001, now + 0.5);
+    voice.boost *= 0.25; // the boost is gone: it has to build again in the next gear
+  }
+  voice.wasShifting = shifting;
+};
+
 // Engines off: before the race starts, and whenever a race is thrown away mid-run.
 export const silenceEngines = (sound: SoundSystem): void => {
   for (const voice of sound.voices) voice.vol.gain.setTargetAtTime(0, sound.ctx.currentTime, 0.025);
@@ -195,7 +288,9 @@ export const updateEngines = (sound: SoundSystem, run: RaceRun, playerIndex: num
     const gapM = Math.abs(player.state.distanceM - racer.state.distanceM);
     const proximity = i === 0 ? 1 : 0.38 / (1 + gapM / 18);
     const running = active && racer.state.finishTimeS === null;
-    const level = running ? (racer.state.shiftDelayS > 0 ? 0.06 : 0.34) * proximity : 0;
+    const shifting = racer.state.shiftDelayS > 0;
+    const level = running ? (shifting ? 0.06 : 0.34) * proximity : 0;
     voice.vol.gain.setTargetAtTime(level, now, 0.025);
+    breathe(sound.ctx, voice, car, rpm, running && !shifting, running && shifting, proximity, clockS);
   });
 };
