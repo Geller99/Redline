@@ -62,7 +62,7 @@ export const RankingsTab = () => {
       </nav>
       {/* Empty stays empty: no filler lines. Only a failed load says so. */}
       {!rankings && failed && <p className="social-empty">Couldn't load the rankings. Retrying…</p>}
-      {rankings && rankings.rows.length > 0 && <div className="rank-list">{rankings.rows.map((r) => row(r, false))}</div>}
+      {rankings && rankings.rows.length > 0 && <div className="rank-list tab-list">{rankings.rows.map((r) => row(r, false))}</div>}
       {pinned && row(pinned, true)}
     </>
   );

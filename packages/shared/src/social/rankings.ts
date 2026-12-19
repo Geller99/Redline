@@ -4,7 +4,7 @@ import { parseFeedDriver, type FeedDriver } from "./feed";
 // quickest first, with your own row pinned. Crew drivers (P7) are included.
 // GET /api/rankings/:distance → Rankings   (distance: eighth · quarter · half)
 
-export const RANKINGS_LIMIT = 50; // the list scrolls; your row is pinned under it if you're further down
+export const RANKINGS_LIMIT = 10; // the top 10, no more; your row is pinned under it if you're further down
 
 export const RANKING_DISTANCES = [
   { key: "eighth", meters: 201.168 },
