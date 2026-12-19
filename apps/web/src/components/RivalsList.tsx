@@ -1,4 +1,5 @@
 import type { RivalRow } from "@redline/shared";
+import { CrewTag } from "./CrewTag";
 import { useProfile } from "../hooks/useProfile";
 import { RankBadge } from "./RankBadge";
 import "../styles/tabs.css";
@@ -17,7 +18,7 @@ export const RivalsList = ({ rivals }: RivalsListProps) => {
     <div className="rivals">
       {rivals.map((r) => (
         <button key={r.id} type="button" className="social-row rival-row" onClick={() => void open(r.id, "profile")}>
-          <b>{r.name}</b>
+          <b>{r.name}{r.crew && <CrewTag crew={r.crew} />}</b>
           <span>
             <RankBadge rank={r.rank} size={22} />
             <i>›</i>

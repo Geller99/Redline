@@ -17,6 +17,18 @@
   min-height: 27px;
 }
 
+/* The name and a crew driver's emblem, side by side */
+.slip-who {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.slip-who .crew-mark {
+  margin-left: 0;
+}
+
 .slip-name {
   font-family: system-ui, sans-serif;
   font-weight: 1000;
