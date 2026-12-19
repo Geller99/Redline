@@ -47,6 +47,11 @@
   border-left-color: #ff7186;
 }
 
+/* "VETTEL logged in": the only line when nothing else is happening */
+.strip-row.quiet {
+  border-left-color: #44546e;
+}
+
 /* "412 RACES ON THE STRIP RIGHT NOW": not tappable, just a pulse */
 .races-now {
   margin: 2px 0;

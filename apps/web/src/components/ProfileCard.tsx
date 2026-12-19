@@ -20,7 +20,9 @@ export const ProfileCard = ({ profile }: ProfileCardProps) => {
         <b className="slip-name" style={{ fontSize: nameFontPx(profile.name) }}>{profile.name}</b>
         <span className="slip-rank" style={{ color: RANK_COLORS[rank] }}>
           <RankBadge rank={rank} size={22} />
-          {rank} · <span title="Followers">{followersLabel(profile.followers)}</span>
+          {rank}
+          {/* pushed flush right: the block ends on the card's padding, like the name starts on it */}
+          <span className="slip-followers" title="Followers">· {followersLabel(profile.followers)}</span>
         </span>
       </div>
       <div className="slip-rule" />

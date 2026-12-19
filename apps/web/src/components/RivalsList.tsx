@@ -11,7 +11,7 @@ type RivalsListProps = {
 // TOP RIVALS: name, rank badge, ›. Tapping one opens their profile (← goes back to PROFILE).
 export const RivalsList = ({ rivals }: RivalsListProps) => {
   const open = useProfile((s) => s.open);
-  if (rivals.length === 0) return <p className="social-empty">Race live and your rivals show up here</p>;
+  if (rivals.length === 0) return null; // empty stays empty
 
   return (
     <div className="rivals">

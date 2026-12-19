@@ -3,6 +3,7 @@ import { STRIP_LINE_AFTER } from "@redline/shared";
 import { liveErrorText } from "../game/liveText";
 import type { RaceConfig } from "../game/races";
 import { onlineText, racesNowText } from "../game/socialText";
+import { useAccount } from "../hooks/useAccount";
 import { useBest } from "../hooks/useBest";
 import { useFeed, useFeedPolling } from "../hooks/useFeed";
 import { useLiveRoom } from "../hooks/useLiveRoom";
@@ -32,6 +33,7 @@ export const FeedTab = ({ config }: FeedTabProps) => {
   const [joined, setJoined] = useState(false); // you tapped JOIN: a door error now belongs here
   const now = useTicker(true, 1000); // challenge countdowns and "2m ago"
   const markFeedSeen = useTabs((s) => s.markFeedSeen);
+  const myName = useAccount((s) => s.me?.name ?? null);
 
   // You're looking at FOR YOU: every beat in it now counts as seen (the badge drops them).
   useEffect(() => markFeedSeen(), [forYou, markFeedSeen]);
@@ -52,7 +54,6 @@ export const FeedTab = ({ config }: FeedTabProps) => {
         <span>FOR YOU</span>
         {feed && <span className="feed-online">{onlineText(feed.online)}</span>}
       </div>
-      {forYou.length === 0 && <p className="social-empty">Nothing waiting for you</p>}
       {forYou.map((item) => (
         <ForYouRow
           key={item.kind === "challenge" ? `c-${item.challenge.fromId}` : `b-${item.notice.id}`}
@@ -69,8 +70,14 @@ export const FeedTab = ({ config }: FeedTabProps) => {
       <div className="sheet-head strip-head">
         <span>ON THE STRIP</span>
       </div>
-      {!feed && <p className="social-empty">{failed ? "Couldn't load the strip. Retrying…" : "Loading…"}</p>}
-      {feed && strip.length === 0 && <p className="social-empty">No live races yet</p>}
+      {/* Empty stays empty: no filler lines. Only a failed load says so. */}
+      {!feed && failed && <p className="social-empty">Couldn't load the strip. Retrying…</p>}
+      {/* Nothing on the strip yet: just you, logged in */}
+      {feed && strip.length === 0 && myName && (
+        <div className="social-row strip-row quiet">
+          <span><b>{myName} logged in</b><small>NOW</small></span>
+        </div>
+      )}
       {strip.map((event, i) => (
         <Fragment key={event.id}>
           <FeedRow event={event} now={now} onReplay={(id) => void useReplay.getState().open("races", id)} />

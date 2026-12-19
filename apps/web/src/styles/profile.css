@@ -43,6 +43,12 @@
   flex-shrink: 0;
 }
 
+/* The follower count sits at the block's right edge, so the gap after it matches the gap before the name.
+   The badge still starts on the same line on every card. */
+.slip-followers {
+  margin-left: auto;
+}
+
 .slip-rule {
   margin: 9px 0 8px;
   border-top: 1px dashed #3e4c63;

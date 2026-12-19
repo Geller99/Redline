@@ -57,8 +57,8 @@ export const RankingsTab = () => {
           </button>
         ))}
       </nav>
-      {!rankings && <p className="social-empty">{failed ? "Couldn't load the rankings. Retrying…" : "Loading…"}</p>}
-      {rankings && rankings.rows.length === 0 && <p className="social-empty">No live runs at this distance today</p>}
+      {/* Empty stays empty: no filler lines. Only a failed load says so. */}
+      {!rankings && failed && <p className="social-empty">Couldn't load the rankings. Retrying…</p>}
       {rankings && rankings.rows.length > 0 && <div className="rank-list">{rankings.rows.map((r) => row(r, false))}</div>}
       {pinned && row(pinned, true)}
     </>
