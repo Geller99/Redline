@@ -1,6 +1,5 @@
 import type { FeedDriver, FeedEvent } from "@redline/shared";
 import { recordText, stripDetail, stripTone } from "../game/socialText";
-import { CrewTag } from "./CrewTag";
 import "../styles/tabs.css";
 import "../styles/feed.css";
 
@@ -14,7 +13,6 @@ type FeedRowProps = {
 const named = (driver: FeedDriver) => (
   <>
     {driver.name}
-    {driver.crew && <CrewTag crew={driver.crew} />}
   </>
 );
 
