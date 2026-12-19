@@ -21,7 +21,7 @@ export const ProfileCard = ({ profile }: ProfileCardProps) => {
         <span className="slip-rank" style={{ color: RANK_COLORS[rank] }}>
           <RankBadge rank={rank} size={22} />
           {rank}
-          {/* pushed flush right: the block ends on the card's padding, like the name starts on it */}
+          {/* right after the rank: one group, flush right */}
           <span className="slip-followers" title="Followers">· {followersLabel(profile.followers)}</span>
         </span>
       </div>

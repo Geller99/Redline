@@ -86,9 +86,9 @@ const tag = (label: string, centerX: number, carTop: number) => {
    </div>`;
 };
 
-// The time, painted on the road in their lane, like a number on a drag strip.
+// The time, painted on the road in their lane, like a number on a drag strip: "6.858s".
 const roadTime = (timeS: number) =>
-  `<div style="display:flex;position:absolute;left:${RED.x - 165}px;top:452px;width:300px;justify-content:center;font-family:Inter;font-style:italic;font-weight:900;font-size:92px;letter-spacing:-4px;color:rgba(232,234,240,0.9);transform:rotate(-6deg)">${timeS.toFixed(3)}</div>`;
+  `<div style="display:flex;align-items:baseline;position:absolute;left:${RED.x - 190}px;top:452px;width:320px;justify-content:center;font-family:Inter;font-style:italic;font-weight:900;font-size:92px;letter-spacing:-4px;color:rgba(232,234,240,0.9);transform:rotate(-6deg)">${timeS.toFixed(3)}<span style="font-size:54px;letter-spacing:0;margin-left:6px">s</span></div>`; // the s smaller, like a unit
 
 const card = (inside: string) =>
   `<div style="display:flex;position:relative;width:${CARD_W}px;height:${CARD_H}px;background:#08090c;color:#ffffff">${inside}</div>`;

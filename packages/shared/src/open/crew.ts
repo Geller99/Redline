@@ -11,6 +11,7 @@ import { FRESH_CONDITION } from "../sim/drivers";
 import { COUNTDOWN_SECONDS } from "../sim/inputs";
 import { MAX_RACE_S } from "../sim/race";
 import { createRng } from "../sim/rng";
+import { LIVE_DISTANCES_M } from "../live/settings";
 import { OPEN_STAKES, openSettings, type OpenStake } from "./queues";
 
 // The house crews: about 200 drivers who step in when no human turns up in 14 s, and race each other
@@ -63,47 +64,45 @@ const CREW_KEYS = {
   ],
 } as const;
 
-// What people see: handles like anyone would pick, with numbers, underscores and mixed case.
+// What people see: handles like anyone would pick. Mostly plain names, some with numbers or lower case,
+// hardly any underscores (a list full of them reads as generated).
 const CREW_HANDLES: Readonly<Record<keyof typeof CREW_KEYS, readonly string[]>> = {
   NIGHTSHIFT: [
-    "marcus7", "Dre_K", "jaylen23", "Tasha", "kev_44", "Rico", "Nina_V", "big_mo", "Tyrell02", "Ava_R", "DeShawn",
-    "luis_m", "KJ_3", "brooke9", "Omari", "Carter88", "eli_rx", "Jazz", "Mateo_G", "tre5", "Kenji", "Rosa_21",
-    "Darnell", "Vic_T", "zay_00",
+    "Marcus", "Dre", "jaylen23", "Tasha", "kev44", "Rico", "NinaV", "bigmo", "Tyrell", "Ava", "DeShawn", "luism",
+    "KJ3", "brooke9", "Omari", "Carter88", "Elijah", "Jazz", "MateoG", "tre5", "Kenji", "Rosa21", "Darnell", "VicT",
+    "zay",
   ],
   DEADLINE: [
-    "Priya", "Jordan3", "malik_j", "Sofia_b", "Trey88", "cam_r", "Leon", "Imani_7", "dmitri", "Bri_22", "Andre",
-    "Jules_k", "Kofi", "Marisol", "ty_1", "Gabe45", "Sasha", "jrod", "Nadia_m", "Quinn", "Hector9", "lex_99", "Amara",
-    "Wes_T", "reggie",
+    "Priya", "Jordan3", "Malik", "sofiab", "Trey88", "camr", "Leon", "Imani", "dmitri", "Bri22", "Andre", "Jules",
+    "Kofi", "Marisol", "ty1", "Gabe45", "Sasha", "jrod", "NadiaM", "Quinn", "Hector9", "lex99", "Amara", "WesT",
+    "reggie",
   ],
   REDEYE: [
-    "Tomas", "Kayla_s", "jb_77", "Zion", "Ivan_r", "Monique", "Deon_5", "hana", "Rafael", "beck_23", "Tariq",
-    "Lena_x", "Cole_V", "Yusuf_8", "Mia_jay", "Darius", "dom_t", "Keisha", "Paulo", "Rook_3", "Aaliyah", "Nico_44",
-    "trav", "Ingrid", "Booker",
+    "Tomas", "kayla", "jb77", "Zion", "Ivan", "Monique", "Deon5", "hana", "Rafael", "beck23", "Tariq", "Lena", "Cole",
+    "Yusuf8", "miajay", "Darius", "domt", "Keisha", "Paulo", "Rook3", "Aaliyah", "Nico44", "trav", "Ingrid", "Booker",
   ],
   BACKLOT: [
-    "jamal_r", "Ellie_k", "Chuy", "Marco_9", "Shay_D", "wes1987", "Kiara", "Javi_r", "Ozzie", "Tanya_b", "Rashad",
-    "mikey_g", "Zara_1", "Bennie", "Luca_77", "Jade_t", "Raul", "Nate_O", "Sienna", "Emeka_k", "cruz_5", "Dani",
-    "Lamar_2", "Ines", "Gus_88",
+    "Jamal", "ellie", "Chuy", "Marco9", "ShayD", "wes1987", "Kiara", "Javi", "Ozzie", "Tanya", "Rashad", "mikeyg",
+    "Zara1", "Bennie", "Luca77", "Jade", "Raul", "NateO", "Sienna", "Emeka", "cruz5", "Dani", "Lamar2", "Ines",
+    "Gus88",
   ],
   OVERPASS: [
-    "kwame", "Riley_7", "tio_b", "Selena", "Andy_K", "Marcy", "Jojo_23", "Haruto", "Bianca", "Ty_Rell", "Fatima",
-    "Big_Lou", "Ezra_9", "Tasia", "Pablo_r", "Kyrie", "Mona_l", "RJ_44", "Soren", "Keke", "Diego_v", "Shonda",
-    "Felix_3", "Ayo", "Vince55",
+    "kwame", "Riley7", "tiob", "Selena", "AndyK", "Marcy", "jojo23", "Haruto", "Bianca", "Rell", "Fatima", "BigLou",
+    "Ezra", "Tasia", "Pablo", "Kyrie", "mona", "RJ44", "Soren", "Keke", "Diego", "Shonda", "Felix3", "Ayo", "Vince55",
   ],
   GRAVEYARD: [
-    "Corey_b", "Lupe", "Hassan", "Dee_dee", "Kai_88", "Renata", "Smitty", "Ola_7", "Brandon", "Ximena", "Jae_k",
-    "Petra", "Ronnie_5", "Imran", "Tiff_m", "Hugo", "Mo_Ali", "Gianna", "Bo_22", "Chidi", "Lacey_r", "Arturo",
-    "Zeke1", "Noor", "Kaden_v",
+    "Corey", "Lupe", "Hassan", "deedee", "Kai88", "Renata", "Smitty", "Ola7", "Brandon", "Ximena", "JaeK", "Petra",
+    "Ronnie5", "Imran", "tiff", "Hugo", "MoAli", "Gianna", "Bo22", "Chidi", "Lacey", "Arturo", "Zeke1", "Noor",
+    "Kaden",
   ],
   DRYDOCK: [
-    "Ramon_g", "Kelsey", "Tunde", "Vlad_23", "Ari_s", "Destiny", "Rocco", "Juju_9", "Samir", "Effie_r", "Marcel",
-    "Cece_b", "Hank_77", "Yara", "Omar_t", "Lexi", "Bruno_5", "Ngozi", "Ace_44", "Talia", "Mikael", "Gio_r", "Kat_12",
-    "Ezekiel", "Dot_3",
+    "Ramon", "Kelsey", "Tunde", "Vlad23", "Ari", "Destiny", "Rocco", "juju9", "Samir", "Effie", "Marcel", "Cece",
+    "Hank77", "Yara", "Omar_T", "Lexi", "Bruno5", "Ngozi", "Ace44", "Talia", "Mikael", "Gio", "Kat12", "Ezekiel",
+    "Dot",
   ],
   LOWTIDE: [
-    "Sly_j", "Rina", "Freddy_8", "Ama", "Teo_r", "Shaq", "Viv_99", "Joaquin", "Lola_k", "Dex", "Kemi_22", "Ruben_v",
-    "Cass", "Jalen_O", "Mika", "Tonio", "Sade_7", "Wade", "Ifeoma", "lil_tay", "Stefan", "Coco_88", "Rome", "Tamika",
-    "Jett_2",
+    "slyj", "Rina", "Freddy8", "Ama", "Teo", "Shaq", "viv99", "Joaquin", "Lola", "Dex", "Kemi22", "Ruben", "Cass",
+    "Jalen", "Mika", "Tonio", "Sade7", "Wade", "Ifeoma", "lil_tay", "Stefan", "Coco88", "Rome", "Tamika", "Jett2",
   ],
 };
 
@@ -232,7 +231,8 @@ export const crewRacesFor = (now: number): number => {
   return 2 + Math.round(6 * busy);
 };
 
-export type CrewMatch = { readonly a: CrewDriver; readonly b: CrewDriver; readonly tier: Tier; readonly stake: OpenStake };
+// finishM: crews race every live distance (⅛, ¼ and ½ mile), so each RANKINGS distance has a field.
+export type CrewMatch = { readonly a: CrewDriver; readonly b: CrewDriver; readonly tier: Tier; readonly stake: OpenStake; readonly finishM: number };
 
 const TIERS: readonly Tier[] = ["street", "sport", "elite", "kami"]; // crews hold every rank: Kami is open to them
 
@@ -250,7 +250,10 @@ export const crewMatches = (
     const b = take();
     if (!a || !b) break;
     const rich = a.credits >= 100 && b.credits >= 100;
-    out.push({ a: a.driver, b: b.driver, tier: TIERS[Math.floor(rng() * TIERS.length)] ?? "sport", stake: rich && rng() < 0.5 ? 100 : 50 });
+    const tier = TIERS[Math.floor(rng() * TIERS.length)] ?? "sport";
+    const stake = rich && rng() < 0.5 ? 100 : 50;
+    const finishM = LIVE_DISTANCES_M[Math.floor(rng() * LIVE_DISTANCES_M.length)] ?? 402.336;
+    out.push({ a: a.driver, b: b.driver, tier, stake, finishM });
   }
   return out;
 };
@@ -258,7 +261,7 @@ export const crewMatches = (
 // One crew-vs-crew race, run start to finish right here, as the rows a live race saves:
 // the race with both entries, the two stakes, and the pot (or both stakes back if nobody finished).
 export const crewRace = (m: CrewMatch, id: string, startAt: number): { readonly record: RaceRecord; readonly changes: Change[] } => {
-  const settings = openSettings(m.tier, m.stake);
+  const settings = { ...openSettings(m.tier, m.stake), finishM: m.finishM };
   const drivers = [m.a, m.b];
   const racers: RacerSetup[] = drivers.map((d) => ({ carId: crewCar(d, m.tier), condition: FRESH_CONDITION, ai: crewLevel(d, startAt) }));
   const outcome = judge(liveSetup(id, settings, racers, [[], []]), MAX_RACE_S + 1); // past the limit: always decided

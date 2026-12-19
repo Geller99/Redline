@@ -47,7 +47,10 @@ export const parsePaint = (v: string | undefined | null): number | null => {
   return Number.isInteger(n) && n >= 0 && n < PAINTS ? n : null;
 };
 
-const time = (s: number): string => s.toFixed(3);
+const time = (s: number): string => `${s.toFixed(3)}s`; // "6.858s"
+
+// Bumped when the cards' drawing changes: platforms and the edge cache key a picture by its address.
+export const CARD_VERSION = 2;
 const slug = (name: string): string => encodeURIComponent(name.toLowerCase());
 
 // /j/48217: a private room waiting for you. No numbers, no terms: who, and an invitation.
@@ -55,7 +58,7 @@ export const inviteMeta = (host: string, code: string): LinkMeta => ({
   title: `${host} wants a race.`,
   description: "Two cars. One pot. Tap in and line it up on REDLINE.",
   url: `${SITE_URL}/j/${code}`,
-  image: `${SITE_URL}/api/og/j/${code}.png`,
+  image: `${SITE_URL}/api/og/j/${code}.png?v=${CARD_VERSION}`,
   imageAlt: `${host} on the line on REDLINE, waiting for you.`,
 });
 
@@ -65,8 +68,8 @@ export const bestMeta = (owner: string, timeS: number, paint: number | null = nu
   title: `${owner} ran a ${time(timeS)}. Your move.`,
   description: "Beat my run on REDLINE. One race. No sign-up.",
   url: `${SITE_URL}/bmr/${slug(owner)}${paint === null ? "" : `?p=${paint}`}`,
-  image: `${SITE_URL}/api/og/bmr/${slug(owner)}.png?t=${Math.round(timeS * 1000)}&p=${paint ?? paintOf(slug(owner))}`,
-  imageAlt: `${owner}'s quarter mile on REDLINE: ${time(timeS)} seconds. Beat my run.`,
+  image: `${SITE_URL}/api/og/bmr/${slug(owner)}.png?t=${Math.round(timeS * 1000)}&p=${paint ?? paintOf(slug(owner))}&v=${CARD_VERSION}`,
+  imageAlt: `${owner}'s quarter mile on REDLINE: ${timeS.toFixed(3)} seconds. Beat my run.`,
 });
 
 // /p/havoc: a driver, and their best if they have one.
@@ -74,7 +77,7 @@ export const profileMeta = (name: string, bestS: number | null): LinkMeta => ({
   title: `${name} on REDLINE`,
   description: bestS === null ? `Line it up against ${name}. Two cars. One pot.` : `Best quarter mile: ${time(bestS)}. Line it up.`,
   url: `${SITE_URL}/p/${slug(name)}`,
-  image: `${SITE_URL}/api/og/p/${slug(name)}.png?t=${bestS === null ? 0 : Math.round(bestS * 1000)}`,
+  image: `${SITE_URL}/api/og/p/${slug(name)}.png?t=${bestS === null ? 0 : Math.round(bestS * 1000)}&v=${CARD_VERSION}`,
   imageAlt: `${name} on the line on REDLINE.`,
 });
 

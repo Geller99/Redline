@@ -15,8 +15,28 @@ export const ogRoutes = new Hono<AppEnv>();
 const isCode = (code: string): boolean => /^\d{5}$/.test(code);
 const roomOf = (c: Context<AppEnv>, code: string) => c.env.ROOMS.get(c.env.ROOMS.idFromName(code));
 // The card's art in a paint pair, from this site's own copy: ?p= when the link has one, else the seed's own.
-const artOf = (c: Context<AppEnv>, seed: string): string =>
-  new URL(cardArtPath(parsePaint(c.req.query("p")) ?? paintOf(seed)), c.req.url).toString();
+// The card's art in a paint pair: ?p= when the link has one, else the seed's own. Read straight from the static
+// files (the ASSETS binding) and handed to satori as a data URL: a Worker fetching its own site's address gets
+// nothing back, which drew a black card with no cars.
+const artCache = new Map<string, Promise<string>>(); // per isolate: each JPEG is read and encoded once
+const toBase64 = (bytes: Uint8Array): string => {
+  let text = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); // in chunks: no stack overflow
+  return btoa(text);
+};
+const artOf = (c: Context<AppEnv>, seed: string): Promise<string> => {
+  const path = cardArtPath(parsePaint(c.req.query("p")) ?? paintOf(seed));
+  let art = artCache.get(path);
+  if (!art) {
+    art = c.env.ASSETS.fetch(new Request(new URL(path, c.req.url))).then(async (res) => {
+      if (!res.ok) throw new Error(`No card art at ${path}`);
+      return `data:image/jpeg;base64,${toBase64(new Uint8Array(await res.arrayBuffer()))}`;
+    });
+    art.catch(() => artCache.delete(path)); // a failed read is tried again next time
+    artCache.set(path, art);
+  }
+  return art;
+};
 
 // A private room still waiting for its guest (an invite worth previewing). Null: gone, full, or open matchmaking.
 const openInvite = async (c: Context<AppEnv>, code: string) => {
@@ -75,7 +95,7 @@ ogRoutes.get("/api/og/j/:file", (c) =>
   cachedCard(c, async () => {
     const code = stripPng(c.req.param("file"));
     const host = await openInvite(c, code);
-    return host ? inviteCard(artOf(c, code), host) : null;
+    return host ? inviteCard(await artOf(c, code), host) : null;
   }),
 );
 
@@ -87,7 +107,7 @@ ogRoutes.get("/api/og/bmr/:file", (c) =>
     const { best } = loaded;
     const car = roster.find((r) => r.id === best.carId);
     const spec = { car: car?.displayName ?? "", engine: car?.engineName ?? "", hp: carHp(best.carId), accuracy: runAccuracy(best) };
-    return bestCard(artOf(c, name.toLowerCase()), best.ownerName, best.timeS, spec);
+    return bestCard(await artOf(c, name.toLowerCase()), best.ownerName, best.timeS, spec);
   }),
 );
 
@@ -95,7 +115,7 @@ ogRoutes.get("/api/og/p/:file", (c) =>
   cachedCard(c, async () => {
     const name = stripPng(c.req.param("file"));
     const driver = await publicDriver(c, name);
-    return driver && profileCard(artOf(c, name.toLowerCase()), driver.name, driver.bestS);
+    return driver ? profileCard(await artOf(c, name.toLowerCase()), driver.name, driver.bestS) : null;
   }),
 );
 
