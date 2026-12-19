@@ -2,7 +2,7 @@ import { addNotice, liveNotices, parseBestNotice, type BestNotice } from "../bes
 import { ENTRY_FEES } from "../economy/series";
 import type { RoomSettings } from "../live/protocol";
 import { LIVE_DISTANCES_M } from "../live/settings";
-import { DIFFICULTIES, type Difficulty } from "../sim/difficulty";
+import { DIFFICULTIES, type Difficulty, isPlayerDifficulty } from "../sim/difficulty";
 
 // One PlayerHub per driver (a Durable Object keyed by user id): are they online, and what's waiting
 // for them in FOR YOU. The rules are pure functions here; the hub only stores, sends and wakes up.
@@ -104,7 +104,7 @@ const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "obj
 const isTime = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v) && v >= 0;
 
 const STAKES: readonly number[] = ENTRY_FEES;
-const isDifficulty = (v: unknown): v is Difficulty => typeof v === "string" && v in DIFFICULTIES;
+const isDifficulty = isPlayerDifficulty; // players never pick the house level
 
 // Room settings inside a challenge: the same values a room can be made with.
 const parseSettings = (v: unknown): RoomSettings | null => {

@@ -7,7 +7,7 @@ const TAPS = [{ t: -0.2, type: "launch" }, { t: 1.2, type: "shift" }, { t: 2.4, 
 const replay = (over: Partial<RaceReplay> = {}): RaceReplay => ({
   id: "48217-1797481902104", kind: "race", at: 1797481910000, finishM: 402.336, difficulty: "sport", seed: "s1",
   drivers: [
-    { driver: { id: "viper", name: "Viper", crew: "NIGHTSHIFT" }, carId: "corvette-z06", condition: { engineHealth: 100, tireHealth: 100 }, taps: TAPS, timeS: 5.402, following: false },
+    { driver: { id: "viper", name: "Viper", crew: "ONE_CHANCE" }, carId: "corvette-z06", condition: { engineHealth: 100, tireHealth: 100 }, taps: TAPS, timeS: 5.402, following: false },
     { driver: { id: null, name: "Ghost", crew: null }, carId: "mustang-gt", condition: { engineHealth: 80, tireHealth: 70 }, taps: TAPS.slice(0, 2), timeS: 5.511, following: null },
   ],
   ...over,

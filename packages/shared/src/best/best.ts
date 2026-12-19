@@ -1,7 +1,7 @@
 import { roster } from "../cars/roster";
 import { parseDriverName } from "../accounts/names";
 import { RANKS, type Rank } from "../ranks/ranks";
-import { DIFFICULTIES, type Difficulty } from "../sim/difficulty";
+import { DIFFICULTIES, type Difficulty, isPlayerDifficulty } from "../sim/difficulty";
 import { FRESH_CONDITION, createHumanDriver, type Condition } from "../sim/drivers";
 import { isValidLog, type InputLog, type RaceInput } from "../sim/inputs";
 import { simulateRace, type RaceSetup } from "../sim/race";
@@ -129,7 +129,7 @@ export const parseBestRunResult = (v: unknown): BestRunResult | null => {
 };
 
 const isRank = (v: unknown): v is Rank => typeof v === "string" && (RANKS as readonly string[]).includes(v);
-const isDifficulty = (v: unknown): v is Difficulty => typeof v === "string" && v in DIFFICULTIES;
+const isDifficulty = isPlayerDifficulty; // players never pick the house level
 
 const parseCondition = (v: unknown): Condition | null => {
   if (!isRecord(v) || !isTime(v.engineHealth) || !isTime(v.tireHealth)) return null;

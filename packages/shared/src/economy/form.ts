@@ -11,6 +11,7 @@ export const MAX_PAYOUT_RATES: Record<Difficulty, number> = {
   sport: 1.5,
   elite: 1.9,
   underground: 2.5,
+  legend: 2.5, // never offered to players; here so every level has a rate
 };
 export const MIN_PAYOUT_RATE = 1.1; // the floor: even a dominant win pays something
 export const FORM_WINDOW = 20; // paid races remembered per difficulty

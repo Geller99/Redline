@@ -1,6 +1,6 @@
 import { roster } from "../cars/roster";
 import { ENTRY_FEES } from "../economy/series";
-import { DIFFICULTIES, type Difficulty } from "../sim/difficulty";
+import { DIFFICULTIES, type Difficulty, isPlayerDifficulty } from "../sim/difficulty";
 import type { RoomPhase, RoomSettings } from "./protocol";
 
 // ⅛, ¼ and ½ mile: the same distances as the offline picker.
@@ -14,7 +14,7 @@ export type CreateRoomRequest = {
   readonly carId: string; // the creator's car: its tier becomes the room's tier
 };
 
-const isDifficulty = (v: unknown): v is Difficulty => typeof v === "string" && v in DIFFICULTIES;
+const isDifficulty = isPlayerDifficulty; // players never pick the house level
 const STAKES: readonly number[] = ENTRY_FEES; // widen the exact tuple to plain numbers, so .includes takes any number
 
 // Checks a create-room request and turns it into the room's locked settings. Null if anything's off.

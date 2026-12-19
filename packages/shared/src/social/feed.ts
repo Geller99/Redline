@@ -13,7 +13,7 @@ export const BROKE_LOOKBACK = 20; // "Lost 6 in a row" looks back this many race
 export const ONLINE_BEAT_MS = 5 * 60_000;
 export const ONLINE_STALE_MS = 15 * 60_000;
 
-// A driver as a feed line shows them. crew: the crew tag ("NIGHTSHIFT") for house drivers (P7), else null.
+// A driver as a feed line shows them. crew: the crew tag ("ONE_CHANCE") for house drivers (P7), else null.
 // id null: the account was deleted (the race stays, the name doesn't link anywhere).
 export type FeedDriver = {
   readonly id: string | null;

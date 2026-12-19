@@ -4,7 +4,7 @@ export { roster } from "./cars/roster";
 export { canDrive, canDriveId, higherRank, unlockRankOf } from "./cars/unlocks";
 export { createRng } from "./sim/rng";
 export { COUNTDOWN_SECONDS, isValidLog, type InputLog, type InputType, type RaceInput } from "./sim/inputs";
-export { DIFFICULTIES, type Difficulty, type DifficultyLevel } from "./sim/difficulty";
+export { DIFFICULTIES, isPlayerDifficulty, type Difficulty, type DifficultyLevel } from "./sim/difficulty";
 export { buildGearing, type Gearing } from "./sim/gearing";
 export type { CarState, LaunchQuality, LaunchResult, ShiftQuality, ShiftRecord } from "./sim/carState";
 export { NOS_DURATION_S, OVERHEAT_HEAT, launchRpmAt, type Driver } from "./sim/actions";
@@ -307,6 +307,8 @@ export {
   type Seeker,
 } from "./open/queues";
 export {
+  BOSS_CREW,
+  CREW_NAMES,
   AI_LEVELS,
   CREW,
   CREW_BROKE_BELOW,
