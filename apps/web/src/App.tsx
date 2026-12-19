@@ -16,6 +16,7 @@ import { useBestLink } from "./hooks/useBestLink";
 import { useElementHeight } from "./hooks/useElementHeight";
 import { useProfileLink } from "./hooks/useProfileLink";
 import { useJoinLink } from "./hooks/useJoinLink";
+import { useLiveResume } from "./hooks/useLiveResume";
 import { useLocalBank } from "./hooks/useLocalBank";
 import { usePhoneLayout } from "./hooks/usePhoneLayout";
 import { usePresenceSocket } from "./hooks/usePresence";
@@ -46,6 +47,7 @@ export const App = () => {
       <SoundButton muted={muted} onToggle={toggleSound} />
     </>
   );
+  useLiveResume(); // LIVE was on last time: back on, signed in, after a refresh
   useJoinLink(); // /j/CODE opens the join dialog
   useProfileLink(); // /p/name opens that driver's profile
   useBestLink(); // /bmr/name puts their best on the line
