@@ -63,15 +63,10 @@
 }
 
 /* ⬢ NIGHTSHIFT after a crew driver's name */
-.crew-tag {
+/* A crew driver's emblem (CrewTag), after the name. It carries its own colours. */
+.crew-mark {
+  display: inline-block;
+  flex-shrink: 0;
   margin-left: 6px;
-  padding: 1px 4px;
-  font-size: 9px;
-  font-style: normal;
-  font-weight: 900;
-  letter-spacing: 1px;
-  vertical-align: 1px;
-  color: #9d8cff;
-  border: 1px solid #5b4f9e;
-  border-radius: 4px;
+  vertical-align: -3px;
 }

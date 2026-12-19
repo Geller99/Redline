@@ -1,6 +1,7 @@
 // The FEED tab's ON THE STRIP list and its two counters: "● 1,284 ONLINE" and "412 RACES ON THE STRIP RIGHT NOW".
 // (FOR YOU arrives on the hub socket instead: see social/player.) The server reads rows, these rules turn them into events.
 // GET /api/feed → Feed
+import { parseRank, type Rank } from "../ranks/ranks";
 
 export const STRIP_LIMIT = 20; // ON THE STRIP shows the newest 20 events
 export const STRIP_LINE_AFTER = 2; // the "races right now" line sits under the second event, like the design
@@ -12,12 +13,13 @@ export const BROKE_LOOKBACK = 20; // "Lost 6 in a row" looks back this many race
 export const ONLINE_BEAT_MS = 5 * 60_000;
 export const ONLINE_STALE_MS = 15 * 60_000;
 
-// A driver as a feed line shows them. crew: the crew tag ("NIGHTSHIFT") for house drivers (P7), else null.
+// A driver as a feed line shows them. crew: the crew tag ("ONE_CHANCE") for house drivers (P7), else null.
 // id null: the account was deleted (the race stays, the name doesn't link anywhere).
 export type FeedDriver = {
   readonly id: string | null;
   readonly name: string;
   readonly crew: string | null;
+  readonly rank?: Rank; // RANKINGS rows carry it: the badge beside the name
 };
 
 // "Viper beat Ghost · ¼ mile · 5.402 vs 5.511" or, when it was the quickest time of the day at that
@@ -116,7 +118,8 @@ export const parseFeedDriver = (v: unknown): FeedDriver | null => {
   if (!isRecord(v) || typeof v.name !== "string") return null;
   const id = v.id === null || typeof v.id === "string" ? v.id : undefined;
   const crew = v.crew === null || typeof v.crew === "string" ? v.crew : undefined;
-  return id === undefined || crew === undefined ? null : { id, name: v.name, crew };
+  const rank = parseRank(v.rank);
+  return id === undefined || crew === undefined ? null : { id, name: v.name, crew, ...(rank && { rank }) };
 };
 
 const parseEvent = (v: unknown): FeedEvent | null => {

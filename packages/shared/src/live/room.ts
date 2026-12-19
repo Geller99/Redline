@@ -58,7 +58,7 @@ export type LivePlayer = {
 
 // A crew driver's seat: who they ride with, how well they drive today, and when they'll tap READY.
 export type CrewSeat = {
-  readonly tag: string; // "NIGHTSHIFT"
+  readonly tag: string; // "ONE_CHANCE"
   readonly level: Difficulty; // the AI level this race runs at
   readonly readyAt: number | null; // set when the lobby opens
   readonly mood: CrewMood; // how they take a rematch (see crew.ts)

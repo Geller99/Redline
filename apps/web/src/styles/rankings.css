@@ -38,10 +38,24 @@
   color: #7f8ea8;
 }
 
+/* The name, then the rank badge and crew mark close behind it */
 .rank-name {
+  display: flex;
   flex: 1;
+  align-items: center;
+  gap: 7px;
   min-width: 0;
   font-weight: 800;
+}
+
+.rank-who {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rank-name .crew-mark {
+  margin-left: 0;
 }
 
 .rank-time {

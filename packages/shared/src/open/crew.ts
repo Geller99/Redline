@@ -15,7 +15,7 @@ import { LIVE_DISTANCES_M } from "../live/settings";
 import { OPEN_STAKES, openSettings, type OpenStake } from "./queues";
 
 // The house crews: about 200 drivers who step in when no human turns up in 14 s, and race each other
-// in cheap batches so the strip never sleeps. No "AI" label anywhere, just a crew tag ("⬢ NIGHTSHIFT").
+// in cheap batches so the strip never sleeps. No "AI" label anywhere, just their crew's emblem beside the name.
 // Each driver is a seeded AI racer in the sim, so phones, the server and replays all drive it the same way.
 // Crew drivers never race in private matches or for real money.
 
@@ -23,7 +23,7 @@ import { OPEN_STAKES, openSettings, type OpenStake } from "./queues";
 // the database rows and their race history hang off them, so they never change. The names people see
 // are in CREW_HANDLES, in the same order.
 const CREW_KEYS = {
-  NIGHTSHIFT: [
+  ONE_CHANCE: [
     "VIPER", "GHOST", "MIDNIGHT", "NOMAD", "RAVEN", "BANDIT", "COBRA", "DIESEL", "ECHO", "FURY", "GRIT", "HALO",
     "JINX", "KARMA", "LYNX", "MAKO", "NOVA", "ONYX", "PHANTOM", "QUASAR", "RIOT", "SABLE", "TORQUE", "UMBRA",
     "VANDAL"
@@ -37,27 +37,27 @@ const CREW_KEYS = {
     "TRACER", "TRIGGER", "VAPOR", "VENOM", "VERTIGO", "VORTEX", "WOLF", "ZEALOT", "ZODIAC", "ACID", "AXLE", "BOLT",
     "BRAKE"
   ],
-  BACKLOT: [
+  BURNING_RUBBER: [
     "CAMBER", "CARBON", "CLUTCH", "CRANK", "DAMPER", "FENDER", "GASKET", "GEARHEAD", "HEADER", "INTAKE", "KICKER",
     "LUGNUT", "MANIFOLD", "NEEDLE", "OCTANE", "PEDAL", "PITBOSS", "RADIAL", "ROTOR", "SHIFTER", "SPOILER", "STROKE",
     "TACH", "THROTTLE", "VALVE"
   ],
-  OVERPASS: [
+  MONEY_MOB: [
     "WHEELIE", "APEX", "BLAZE", "CINDER", "DUSK", "FLARE", "GLOW", "HAZE", "INFERNO", "LANTERN", "NEON", "NIGHTOWL",
     "ORBIT", "PRISM", "QUAKE", "RUMBLE", "SCORCH", "TEMPEST", "TWILIGHT", "ULTRAVIO", "ALLEY", "ASPHALT", "BRIDGE",
     "CANAL", "DOCKS"
   ],
-  GRAVEYARD: [
+  MONEY_SHIFTERS: [
     "FREEWAY", "GRID", "HARBOR", "JUNCTION", "KERB", "LOWLINE", "METRO", "OVERPASS", "PARKADE", "QUARRY", "RAMP",
     "SKYLINE", "TUNNEL", "UPTOWN", "VIADUCT", "WHARF", "YARD", "BADGER", "BISON", "CONDOR", "COYOTE", "DINGO",
     "FALCON", "FERRET", "GECKO"
   ],
-  DRYDOCK: [
+  BEARS: [
     "HORNET", "HYENA", "IBEX", "JACKAL", "KESTREL", "MAMBA", "MANTIS", "MARLIN", "OCELOT", "OSPREY", "PANTHER",
     "PUMA", "SCORPION", "SHRIKE", "SPARROW", "STINGRAY", "TIGER", "WASP", "WEASEL", "ARGO", "BENTO", "CAIRO",
     "DELTA", "ENIGMA", "FIESTA"
   ],
-  LOWTIDE: [
+  RC3: [
     "GAMBIT", "HUSTLE", "INDIGO", "JUNO", "KILO", "LIMA", "MAMBO", "NEXUS", "OMEGA", "PAPA", "QUEBEC", "ROMEO",
     "SIERRA", "UNIFORM", "VICTOR", "WHISKEY", "ZULU", "BOOMBOX", "CASSETTE", "DYNAMO", "FREQ", "GROOVE", "HYPE",
     "KNOCK", "LOOP"
@@ -67,7 +67,7 @@ const CREW_KEYS = {
 // What people see: handles like anyone would pick. Mostly plain names, some with numbers or lower case,
 // hardly any underscores (a list full of them reads as generated).
 const CREW_HANDLES: Readonly<Record<keyof typeof CREW_KEYS, readonly string[]>> = {
-  NIGHTSHIFT: [
+  ONE_CHANCE: [
     "Marcus", "Dre", "jaylen23", "Tasha", "kev44", "Rico", "NinaV", "bigmo", "Tyrell", "Ava", "DeShawn", "luism",
     "KJ3", "brooke9", "Omari", "Carter88", "Elijah", "Jazz", "MateoG", "tre5", "Kenji", "Rosa21", "Darnell", "VicT",
     "zay",
@@ -81,32 +81,48 @@ const CREW_HANDLES: Readonly<Record<keyof typeof CREW_KEYS, readonly string[]>> 
     "Tomas", "kayla", "jb77", "Zion", "Ivan", "Monique", "Deon5", "hana", "Rafael", "beck23", "Tariq", "Lena", "Cole",
     "Yusuf8", "miajay", "Darius", "domt", "Keisha", "Paulo", "Rook3", "Aaliyah", "Nico44", "trav", "Ingrid", "Booker",
   ],
-  BACKLOT: [
+  BURNING_RUBBER: [
     "Jamal", "ellie", "Chuy", "Marco9", "ShayD", "wes1987", "Kiara", "Javi", "Ozzie", "Tanya", "Rashad", "mikeyg",
     "Zara1", "Bennie", "Luca77", "Jade", "Raul", "NateO", "Sienna", "Emeka", "cruz5", "Dani", "Lamar2", "Ines",
     "Gus88",
   ],
-  OVERPASS: [
+  MONEY_MOB: [
     "kwame", "Riley7", "tiob", "Selena", "AndyK", "Marcy", "jojo23", "Haruto", "Bianca", "Rell", "Fatima", "BigLou",
     "Ezra", "Tasia", "Pablo", "Kyrie", "mona", "RJ44", "Soren", "Keke", "Diego", "Shonda", "Felix3", "Ayo", "Vince55",
   ],
-  GRAVEYARD: [
+  MONEY_SHIFTERS: [
     "Corey", "Lupe", "Hassan", "deedee", "Kai88", "Renata", "Smitty", "Ola7", "Brandon", "Ximena", "JaeK", "Petra",
     "Ronnie5", "Imran", "tiff", "Hugo", "MoAli", "Gianna", "Bo22", "Chidi", "Lacey", "Arturo", "Zeke1", "Noor",
     "Kaden",
   ],
-  DRYDOCK: [
+  BEARS: [
     "Ramon", "Kelsey", "Tunde", "Vlad23", "Ari", "Destiny", "Rocco", "juju9", "Samir", "Effie", "Marcel", "Cece",
     "Hank77", "Yara", "Omar_T", "Lexi", "Bruno5", "Ngozi", "Ace44", "Talia", "Mikael", "Gio", "Kat12", "Ezekiel",
     "Dot",
   ],
-  LOWTIDE: [
+  RC3: [
     "slyj", "Rina", "Freddy8", "Ama", "Teo", "Shaq", "viv99", "Joaquin", "Lola", "Dex", "Kemi22", "Ruben", "Cass",
     "Jalen", "Mika", "Tonio", "Sade7", "Wade", "Ifeoma", "lil_tay", "Stefan", "Coco88", "Rome", "Tamika", "Jett2",
   ],
 };
 
 export type CrewTag = keyof typeof CREW_KEYS;
+
+// What each crew is called (the tag is what's saved: users.crew).
+export const CREW_NAMES: Readonly<Record<CrewTag, string>> = {
+  ONE_CHANCE: "One Chance",
+  DEADLINE: "Deadline",
+  REDEYE: "Red Eye",
+  BURNING_RUBBER: "Burning Rubber",
+  MONEY_MOB: "Money Mob",
+  MONEY_SHIFTERS: "Money Shifters",
+  BEARS: "Bears",
+  RC3: "RC3",
+};
+
+// The Money Shifters are the house's best: always at the top of the scale, driving at "legend".
+// They only turn up for WANTED drivers (see pickCrew), and they almost never lose.
+export const BOSS_CREW: CrewTag = "MONEY_SHIFTERS";
 
 export type CrewDriver = {
   readonly id: string;
@@ -141,8 +157,8 @@ export const CREW: readonly CrewDriver[] = (Object.keys(CREW_KEYS) as CrewTag[])
       name: CREW_HANDLES[crew][i] ?? key,
       crew,
       // Strong by default: most sit at sport to underground, a few drift down to street on a cold week.
-      base: 1.1 + unit(`${key}:base`) * 1.9,
-      swing: 0.25 + unit(`${key}:swing`) * 0.5,
+      base: crew === BOSS_CREW ? 3.4 : 1.1 + unit(`${key}:base`) * 1.9,
+      swing: crew === BOSS_CREW ? 0 : 0.25 + unit(`${key}:swing`) * 0.5, // the boss crew never has a cold week
       periodDays: 9 + Math.floor(unit(`${key}:period`) * 22),
       phase: unit(`${key}:phase`),
       mood: moodOf(unit(`${id}:mood`)),
@@ -162,9 +178,9 @@ const DAY_MS = 86_400_000;
 export const crewSkill = (d: CrewDriver, now: number): number =>
   d.base + d.swing * Math.sin(2 * Math.PI * (now / DAY_MS / d.periodDays + d.phase));
 
-// The sim's AI level they drive at right now.
+// The sim's AI level they drive at right now. The boss crew is always at legend.
 export const crewLevel = (d: CrewDriver, now: number): Difficulty =>
-  AI_LEVELS[Math.min(3, Math.max(0, Math.round(crewSkill(d, now))))] ?? "sport";
+  d.crew === BOSS_CREW ? "legend" : AI_LEVELS[Math.min(3, Math.max(0, Math.round(crewSkill(d, now))))] ?? "sport";
 
 // Their favourite car in a tier: always the same one.
 export const crewCar = (d: CrewDriver, tier: Tier): string => {
@@ -179,8 +195,9 @@ const NEAR = 0.6;
 
 // A crew driver for you from the free ones: near your rank if any are, otherwise anyone. roll: 0 … 1.
 export const pickCrew = (pool: readonly CrewDriver[], rank: Rank, now: number, roll: number): CrewDriver | null => {
-  const near = pool.filter((d) => Math.abs(crewSkill(d, now) - RANK_TARGET[rank]) <= NEAR);
-  const from = near.length > 0 ? near : pool;
+  const open = rank === "WANTED" ? pool : pool.filter((d) => d.crew !== BOSS_CREW); // the boss crew only meets WANTED
+  const near = open.filter((d) => Math.abs(crewSkill(d, now) - RANK_TARGET[rank]) <= NEAR);
+  const from = near.length > 0 ? near : open;
   return from[Math.min(from.length - 1, Math.floor(roll * from.length))] ?? null;
 };
 

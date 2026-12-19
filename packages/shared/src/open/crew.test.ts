@@ -7,6 +7,7 @@ import { simulateRace } from "../sim/race";
 import {
   AI_LEVELS,
   CREW,
+  BOSS_CREW,
   crewAfterRace,
   crewCar,
   crewOnAsk,
@@ -33,10 +34,10 @@ describe("the crews", () => {
     }
   });
 
-  it("skill drifts over the weeks, always on the sim's four AI levels", () => {
+  it("skill drifts over the weeks on the sim's four AI levels; the boss crew stays at legend", () => {
     const moved = CREW.filter((d) => {
       const levels = new Set(Array.from({ length: 60 }, (_, day) => crewLevel(d, day * DAY)));
-      for (const l of levels) expect(AI_LEVELS).toContain(l);
+      for (const l of levels) expect(d.crew === BOSS_CREW ? ["legend"] : AI_LEVELS).toContain(l); // the boss crew sits at legend
       return levels.size > 1;
     });
     expect(moved.length).toBeGreaterThan(100);
@@ -70,6 +71,16 @@ describe("the crews", () => {
     expect(crewAfterRace("once", 2, true, "s", 0)).toMatchObject({ offerAt: null });
     expect(crewAfterRace("quiet", 1, false, "s", 0).leaveAt).not.toBeNull();
     expect(crewOnAsk("decline", { offerAt: null, leaveAt: null }, "s", 0).offerAt).toBeNull();
+  });
+
+  it("the Money Shifters: always legend, and they only ever meet WANTED drivers", () => {
+    const boss = CREW.filter((d) => d.crew === BOSS_CREW);
+    expect(boss).toHaveLength(25);
+    for (const day of [0, 10, 30]) for (const d of boss) expect(crewLevel(d, day * DAY)).toBe("legend");
+    for (const rank of ["ROOKIE", "HOTSHOT", "KINGPIN", "OUTLAW"] as const) {
+      for (let roll = 0; roll < 1; roll += 0.05) expect(pickCrew(boss, rank, 0, roll)).toBeNull(); // nobody else gets them
+    }
+    expect(pickCrew(boss, "WANTED", 0, 0.5)?.crew).toBe(BOSS_CREW);
   });
 
   it("picks a crew driver near your rank when one is free", () => {

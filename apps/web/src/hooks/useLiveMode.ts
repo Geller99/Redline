@@ -17,12 +17,33 @@ type LiveMode = {
   readonly cancelLeave: () => void;
 };
 
+// LIVE stays on across a refresh: the choice is remembered on this device. Storage can be missing or
+// blocked (private mode), so every read and write is wrapped; then it simply starts off, as before.
+const LIVE_KEY = "redline.live";
+export const rememberedLive = (): boolean => {
+  try {
+    return localStorage.getItem(LIVE_KEY) === "1";
+  } catch {
+    return false;
+  }
+};
+const rememberLive = (live: boolean): void => {
+  try {
+    localStorage.setItem(LIVE_KEY, live ? "1" : "0");
+  } catch {
+    // nothing to do: it just won't be remembered
+  }
+};
+
 export const useLiveMode = create<LiveMode>()((set) => ({
-  live: false,
+  live: false, // useLiveResume switches it on at start when it was on last time
   dialog: null,
   joinCode: "",
   confirmingLeave: false,
-  setLive: (live) => set({ live, dialog: null }),
+  setLive: (live) => {
+    rememberLive(live);
+    set({ live, dialog: null });
+  },
   openDialog: (step, joinCode) => set((s) => ({ dialog: step, joinCode: joinCode ?? s.joinCode })),
   closeDialog: () => set({ dialog: null }),
   askLeave: () => set({ confirmingLeave: true }),

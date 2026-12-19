@@ -369,7 +369,7 @@ describe("P7: open rooms and crew seats", () => {
   const OPEN = { ...SETTINGS, stake: 50, open: true } as const;
   const crewAs = (mood: CrewMood): Joining => ({
     playerId: "crew_viper", name: "Rico", carId: "mustang-gt", credits: 1000, garage: {}, rankRaces: [],
-    crew: { tag: "NIGHTSHIFT", level: "elite", readyAt: null, mood, races: 0, offerAt: null, leaveAt: null },
+    crew: { tag: "ONE_CHANCE", level: "elite", readyAt: null, mood, races: 0, offerAt: null, leaveAt: null },
   });
   const viper = crewAs("once");
   const openRoom = () => createRoom("50001", OPEN, 0);
@@ -398,7 +398,7 @@ describe("P7: open rooms and crew seats", () => {
 
   it("the room shows the crew tag; a person has none", () => {
     const room = stepRoom(crewLobby(), say("havoc", { type: "unready" }), 1200).out.find((o) => o.msg.type === "room")?.msg;
-    expect(room).toMatchObject({ room: { players: [{ crew: "NIGHTSHIFT" }, { crew: null }] } });
+    expect(room).toMatchObject({ room: { players: [{ crew: "ONE_CHANCE" }, { crew: null }] } });
   });
 
   it("a crew seat sends no heartbeats and never quits for it", () => {
