@@ -1,4 +1,5 @@
 export type { BodyStyle, CarProfile, Drivetrain, Tier, Transmission, TransmissionKind } from "./cars/types";
+export { CAR_HP, carHp } from "./cars/specs";
 export { roster } from "./cars/roster";
 export { createRng } from "./sim/rng";
 export { COUNTDOWN_SECONDS, isValidLog, type InputLog, type InputType, type RaceInput } from "./sim/inputs";
@@ -259,6 +260,7 @@ export {
   addNotice,
   bestPath,
   checkRun,
+  runAccuracy,
   ghostSetup,
   liveNotices,
   parseBestNotice,
@@ -325,6 +327,11 @@ export {
 
 // P9: link previews (the words; the Worker draws the pictures).
 export {
+  PAINTS,
+  cardArtPath,
+  paintOf,
+  parsePaint,
+  randomPaint,
   CARD_H,
   CARD_W,
   COVER_PATH,
@@ -335,6 +342,5 @@ export {
   escapeHtml,
   inviteMeta,
   profileMeta,
-  type InviteTerms,
   type LinkMeta,
 } from "./og/meta";

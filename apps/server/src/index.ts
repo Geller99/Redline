@@ -25,7 +25,7 @@ app.get("/api/health", (c) => c.json({ ok: true, time: new Date().toISOString() 
 
 app.route("/api/auth", authRoutes); // sign-in, /me, driver names
 app.route("/api/rooms", roomRoutes); // live rooms
-app.route("/api/match", matchRoutes); // open matchmaking: FIND RACE, the 20 s search, CANCEL
+app.route("/api/match", matchRoutes); // open matchmaking: FIND RACE, the 15 s search, CANCEL
 app.route("/api/garage", garageRoutes); // the live garage: the car check's condition and repairs
 app.route("/api/players", playerRoutes); // profiles, follows, challenges, your hub socket
 app.route("/api/feed", feedRoutes); // the FEED tab: ON THE STRIP and the online count

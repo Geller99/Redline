@@ -7,6 +7,7 @@ import {
   addNotice,
   bestPath,
   checkRun,
+  runAccuracy,
   ghostSetup,
   liveNotices,
   parseBestNotice,
@@ -138,5 +139,14 @@ describe("FOR YOU tries", () => {
     const n = notice("a", 300);
     expect(parseBestNotice(JSON.parse(JSON.stringify(n)))).toEqual(n);
     expect(parseBestNotice({ ...n, beat: "yes" })).toBeNull();
+  });
+  it("a run's accuracy: its shifts and launch, 0–100, the same every time", () => {
+    const best = ghost();
+    const a = runAccuracy(best);
+    expect(a).not.toBeNull();
+    expect(a!).toBeGreaterThanOrEqual(0);
+    expect(a!).toBeLessThanOrEqual(100);
+    expect(runAccuracy(best)).toBe(a);
+    expect(runAccuracy({ ...best, carId: "no-such-car" })).toBeNull();
   });
 });

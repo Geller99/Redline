@@ -21,7 +21,7 @@ type RaceTabProps = {
 
 // RACE (TabRace, DeskRace, OpenPick): the same on a phone and in the desktop left panel. Your car,
 // PRIVATE MATCH | OPEN MATCH, the terms, then START GAME (private: SETTINGS opens distance, difficulty, entry)
-// or 50 | 100 CR and FIND RACE (open: ¼ mile, your car's tier, a human in 20 s or a crew driver).
+// or 50 | 100 CR and FIND RACE (open: ¼ mile, your car's tier, a human in 15 s or a crew driver).
 // A worn car gets the car check first (the parent swaps it in). BEAT MY RUN opens your link (BestShare);
 // it's greyed out until you have a live ¼ mile time to race.
 export const RaceTab = ({ session }: RaceTabProps) => {

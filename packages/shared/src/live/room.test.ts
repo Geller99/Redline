@@ -1,3 +1,4 @@
+import type { CrewMood } from "../open/crew";
 import { describe, expect, it } from "vitest";
 import { roster } from "../cars/roster";
 import { OPEN_JOIN_MS } from "../open/queues";
@@ -366,15 +367,16 @@ describe("V2: lag, ranks and the race record", () => {
 describe("P7: open rooms and crew seats", () => {
   // An open sport room at 50 CR. The Matchmaker seats Viper (crew) first, then Havoc joins.
   const OPEN = { ...SETTINGS, stake: 50, open: true } as const;
-  const viper: Joining = {
-    playerId: "crew_viper", name: "VIPER", carId: "mustang-gt", credits: 1000, garage: {}, rankRaces: [],
-    crew: { tag: "NIGHTSHIFT", level: "elite", readyAt: null },
-  };
+  const crewAs = (mood: CrewMood): Joining => ({
+    playerId: "crew_viper", name: "Rico", carId: "mustang-gt", credits: 1000, garage: {}, rankRaces: [],
+    crew: { tag: "NIGHTSHIFT", level: "elite", readyAt: null, mood, races: 0, offerAt: null, leaveAt: null },
+  });
+  const viper = crewAs("once");
   const openRoom = () => createRoom("50001", OPEN, 0);
-  const crewLobby = () => run(openRoom(), [join(viper), 0], [join(havoc), 1000]).room!;
+  const crewLobby = (who: Joining = viper) => run(openRoom(), [join(who), 0], [join(havoc), 1000]).room!;
   const crewReadyAt = (r: Room) => r.players.find((p) => p.crew)?.crew?.readyAt ?? 0;
-  const crewRacing = () => {
-    const r = crewLobby();
+  const crewRacing = (who: Joining = viper) => {
+    const r = crewLobby(who);
     return run(r, [say("havoc", { type: "ready" }), 1500], [{ kind: "tick" }, crewReadyAt(r)]).room!;
   };
 
@@ -417,15 +419,59 @@ describe("P7: open rooms and crew seats", () => {
     expect(havocNow.rankRaces.at(-1)).toEqual({ won: false, vsCrew: true });
     expect(havocNow.credits).toBe(1000 - 50 + crewLossRefund(50));
     expect(step.out.filter((o) => o.to === "crew_viper")).toEqual([]); // nobody to send it to
-    expect(step.room!.players.find((p) => p.crew)?.rematch).toBe(true); // up for another go
+    expect(step.room!.players.find((p) => p.crew)?.rematch).toBe(false); // no instant offer: a person reads the result first
     expect(step.records[0]?.entries.map((e) => [e.ai, e.vsCrew])).toEqual([["elite", false], [null, true]]);
   });
 
-  it("beating a crew driver pays the whole pot; its rematch offer means yours starts the next race", () => {
-    const r = crewRacing();
-    const done = stepRoom(r, { kind: "raceOver", outcome: { winner: 1, timesS: [6.9, 6.4], marginM: 12, wear: [{ engine: 1, tires: 1 }, { engine: 1, tires: 1 }] } }, 20_000);
+  const OVER = { kind: "raceOver", outcome: { winner: 1, timesS: [6.9, 6.4], marginM: 12, wear: [{ engine: 1, tires: 1 }, { engine: 1, tires: 1 }] } } as const;
+  const crewOf = (r: Room) => r.players.find((p) => p.crew)!;
+
+  it("beating a crew driver pays the whole pot", () => {
+    const done = stepRoom(crewRacing(), OVER, 20_000);
     expect(done.room!.players.find((p) => p.playerId === "havoc")!.credits).toBe(1000 - 50 + potFor(50));
-    expect(stepRoom(done.room!, say("havoc", { type: "rematch" }), 21_000).room?.phase).toBe("racing");
+  });
+
+  it("'once': offers one rematch a few seconds in, then walks after the next race", () => {
+    const done = stepRoom(crewRacing(), OVER, 20_000).room!;
+    const offerAt = crewOf(done).crew!.offerAt!;
+    expect(offerAt).toBeGreaterThanOrEqual(22_000);
+    expect(nextAlarm(done)).toBe(offerAt);
+    const offered = stepRoom(done, { kind: "tick" }, offerAt).room!;
+    expect(crewOf(offered).rematch).toBe(true);
+    const again = stepRoom(offered, say("havoc", { type: "rematch" }), offerAt + 500).room!;
+    expect(again.phase).toBe("racing");
+    const second = stepRoom(again, OVER, offerAt + 20_000).room!;
+    expect(crewOf(second).crew!.offerAt).toBeNull();
+    const walk = stepRoom(second, { kind: "tick" }, crewOf(second).crew!.leaveAt!);
+    expect(walk.room).toBeNull();
+    expect(types(walk, "havoc")).toEqual(["notice", "closed"]);
+  });
+
+  it("'quiet': never asks, but takes yours after a beat", () => {
+    const done = stepRoom(crewRacing(crewAs("quiet")), OVER, 20_000).room!;
+    expect(crewOf(done).crew).toMatchObject({ offerAt: null, leaveAt: null });
+    const asked = stepRoom(done, say("havoc", { type: "rematch" }), 30_000).room!;
+    const takeAt = crewOf(asked).crew!.offerAt!;
+    expect(takeAt).toBeGreaterThan(30_000);
+    expect(stepRoom(asked, { kind: "tick" }, takeAt).room?.phase).toBe("racing");
+  });
+
+  it("'decline': turns your rematch down and leaves", () => {
+    const done = stepRoom(crewRacing(crewAs("decline")), OVER, 20_000).room!;
+    const asked = stepRoom(done, say("havoc", { type: "rematch" }), 30_000).room!;
+    const crew = crewOf(asked).crew!;
+    expect(crew.offerAt).toBeNull();
+    expect(stepRoom(asked, { kind: "tick" }, crew.leaveAt!).room).toBeNull();
+  });
+
+  it("'flake': offers, then leaves if you don't take it", () => {
+    const done = stepRoom(crewRacing(crewAs("flake")), OVER, 20_000).room!;
+    const { offerAt, leaveAt } = crewOf(done).crew!;
+    expect(leaveAt!).toBeGreaterThan(offerAt!);
+    const offered = stepRoom(done, { kind: "tick" }, offerAt!).room!;
+    expect(crewOf(offered).rematch).toBe(true);
+    expect(nextAlarm(offered)).toBe(leaveAt);
+    expect(stepRoom(offered, { kind: "tick" }, leaveAt!).room).toBeNull();
   });
 
   it("anyone leaving an open room closes it for both: no waiting for a new driver", () => {

@@ -163,7 +163,9 @@ export const RaceCanvas = (props: RaceCanvasProps) => {
       const rivalIsAi = run.racers[opponentIndex]?.racer.kind === "ai";
       const rivalGhost = remote !== undefined && remote !== null && run.green && opponent?.finishTimeS === null && !rivalIsAi
         && Date.now() - remote.lastHeardAt() > GHOST_AFTER_MS;
-      drawFrame(ctx, run, playerIndex, layout, screen, clockS, fx, { waiting, lineCue, tag, sheetOpen: coveredPx > 0, rivalGhost, ghost, labels, spectate });
+      // GapCam: the mark shows only while the recorder is really filming this race (not on a browser that can't).
+      const gapCam = useClip.getState().status === "recording";
+      drawFrame(ctx, run, playerIndex, layout, screen, clockS, fx, { waiting, lineCue, tag, sheetOpen: coveredPx > 0, rivalGhost, ghost, labels, spectate, gapCam });
       const sound = soundRef.current;
       const cues = fx.sounds.splice(0); // take this frame's cues and empty the queue
       if (sound && waiting) silenceEngines(sound);

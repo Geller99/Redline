@@ -115,7 +115,7 @@ export const drawFrame = (
 
   // Pass 2, the overlay: plain CSS pixels, so text stays the same size on any screen.
   ctx.setTransform(screen.dpr, 0, 0, screen.dpr, 0, 0);
-  drawHud(ctx, run, player, rival, screen, overlay);
+  drawHud(ctx, run, player, rival, screen, overlay, clockS);
   // On phones the results sheet shows VICTORY or DEFEAT big, so the canvas doesn't repeat it.
   const verdictInSheet = overlay.sheetOpen && isRaceOver(run);
   const notice = verdictInSheet ? null : fx.notice ?? (overlay.waiting ? lineNotice(run.setup.finishM) : null);

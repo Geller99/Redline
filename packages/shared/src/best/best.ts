@@ -71,6 +71,20 @@ export const checkRun = (best: BestRun, carId: string, taps: InputLog): RunCheck
   return { timeS, beat: timeS < best.timeS, marginS: best.timeS - timeS };
 };
 
+// How clean their run was: every shift's score and the launch's, averaged (0–100), replayed from their taps.
+// The same measure as the result screen's accuracy. Null: the run can't be replayed (an unknown car).
+export const runAccuracy = (best: BestRun): number | null => {
+  try {
+    const final = simulateRace(ghostSetup(best, best.carId)).racers[1]?.final;
+    if (!final) return null;
+    const scores = final.shifts.map((s) => s.score);
+    const launch = final.launchResult?.score ?? 0;
+    return Math.round((scores.reduce((t, s) => t + s, 0) + launch) / (scores.length + 1));
+  } catch {
+    return null;
+  }
+};
+
 // ── POST /api/best/:name/runs: a finished try ──
 
 export type BestRunRequest = {

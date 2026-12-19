@@ -6,7 +6,7 @@ import { useCarCheck } from "./useCarCheck";
 import { useLiveRoom } from "./useLiveRoom";
 
 // Open matchmaking on the phone: the RACE tab's PRIVATE MATCH | OPEN MATCH toggle and stake,
-// then FIND RACE → the 20 s search (OpenSearch) → a room code → join it like any other room.
+// then FIND RACE → the 15 s search (OpenSearch) → a room code → join it like any other room.
 
 export type MatchMode = "private" | "open";
 export type MatchError = "cant_afford" | "network";
@@ -17,7 +17,7 @@ export type Search = {
   readonly stake: OpenStake;
   readonly carId: string;
   readonly condition: Condition | null; // null until the garage answers
-  readonly endsAt: number; // Date.now() time the 20 s run out (the bar and 0:12 count down to it)
+  readonly endsAt: number; // Date.now() time the 15 s run out (the bar and 0:12 count down to it)
 };
 
 type MatchmakingState = {

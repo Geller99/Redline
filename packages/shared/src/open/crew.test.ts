@@ -7,7 +7,9 @@ import { simulateRace } from "../sim/race";
 import {
   AI_LEVELS,
   CREW,
+  crewAfterRace,
   crewCar,
+  crewOnAsk,
   crewLevel,
   crewMatches,
   crewRace,
@@ -47,6 +49,27 @@ describe("the crews", () => {
       expect(roster.find((c) => c.id === car)?.tier).toBe(tier);
       expect(crewCar(d, tier)).toBe(car);
     }
+  });
+
+  it("names read like people's handles, not one shouting list", () => {
+    const shouting = CREW.filter((d) => d.name === d.name.toUpperCase());
+    expect(shouting.length).toBeLessThan(10);
+    expect(CREW.filter((d) => /\d/.test(d.name)).length).toBeGreaterThan(40);
+    expect(CREW.find((d) => d.id === "crew_viper")?.name).toBe("marcus7"); // ids never change
+  });
+
+  it("four moods, spread across the crews", () => {
+    const moods = new Map<string, number>();
+    for (const d of CREW) moods.set(d.mood, (moods.get(d.mood) ?? 0) + 1);
+    expect([...moods.keys()].sort()).toEqual(["decline", "flake", "once", "quiet"]);
+    for (const n of moods.values()) expect(n).toBeGreaterThan(20);
+  });
+
+  it("after a race: 'once' offers then walks next time; broke drivers just go", () => {
+    expect(crewAfterRace("once", 1, true, "s", 0).offerAt).not.toBeNull();
+    expect(crewAfterRace("once", 2, true, "s", 0)).toMatchObject({ offerAt: null });
+    expect(crewAfterRace("quiet", 1, false, "s", 0).leaveAt).not.toBeNull();
+    expect(crewOnAsk("decline", { offerAt: null, leaveAt: null }, "s", 0).offerAt).toBeNull();
   });
 
   it("picks a crew driver near your rank when one is free", () => {

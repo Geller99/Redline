@@ -137,7 +137,7 @@ In the game, DELETE ACCOUNT is only at the bottom of PRIVACY & TERMS.
 ## Open matchmaking
 
 One `Matchmaker` Durable Object (`idFromName("global")`) holds the 6 queues (tier × 50/100 CR). `POST /api/match`
-joins one; a person already waiting gets a room with you at once. After 20 s its alarm seats a crew driver near your
+joins one; a person already waiting gets a room with you at once. After 15 s its alarm seats a crew driver near your
 rank in a fresh open room. The phone polls `GET /api/match` each second until it has a code, then joins like any room.
 The queue rules are pure functions in `packages/shared/src/open/queues.ts`; the crews are in `open/crew.ts`.
 

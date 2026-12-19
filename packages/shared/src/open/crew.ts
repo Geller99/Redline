@@ -13,13 +13,15 @@ import { MAX_RACE_S } from "../sim/race";
 import { createRng } from "../sim/rng";
 import { OPEN_STAKES, openSettings, type OpenStake } from "./queues";
 
-// The house crews: about 200 drivers who step in when no human turns up in 20 s, and race each other
+// The house crews: about 200 drivers who step in when no human turns up in 15 s, and race each other
 // in cheap batches so the strip never sleeps. No "AI" label anywhere, just a crew tag ("⬢ NIGHTSHIFT").
 // Each driver is a seeded AI racer in the sim, so phones, the server and replays all drive it the same way.
 // Crew drivers never race in private matches or for real money.
 
-// Eight crews of 25. A crew driver's id is "crew_" + the name in lower case.
-const CREW_NAMES = {
+// Eight crews of 25. These keys are the drivers' ids ("crew_" + key in lower case) from the first roster:
+// the database rows and their race history hang off them, so they never change. The names people see
+// are in CREW_HANDLES, in the same order.
+const CREW_KEYS = {
   NIGHTSHIFT: [
     "VIPER", "GHOST", "MIDNIGHT", "NOMAD", "RAVEN", "BANDIT", "COBRA", "DIESEL", "ECHO", "FURY", "GRIT", "HALO",
     "JINX", "KARMA", "LYNX", "MAKO", "NOVA", "ONYX", "PHANTOM", "QUASAR", "RIOT", "SABLE", "TORQUE", "UMBRA",
@@ -61,7 +63,51 @@ const CREW_NAMES = {
   ],
 } as const;
 
-export type CrewTag = keyof typeof CREW_NAMES;
+// What people see: handles like anyone would pick, with numbers, underscores and mixed case.
+const CREW_HANDLES: Readonly<Record<keyof typeof CREW_KEYS, readonly string[]>> = {
+  NIGHTSHIFT: [
+    "marcus7", "Dre_K", "jaylen23", "Tasha", "kev_44", "Rico", "Nina_V", "big_mo", "Tyrell02", "Ava_R", "DeShawn",
+    "luis_m", "KJ_3", "brooke9", "Omari", "Carter88", "eli_rx", "Jazz", "Mateo_G", "tre5", "Kenji", "Rosa_21",
+    "Darnell", "Vic_T", "zay_00",
+  ],
+  DEADLINE: [
+    "Priya", "Jordan3", "malik_j", "Sofia_b", "Trey88", "cam_r", "Leon", "Imani_7", "dmitri", "Bri_22", "Andre",
+    "Jules_k", "Kofi", "Marisol", "ty_1", "Gabe45", "Sasha", "jrod", "Nadia_m", "Quinn", "Hector9", "lex_99", "Amara",
+    "Wes_T", "reggie",
+  ],
+  REDEYE: [
+    "Tomas", "Kayla_s", "jb_77", "Zion", "Ivan_r", "Monique", "Deon_5", "hana", "Rafael", "beck_23", "Tariq",
+    "Lena_x", "Cole_V", "Yusuf_8", "Mia_jay", "Darius", "dom_t", "Keisha", "Paulo", "Rook_3", "Aaliyah", "Nico_44",
+    "trav", "Ingrid", "Booker",
+  ],
+  BACKLOT: [
+    "jamal_r", "Ellie_k", "Chuy", "Marco_9", "Shay_D", "wes1987", "Kiara", "Javi_r", "Ozzie", "Tanya_b", "Rashad",
+    "mikey_g", "Zara_1", "Bennie", "Luca_77", "Jade_t", "Raul", "Nate_O", "Sienna", "Emeka_k", "cruz_5", "Dani",
+    "Lamar_2", "Ines", "Gus_88",
+  ],
+  OVERPASS: [
+    "kwame", "Riley_7", "tio_b", "Selena", "Andy_K", "Marcy", "Jojo_23", "Haruto", "Bianca", "Ty_Rell", "Fatima",
+    "Big_Lou", "Ezra_9", "Tasia", "Pablo_r", "Kyrie", "Mona_l", "RJ_44", "Soren", "Keke", "Diego_v", "Shonda",
+    "Felix_3", "Ayo", "Vince55",
+  ],
+  GRAVEYARD: [
+    "Corey_b", "Lupe", "Hassan", "Dee_dee", "Kai_88", "Renata", "Smitty", "Ola_7", "Brandon", "Ximena", "Jae_k",
+    "Petra", "Ronnie_5", "Imran", "Tiff_m", "Hugo", "Mo_Ali", "Gianna", "Bo_22", "Chidi", "Lacey_r", "Arturo",
+    "Zeke1", "Noor", "Kaden_v",
+  ],
+  DRYDOCK: [
+    "Ramon_g", "Kelsey", "Tunde", "Vlad_23", "Ari_s", "Destiny", "Rocco", "Juju_9", "Samir", "Effie_r", "Marcel",
+    "Cece_b", "Hank_77", "Yara", "Omar_t", "Lexi", "Bruno_5", "Ngozi", "Ace_44", "Talia", "Mikael", "Gio_r", "Kat_12",
+    "Ezekiel", "Dot_3",
+  ],
+  LOWTIDE: [
+    "Sly_j", "Rina", "Freddy_8", "Ama", "Teo_r", "Shaq", "Viv_99", "Joaquin", "Lola_k", "Dex", "Kemi_22", "Ruben_v",
+    "Cass", "Jalen_O", "Mika", "Tonio", "Sade_7", "Wade", "Ifeoma", "lil_tay", "Stefan", "Coco_88", "Rome", "Tamika",
+    "Jett_2",
+  ],
+};
+
+export type CrewTag = keyof typeof CREW_KEYS;
 
 export type CrewDriver = {
   readonly id: string;
@@ -71,7 +117,15 @@ export type CrewDriver = {
   readonly swing: number; // how far the drift moves it, either way
   readonly periodDays: number; // one full drift up and back down
   readonly phase: number; // where in that drift they start (0 … 1)
+  readonly mood: CrewMood; // how they take a rematch
 };
+
+// How a crew driver takes a rematch, so they don't all act like the same bot:
+// once: offers one rematch, then moves on. quiet: never asks, but takes yours.
+// decline: never asks and turns yours down. flake: offers, then leaves if you don't jump on it.
+export type CrewMood = "once" | "quiet" | "decline" | "flake";
+
+const moodOf = (u: number): CrewMood => (u < 0.35 ? "once" : u < 0.6 ? "quiet" : u < 0.8 ? "decline" : "flake");
 
 // FNV-1a: a stable number from a string, scaled to 0 … 1. Every crew "personality" comes from its name.
 const unit = (s: string): number => {
@@ -80,16 +134,21 @@ const unit = (s: string): number => {
   return (h >>> 0) / 4294967296;
 };
 
-export const CREW: readonly CrewDriver[] = (Object.keys(CREW_NAMES) as CrewTag[]).flatMap((crew) =>
-  CREW_NAMES[crew].map((name) => ({
-    id: `crew_${name.toLowerCase()}`,
-    name,
-    crew,
-    base: 0.3 + unit(`${name}:base`) * 2.4,
-    swing: 0.3 + unit(`${name}:swing`) * 0.6,
-    periodDays: 9 + Math.floor(unit(`${name}:period`) * 22),
-    phase: unit(`${name}:phase`),
-  })),
+export const CREW: readonly CrewDriver[] = (Object.keys(CREW_KEYS) as CrewTag[]).flatMap((crew) =>
+  CREW_KEYS[crew].map((key, i) => {
+    const id = `crew_${key.toLowerCase()}`;
+    return {
+      id,
+      name: CREW_HANDLES[crew][i] ?? key,
+      crew,
+      // Strong by default: most sit at sport to underground, a few drift down to street on a cold week.
+      base: 1.1 + unit(`${key}:base`) * 1.9,
+      swing: 0.25 + unit(`${key}:swing`) * 0.5,
+      periodDays: 9 + Math.floor(unit(`${key}:period`) * 22),
+      phase: unit(`${key}:phase`),
+      mood: moodOf(unit(`${id}:mood`)),
+    };
+  }),
 );
 
 export const isCrewId = (id: string): boolean => id.startsWith("crew_");
@@ -114,16 +173,47 @@ export const crewCar = (d: CrewDriver, tier: Tier): string => {
   return cars[Math.floor(unit(`${d.id}:${tier}`) * cars.length)] ?? cars[0] ?? "";
 };
 
-// Where each rank's opponent should sit on the skill scale: a rookie meets street and sport drivers,
-// a WANTED driver meets elite and underground.
-const RANK_TARGET: Readonly<Record<Rank, number>> = { ROOKIE: 0.5, HOTSHOT: 1, KINGPIN: 1.5, OUTLAW: 2, WANTED: 2.5 };
-const NEAR = 0.75;
+// Where each rank's opponent should sit on the skill scale: a rookie meets sport and elite drivers,
+// from KINGPIN up it's mostly elite and underground. You have to drive well to take their money.
+const RANK_TARGET: Readonly<Record<Rank, number>> = { ROOKIE: 1.4, HOTSHOT: 1.9, KINGPIN: 2.3, OUTLAW: 2.6, WANTED: 2.9 };
+const NEAR = 0.6;
 
 // A crew driver for you from the free ones: near your rank if any are, otherwise anyone. roll: 0 … 1.
 export const pickCrew = (pool: readonly CrewDriver[], rank: Rank, now: number, roll: number): CrewDriver | null => {
   const near = pool.filter((d) => Math.abs(crewSkill(d, now) - RANK_TARGET[rank]) <= NEAR);
   const from = near.length > 0 ? near : pool;
   return from[Math.min(from.length - 1, Math.floor(roll * from.length))] ?? null;
+};
+
+// ── After a race ──
+
+const between = (seed: string, minMs: number, maxMs: number): number => minMs + Math.floor(unit(seed) * (maxMs - minMs));
+
+// What a crew driver does when a race ends: offer a rematch at offerAt, leave at leaveAt (null: they don't).
+// races: how many they've run in this room, this one included. Broke: they just go.
+export type CrewPlan = { readonly offerAt: number | null; readonly leaveAt: number | null };
+export const crewAfterRace = (mood: CrewMood, races: number, canPay: boolean, seed: string, now: number): CrewPlan => {
+  if (!canPay) return { offerAt: null, leaveAt: now + between(`${seed}:broke`, 3000, 7000) };
+  switch (mood) {
+    case "once":
+      return races <= 1
+        ? { offerAt: now + between(`${seed}:offer`, 2000, 6000), leaveAt: null }
+        : { offerAt: null, leaveAt: now + between(`${seed}:leave`, 4000, 10_000) };
+    case "flake": {
+      const offerAt = now + between(`${seed}:offer`, 1500, 4500);
+      return { offerAt, leaveAt: offerAt + between(`${seed}:leave`, 5000, 9000) };
+    }
+    case "quiet":
+    case "decline":
+      return { offerAt: null, leaveAt: null }; // they wait for you; the room's 90 s still apply
+  }
+};
+
+// You asked for a rematch first. Taking it: offerAt; turning it down: leaveAt. A plan already set stands.
+export const crewOnAsk = (mood: CrewMood, plan: CrewPlan, seed: string, now: number): CrewPlan => {
+  if (plan.leaveAt !== null) return plan.offerAt === null ? plan : { ...plan, offerAt: Math.min(plan.offerAt, now + between(`${seed}:take`, 800, 2200)) };
+  if (mood === "decline") return { offerAt: null, leaveAt: now + between(`${seed}:no`, 1500, 4000) };
+  return { offerAt: now + between(`${seed}:take`, 800, 2200), leaveAt: null }; // a beat, like a person reading it
 };
 
 // How long a crew driver takes to tap READY in the lobby: 2 … 7 s, like a person would.

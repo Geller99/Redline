@@ -1,123 +1,111 @@
 import { ImageResponse } from "workers-og";
-import { CARD_H, CARD_W, RANK_COLORS, escapeHtml, roster, type Rank } from "@redline/shared";
+import { CARD_H, CARD_W } from "@redline/shared";
 
-// The per-link preview cards (OgInvite, OgBest, OgProfile), drawn at the edge: HTML in, a 1200 × 630 PNG out
-// (workers-og: satori lays it out, resvg paints it). Satori knows only flexbox, so every box is display:flex,
-// and only inline styles. Fonts are fetched from Google Fonts once per Worker instance.
+// The per-link preview cards, drawn at the edge on top of the night-race art (public/og/art-N.jpg, ten paint pairs: two cars,
+// wet road, the left side dark for words). HTML in, a 1200 × 630 PNG out (workers-og: satori lays it out,
+// resvg paints it). Satori rules: flexbox only, inline styles, and no HTML entities (they print as text),
+// so every word here is plain text and every name is cleaned to letters, digits and _.
+// Few numbers: the time on the road, and on Beat My Run the car's horsepower and how clean the run was.
 
-type Font = { name: string; data: ArrayBuffer; weight: 700 | 800 | 900; style: "normal" | "italic" };
+type Font = { name: string; data: ArrayBuffer; weight: 700 | 900; style: "normal" | "italic" };
 
 // Google Fonts answers a plain request (no browser User-Agent) with TrueType files, which satori can read.
-const loadFont = async (family: string, axis: string, weight: Font["weight"], style: Font["style"]): Promise<Font> => {
-  const css = await (await fetch(`https://fonts.googleapis.com/css2?family=${family.replace(/ /g, "+")}:${axis}`)).text();
+const loadFont = async (axis: string, weight: Font["weight"], style: Font["style"]): Promise<Font> => {
+  const css = await (await fetch(`https://fonts.googleapis.com/css2?family=Inter:${axis}`)).text();
   const url = /src: url\(([^)]+)\) format\('(?:opentype|truetype)'\)/.exec(css)?.[1];
-  if (!url) throw new Error(`No TrueType file for ${family}`);
-  return { name: family, data: await (await fetch(url)).arrayBuffer(), weight, style };
+  if (!url) throw new Error("No TrueType file for Inter");
+  return { name: "Inter", data: await (await fetch(url)).arrayBuffer(), weight, style };
 };
 
 let fonts: Promise<Font[]> | null = null;
 const cardFonts = (): Promise<Font[]> => {
-  fonts ??= Promise.all([
-    loadFont("Inter", "ital,wght@1,900", 900, "italic"), // headlines, the logo
-    loadFont("Inter", "wght@700", 700, "normal"), // body
-    loadFont("JetBrains Mono", "wght@800", 800, "normal"), // times, the address
-  ]).catch((err: unknown) => {
+  fonts ??= Promise.all([loadFont("ital,wght@1,900", 900, "italic"), loadFont("wght@700", 700, "normal")]).catch((err: unknown) => {
     fonts = null; // try again on the next card
     throw err;
   });
   return fonts;
 };
 
-// ── The pieces every card shares ──
+// Driver names are already letters, digits and _; this keeps it that way whatever arrives.
+const clean = (name: string): string => name.replace(/[^A-Za-z0-9_]/g, "").slice(0, 12);
 
-const LOGO = (px: number) =>
-  `<div style="display:flex;font-family:Inter;font-style:italic;font-weight:900;font-size:${px}px;letter-spacing:-1.5px"><span>RED</span><span style="color:#ff526b">LINE</span></div>`;
+// Where the two cars sit in the art (1200 × 630): the silver car is "You", the red car is theirs.
+const SILVER = { x: 740, top: 250 };
+const RED = { x: 1006, top: 118 };
 
-const tag = (text: string, color: string, border: string, background: string) =>
-  `<div style="display:flex;align-items:center;padding:7px 14px;border-radius:30px;border:2px solid ${border};background:${background};color:${color};font-size:17px;font-weight:700;letter-spacing:2px">${text}</div>`;
+// ── The pieces ──
 
-// The steering-wheel badge, as rings (satori draws boxes, not this app's SVG).
-const badge = (rank: Rank, px: number) => {
-  const c = RANK_COLORS[rank];
-  return `<div style="display:flex;box-sizing:border-box;width:${px}px;height:${px}px;border-radius:${px / 2}px;border:${Math.round(px / 10)}px solid ${c};background:#0b111b;align-items:center;justify-content:center"><div style="display:flex;width:${Math.round(px / 3)}px;height:${Math.round(px / 3)}px;border-radius:${px / 6}px;background:${c}"></div></div>`;
-};
+// The art, filling the card.
+const art = (src: string) => `<img src="${src}" width="${CARD_W}" height="${CARD_H}" style="position:absolute;left:0;top:0" />`;
 
-const car = (left: number, top: number, color: string, label: string, ghost = false) =>
-  `<div style="display:flex;position:absolute;left:${left}px;top:${top}px;width:72px;height:128px;border-radius:12px;align-items:center;justify-content:center;font-size:15px;font-weight:700;letter-spacing:1px;color:#302b1e;background:${color};${ghost ? "opacity:0.6;border:3px dashed #f5f7ff;" : ""}">${label}</div>`;
-
-const finishLine = (top: number) =>
-  `<div style="display:flex;position:absolute;left:0;right:0;top:${top}px;height:10px;background:repeating-linear-gradient(90deg,#f5f7ff 0px,#f5f7ff 14px,#111111 14px,#111111 28px)"></div>`;
-
-// The two lanes on the right, seen from above, with whatever cars the card needs.
-const lanes = (inside: string) =>
-  `<div style="display:flex;position:absolute;top:0;bottom:0;right:70px;width:300px;background:#292d35;border-left:4px solid #dbe3f4;border-right:4px solid #dbe3f4">${inside}</div>
-   <div style="display:flex;position:absolute;top:0;bottom:0;right:0;width:520px;background:linear-gradient(90deg,#0e1622 0%,rgba(14,22,34,0) 32%)"></div>`;
-
-const frame = (head: string, main: string, address: string, track: string) =>
-  `<div style="display:flex;position:relative;width:${CARD_W}px;height:${CARD_H}px;background:#0e1622;color:#f5f7ff;font-family:Inter">
-     ${lanes(track)}
-     <div style="display:flex;position:relative;flex-direction:column;justify-content:space-between;width:760px;padding:56px 0 52px 72px">
-       <div style="display:flex;align-items:center;gap:18px">${LOGO(40)}${head}</div>
-       ${main}
-       <div style="display:flex;font-family:'JetBrains Mono';font-size:22px;color:#8c9db5">${escapeHtml(address)}</div>
+// "/// REDLINE" with a line under it, on the dark left side. extra: anything under the line (BMR's spec).
+const brand = (line: string, size: number, top = 150, extra = "") =>
+  `<div style="display:flex;flex-direction:column;position:absolute;left:84px;top:${top}px;width:600px">
+     <div style="display:flex;font-family:Inter;font-style:italic;font-weight:900;font-size:64px;line-height:1;color:#ff1f33;letter-spacing:-4px;margin-left:8px">///</div>
+     <div style="display:flex;font-family:Inter;font-style:italic;font-weight:900;font-size:132px;line-height:1;letter-spacing:-6px;margin-top:6px">
+       <span style="color:#ffffff">RED</span><span style="color:#ff1f33">LINE</span>
      </div>
+     <div style="display:flex;font-family:Inter;font-style:italic;font-weight:900;font-size:${size}px;line-height:1.05;letter-spacing:-1px;color:#ffffff;margin-top:14px">${line}</div>
+     ${extra}
    </div>`;
 
-const carName = (carId: string): string => roster.find((c) => c.id === carId)?.displayName ?? carId;
+// Text from the roster (car and engine names): letters, digits and a few marks, nothing satori could misread.
+const plain = (s: string): string => s.replace(/[^A-Za-z0-9 .\-áé]/g, "").slice(0, 34);
+
+export type RunSpec = { readonly car: string; readonly engine: string; readonly hp: number | null; readonly accuracy: number | null };
+
+// One stat: a big number with its unit, a small label under it.
+const stat = (value: string, unit: string, label: string) =>
+  `<div style="display:flex;flex-direction:column">
+     <div style="display:flex;align-items:flex-end;font-family:Inter;line-height:1">
+       <span style="font-style:italic;font-weight:900;font-size:50px;letter-spacing:-2px;color:#ffffff">${value}</span>
+       <span style="font-weight:700;font-size:22px;color:#ff1f33;margin-left:6px;margin-bottom:5px">${unit}</span>
+     </div>
+     <div style="display:flex;font-family:Inter;font-weight:700;font-size:15px;letter-spacing:3px;color:#7d828e;margin-top:10px">${label}</div>
+   </div>`;
+
+// Under BEAT MY RUN: a short red rule, the car and its engine, then horsepower and shift accuracy side by side.
+const specBlock = (spec: RunSpec) => {
+  const stats = [
+    spec.hp === null ? "" : stat(String(spec.hp), "HP", "HORSEPOWER"),
+    spec.accuracy === null ? "" : stat(String(spec.accuracy), "%", "SHIFT ACCURACY"),
+  ].filter((s) => s !== "");
+  const row = stats.join(`<div style="display:flex;width:1px;height:62px;background:rgba(255,255,255,0.16);margin:0 34px"></div>`);
+  return `<div style="display:flex;width:56px;height:4px;background:#ff1f33;margin-top:30px"></div>
+     <div style="display:flex;font-family:Inter;font-weight:700;font-size:30px;line-height:1;color:#ffffff;margin-top:24px">${plain(spec.car)}</div>
+     <div style="display:flex;font-family:Inter;font-weight:700;font-size:20px;line-height:1;letter-spacing:1px;color:#7d828e;margin-top:10px">${plain(spec.engine).toUpperCase()}</div>
+     ${row === "" ? "" : `<div style="display:flex;align-items:center;margin-top:28px">${row}</div>`}`;
+};
+
+// A name tag over a car, pointing down at it.
+const tag = (label: string, centerX: number, carTop: number) => {
+  const w = Math.max(116, 34 + label.length * 21);
+  return `<div style="display:flex;flex-direction:column;align-items:center;position:absolute;left:${centerX - w / 2}px;top:${carTop - 74}px;width:${w}px">
+     <div style="display:flex;justify-content:center;width:${w}px;padding:10px 0 11px;border-radius:16px;background:rgba(12,12,14,0.86);border:1px solid rgba(255,255,255,0.14);font-family:Inter;font-weight:700;font-size:32px;line-height:1;color:#ffffff">${label}</div>
+     <div style="display:flex;width:16px;height:16px;margin-top:-9px;background:rgba(12,12,14,0.86);transform:rotate(45deg)"></div>
+   </div>`;
+};
+
+// The time, painted on the road in their lane, like a number on a drag strip.
+const roadTime = (timeS: number) =>
+  `<div style="display:flex;position:absolute;left:${RED.x - 165}px;top:452px;width:300px;justify-content:center;font-family:Inter;font-style:italic;font-weight:900;font-size:92px;letter-spacing:-4px;color:rgba(232,234,240,0.9);transform:rotate(-6deg)">${timeS.toFixed(3)}</div>`;
+
+const card = (inside: string) =>
+  `<div style="display:flex;position:relative;width:${CARD_W}px;height:${CARD_H}px;background:#08090c;color:#ffffff">${inside}</div>`;
 
 // ── The three cards ──
 
-// OgInvite: "HAVOC wants a race." with the room's terms.
-export const inviteCard = (host: string, rank: Rank | null, code: string, chips: readonly string[]): string =>
-  frame(
-    tag("● LIVE · PRIVATE MATCH", "#ffd4dc", "#c4485a", "#351c2a"),
-    `<div style="display:flex;flex-direction:column;gap:14px">
-       <div style="display:flex;align-items:center;gap:16px">${rank ? badge(rank, 54) : ""}<div style="display:flex;font-style:italic;font-weight:900;font-size:118px;letter-spacing:-4px;line-height:1">${escapeHtml(host)}</div></div>
-       <div style="display:flex;font-style:italic;font-weight:900;font-size:50px;letter-spacing:-1.5px">wants a race.</div>
-       <div style="display:flex;gap:10px;margin-top:14px">${chips.map((c) => `<div style="display:flex;padding:9px 16px;border-radius:9px;background:#243044;border:2px solid #3a4a62;font-size:22px;font-weight:700;letter-spacing:1.5px">${escapeHtml(c)}</div>`).join("")}</div>
-       <div style="display:flex;font-size:24px;color:#b4c0d4;margin-top:8px">Tap to join room ${code}. No download.</div>
-     </div>`,
-    `redlineruns.com/j/${code}`,
-    car(194, 400, "#dfc64d", escapeHtml(host.toUpperCase()).slice(0, 8)) + car(34, 400, "#57dfff", "YOU?"),
-  );
+// /j/CODE: "HAVOC wants a race." You in silver, them in red.
+export const inviteCard = (artSrc: string, host: string): string =>
+  card(art(artSrc) + brand(`${clean(host)} wants a race.`, 52) + tag("You", SILVER.x, SILVER.top) + tag(clean(host), RED.x, RED.top));
 
-// OgBest: "HAVOC'S BEST ¼ · 6.412 · Think you're faster? Beat my run."
-export const bestCard = (owner: string, rank: Rank, timeS: number, carId: string): string =>
-  frame(
-    tag("BEAT MY RUN", "#ffd4dc", "#c4485a", "#351c2a"),
-    `<div style="display:flex;flex-direction:column;gap:6px">
-       <div style="display:flex;font-style:italic;font-weight:900;font-size:42px;letter-spacing:-1px;color:#c8d4e5">${escapeHtml(owner.toUpperCase())}'S BEST ¼</div>
-       <div style="display:flex;font-family:'JetBrains Mono';font-size:170px;letter-spacing:-6px;line-height:1">${timeS.toFixed(3)}</div>
-       <div style="display:flex;align-items:center;gap:12px;margin-top:6px">${badge(rank, 40)}<div style="display:flex;font-size:22px;font-weight:700;letter-spacing:1.5px;color:${RANK_COLORS[rank]}">${rank}</div><div style="display:flex;font-size:22px;font-weight:700;letter-spacing:1.5px;color:#8c9db5">· ${escapeHtml(carName(carId).toUpperCase())}</div></div>
-       <div style="display:flex;font-style:italic;font-weight:900;font-size:40px;letter-spacing:-1px;margin-top:18px">Think you're faster?&nbsp;<span style="color:#ff526b">Beat my run.</span></div>
-     </div>`,
-    `redlineruns.com/bmr/${owner.toLowerCase()}`,
-    finishLine(110) + car(194, 250, "#dfc64d", escapeHtml(owner.toUpperCase()).slice(0, 8)) + car(34, 330, "rgba(223,198,77,0.42)", "YOU?", true),
-  );
+// /bmr/name: BEAT MY RUN with the car that did it, and the time to beat on the road.
+export const bestCard = (artSrc: string, owner: string, timeS: number, spec: RunSpec): string =>
+  card(art(artSrc) + brand("BEAT MY RUN", 58, 58, specBlock(spec)) + tag("You", SILVER.x, SILVER.top) + tag(clean(owner), RED.x, RED.top) + roadTime(timeS));
 
-// OgProfile: the time-slip card, big.
-export const profileCard = (
-  name: string, rank: Rank, followers: number, stats: readonly (readonly [string, string, string?])[],
-): string => {
-  const stat = ([label, value, color]: readonly [string, string, string?]) =>
-    `<div style="display:flex;flex-direction:column;gap:6px;width:132px"><div style="display:flex;font-family:'JetBrains Mono';font-size:16px;letter-spacing:2px;color:#7f8ea8">${label}</div><div style="display:flex;font-family:'JetBrains Mono';font-size:38px;color:${color ?? "#f5f7ff"}">${escapeHtml(value)}</div></div>`;
-  return frame(
-    tag("DRIVER", "#c8d4e5", "#44546e", "#1b2433"),
-    `<div style="display:flex;flex-direction:column;gap:22px">
-       <div style="display:flex;flex-direction:column;gap:22px;padding:30px 34px;background:#0f1520;border:2px solid #2f3b4f;border-radius:20px;width:640px">
-         <div style="display:flex;align-items:center;justify-content:space-between">
-           <div style="display:flex;font-style:italic;font-weight:900;font-size:96px;letter-spacing:-3px;line-height:1">${escapeHtml(name.toUpperCase())}</div>
-           <div style="display:flex;align-items:center;gap:12px">${badge(rank, 52)}<div style="display:flex;flex-direction:column"><div style="display:flex;font-size:22px;font-weight:700;letter-spacing:1.5px;color:${RANK_COLORS[rank]}">${rank}</div><div style="display:flex;font-family:'JetBrains Mono';font-size:16px;color:#8c9db5">${followers} FOLLOWERS</div></div></div>
-         </div>
-         <div style="display:flex;border-top:2px dashed #3e4c63"></div>
-         <div style="display:flex;justify-content:space-between">${stats.map(stat).join("")}</div>
-       </div>
-       <div style="display:flex;font-style:italic;font-weight:900;font-size:36px;letter-spacing:-1px">Race me on&nbsp;<span style="color:#ff526b">REDLINE</span>.</div>
-     </div>`,
-    `redlineruns.com/p/${name.toLowerCase()}`,
-    finishLine(90) + car(114, 200, "#dfc64d", escapeHtml(name.toUpperCase()).slice(0, 8)),
-  );
-};
+// /p/name: their name under the logo, their best on the road if they have one.
+export const profileCard = (artSrc: string, name: string, bestS: number | null): string =>
+  card(art(artSrc) + brand(`${clean(name)}. Line it up.`, 52) + tag(clean(name), RED.x, RED.top) + (bestS === null ? "" : roadTime(bestS)));
 
 // A card's HTML → the PNG, kept by browsers and platforms for an hour (a changed card gets a new address).
 export const renderCard = async (html: string): Promise<Response> =>
