@@ -108,3 +108,31 @@ button.social-row {
   width: 100%;
   cursor: pointer;
 }
+
+/* FEED and RANKINGS on desktop: the left panel doesn't scroll; the list box takes the room that's left and
+   scrolls inside itself only if 10 rows don't fit. On a phone the drawer scrolls as before. */
+.panel.fixed {
+  overflow: hidden;
+}
+
+.panel.fixed .tab-list {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.panel.fixed .tab-list::-webkit-scrollbar {
+  display: none;
+}
+
+/* The rows keep the spacing they had (the drawer's 8px, the panel's 10px); rankings rows sit edge to edge. */
+.tab-list {
+  display: flex;
+  flex-direction: column;
+  gap: inherit;
+}
+
+.rank-list.tab-list {
+  gap: 0;
+}

@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useState } from "react";
-import { STRIP_LINE_AFTER } from "@redline/shared";
+import { STRIP_LINE_AFTER, FEED_ROWS, FOR_YOU_SHOWN } from "@redline/shared";
 import { liveErrorText } from "../game/liveText";
 import type { RaceConfig } from "../game/races";
 import { onlineText, racesNowText } from "../game/socialText";
@@ -44,7 +44,9 @@ export const FeedTab = ({ config }: FeedTabProps) => {
     void joinByCode(code, config.carId);
   };
 
-  const strip = feed?.strip ?? [];
+  // Ten rows in all: your FOR YOU lines first (up to five), then the strip fills the rest.
+  const forYouShown = forYou.slice(0, FOR_YOU_SHOWN);
+  const strip = (feed?.strip ?? []).slice(0, FEED_ROWS - forYouShown.length);
   const racesNow = feed && feed.racesNow > 0 ? <p className="races-now">{racesNowText(feed.racesNow)}</p> : null;
   const lineAfter = Math.min(STRIP_LINE_AFTER, strip.length) - 1; // under the 2nd line (or the last, if fewer)
 
@@ -54,7 +56,8 @@ export const FeedTab = ({ config }: FeedTabProps) => {
         <span>FOR YOU</span>
         {feed && <span className="feed-online">{onlineText(feed.online)}</span>}
       </div>
-      {forYou.map((item) => (
+      <div className="tab-list">
+      {forYouShown.map((item) => (
         <ForYouRow
           key={item.kind === "challenge" ? `c-${item.challenge.fromId}` : `b-${item.notice.id}`}
           item={item}
@@ -85,6 +88,7 @@ export const FeedTab = ({ config }: FeedTabProps) => {
         </Fragment>
       ))}
       {feed && strip.length === 0 && racesNow}
+      </div>
     </>
   );
 };

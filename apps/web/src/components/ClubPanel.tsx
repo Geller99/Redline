@@ -176,8 +176,10 @@ export const ClubPanel = ({ session, bank }: ClubPanelProps) => {
     );
   }
 
+  // FEED and RANKINGS: the panel stays put and only their list box scrolls (and only if the window is short).
+  const fixed = !viewing && privacy !== "profile" && (tab === "feed" || tab === "rankings");
   return (
-    <aside className="panel">
+    <aside className={fixed ? "panel fixed" : "panel"}>
       {card}
       <LiveTabs session={session} desktop />
       {/* Trackside hides on FEED, and under PRIVACY & TERMS (it scrolls the whole panel) */}

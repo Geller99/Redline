@@ -3,7 +3,9 @@
 // GET /api/feed → Feed
 import { parseRank, type Rank } from "../ranks/ranks";
 
-export const STRIP_LIMIT = 20; // ON THE STRIP shows the newest 20 events
+export const STRIP_LIMIT = 10; // ON THE STRIP shows the newest 10 events
+export const FEED_ROWS = 10; // the FEED tab shows 10 rows in all: FOR YOU first (up to FOR_YOU_SHOWN), then the strip
+export const FOR_YOU_SHOWN = 5;
 export const STRIP_LINE_AFTER = 2; // the "races right now" line sits under the second event, like the design
 export const RACES_NOW_MS = 10 * 60_000; // "right now" = live races that finished in the last 10 minutes
 export const BROKE_LOOKBACK = 20; // "Lost 6 in a row" looks back this many races at most
