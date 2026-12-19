@@ -2,6 +2,7 @@ import {
   RANKINGS_LIMIT,
   RANK_WINDOW,
   placeRows,
+  rankStanding,
   rankingMeters,
   utcDayStart,
   type RaceRecord,
@@ -74,7 +75,9 @@ export const loadRankings = async (db: D1Database, distance: RankingDistance, yo
       .bind(day, meters, youId)
       .first<{ name: string | null; best: number | null }>(),
   ]);
-  const rows = placeRows(top.results.map((r) => ({ driver: { id: r.id, name: r.name, crew: r.crew }, timeS: r.best }))); // crew drivers rank like anyone
+  // Each driver's rank for the badge beside their name (their last 20 races, like everywhere else).
+  const ranks = await Promise.all(top.results.map(async (r) => rankStanding(await loadRankRaces(db, r.id)).rank));
+  const rows = placeRows(top.results.map((r, i) => ({ driver: { id: r.id, name: r.name, crew: r.crew, rank: ranks[i] }, timeS: r.best }))); // crew drivers rank like anyone
 
   // Your place: one more than the drivers quicker than you (only needed when you're past the list).
   let you: RankingRow | null = null;
@@ -86,7 +89,8 @@ export const loadRankings = async (db: D1Database, distance: RankingDistance, yo
           .prepare(`SELECT COUNT(*) AS n FROM (SELECT MIN(e.time_s) AS best ${TODAY_AT} GROUP BY e.user_id) WHERE best < ?3`)
           .bind(day, meters, yours.best)
           .first<{ n: number }>())?.n ?? 0);
-    you = { place: quicker + 1, driver: { id: youId, name: yours.name, crew: null }, timeS: yours.best };
+    const rank = listed?.driver.rank ?? rankStanding(await loadRankRaces(db, youId)).rank;
+    you = { place: quicker + 1, driver: { id: youId, name: yours.name, crew: null, rank }, timeS: yours.best };
   }
   return { distance, rows, you };
 };

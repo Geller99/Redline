@@ -1,4 +1,4 @@
-import { RANKING_DISTANCES, pinnedRow, type RankingDistance, type RankingRow } from "@redline/shared";
+import { RANKING_DISTANCES, pinnedRow, type RankingDistance, type RankingRow, RANK_COLORS } from "@redline/shared";
 import { slipTime } from "../game/socialText";
 import { useAccount } from "../hooks/useAccount";
 import { useProfile } from "../hooks/useProfile";
@@ -34,7 +34,10 @@ export const RankingsTab = () => {
       >
         <b className="rank-place">{r.place}</b>
         <span className="rank-name">
-          {mine ? "You" : r.driver.name}
+          {/* the name in its driver's rank colour (bronze, silver, gold, purple, red), then a crew driver's emblem */}
+          <span className="rank-who" style={r.driver.rank ? { color: RANK_COLORS[r.driver.rank] } : undefined}>
+            {mine ? "You" : r.driver.name}
+          </span>
           {r.driver.crew && <CrewTag crew={r.driver.crew} />}
         </span>
         <b className="rank-time">{slipTime(r.timeS)}</b>
