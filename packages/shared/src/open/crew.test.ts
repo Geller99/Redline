@@ -88,7 +88,7 @@ describe("the crews", () => {
     const wanted = pickCrew(CREW, "WANTED", now, 0.5);
     const rookie = pickCrew(CREW, "ROOKIE", now, 0.5);
     expect(crewSkill(wanted!, now)).toBeGreaterThan(crewSkill(rookie!, now));
-    expect(Math.abs(crewSkill(wanted!, now) - 2.5)).toBeLessThanOrEqual(0.75);
+    expect(Math.abs(crewSkill(wanted!, now) - 2.4)).toBeLessThanOrEqual(0.6); // WANTED meets elite, some underground
     expect(pickCrew([], "KINGPIN", now, 0.1)).toBeNull();
   });
 

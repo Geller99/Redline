@@ -27,6 +27,9 @@ import {
 import { DEFAULT_CONFIG, createDailyRace, createRace, dailyConfig, rivalIdOf, type RaceConfig } from "../game/races";
 import type { RaceSummary } from "../game/summary";
 import { useBestTimes } from "./useBestTimes";
+import { useLiveMode } from "./useLiveMode";
+import { useLiveRoom } from "./useLiveRoom";
+import { useMatchmaking } from "./useMatchmaking";
 import { useLiveRace } from "./useLiveRace";
 import { useTrackside } from "./useTrackside";
 
@@ -114,6 +117,11 @@ export const useRaceSession = (bank: Bank): RaceSession => {
   const canEnterDaily = !dailyDone && running === null && phase !== "racing";
   const enterDaily = () => {
     if (!canEnterDaily) return;
+    // The daily is an offline race, and with LIVE on the track ignores taps. So DAILY switches LIVE off
+    // (stopping an open-match search) and puts the daily on the line. In a live room it does nothing.
+    if (useLiveRoom.getState().room) return;
+    if (useMatchmaking.getState().search) useMatchmaking.getState().cancel();
+    if (useLiveMode.getState().live) useLiveMode.getState().setLive(false);
     setDaily(todaysDaily);
     setSetup(createDailyRace(todaysDaily));
     setPhase("line");
