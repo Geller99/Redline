@@ -1,5 +1,5 @@
 import { Fragment, useState, type FormEvent, type ReactNode } from "react";
-import { CONTACT_EMAIL, TERMS, TERMS_UPDATED } from "../game/privacyText";
+import { TERMS, TERMS_BY, TERMS_UPDATED } from "../game/privacyText";
 import { useAccount } from "../hooks/useAccount";
 import { useLiveMode } from "../hooks/useLiveMode";
 import { useLiveRoom } from "../hooks/useLiveRoom";
@@ -46,7 +46,7 @@ export const PrivacyTerms = () => {
         <button type="button" className="sheet-toggle" onClick={close}>{fromProfile ? "← PROFILE" : "← BACK"}</button>
         <span>PRIVACY &amp; TERMS</span>
       </div>
-      <p className="pv-lead">Updated {TERMS_UPDATED}. <b>Creating an account means you agree to these terms.</b></p>
+      <p className="pv-lead">{TERMS_BY} · Updated {TERMS_UPDATED}. <b>Creating an account means you agree to these terms.</b></p>
       {TERMS.map((s) => (
         <section key={s.title} className="pv-sec">
           <h3>{s.title}</h3>
@@ -54,11 +54,6 @@ export const PrivacyTerms = () => {
           {s.items && <ul>{s.items.map((item) => <li key={item}>{rich(item)}</li>)}</ul>}
         </section>
       ))}
-      <section className="pv-sec">
-        <h3>CONTACT</h3>
-        <p>Questions or a data request: <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a></p>
-      </section>
-
       {fromProfile && (
         <section className="pv-sec pv-del">
           <h3>DELETE YOUR ACCOUNT</h3>

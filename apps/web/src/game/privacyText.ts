@@ -1,8 +1,8 @@
 // The words of PRIVACY & TERMS, one entry per box. Kept apart from the component so they're easy to edit
-// (and to show a lawyer). [DATE], [YOUR STATE] and [YOUR CONTACT EMAIL] are Havoc's to fill in.
+// (and to show a lawyer). No contact details on purpose: the terms are signed REDLINE · redlineruns.com.
 
-export const TERMS_UPDATED = "[DATE]";
-export const CONTACT_EMAIL = "[YOUR CONTACT EMAIL]";
+export const TERMS_UPDATED = "December 18, 2026";
+export const TERMS_BY = "REDLINE · redlineruns.com";
 
 // A box: its heading, then either a paragraph or a list. **word** is bold.
 export type TermsSection = { readonly title: string; readonly text?: string; readonly items?: readonly string[] };
@@ -41,6 +41,6 @@ export const TERMS: readonly TermsSection[] = [
   },
   {
     title: "DISPUTES",
-    text: "Any dispute about REDLINE is settled by binding arbitration, one player at a time, not in court. You give up class actions and jury trials. [YOUR STATE] law applies.",
+    text: "Any dispute about REDLINE is settled by binding arbitration, one player at a time, not in court. You give up class actions and jury trials. Kansas law applies.",
   },
 ];
