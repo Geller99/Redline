@@ -1,5 +1,5 @@
 import { Hono, type Context } from "hono";
-import { CARD_ART_PATH, SITE_META, bestMeta, inviteMeta, nameKey, profileMeta, type LinkMeta } from "@redline/shared";
+import { CARD_ART_PATH, SITE_META, bestMeta, carHp, roster, runAccuracy, inviteMeta, nameKey, profileMeta, type LinkMeta } from "@redline/shared";
 import type { AppEnv } from "../env";
 import { loadBest } from "../db/best";
 import { loadStats } from "../db/social";
@@ -8,7 +8,7 @@ import { pageWithMeta } from "../og/meta";
 
 // Link previews, mounted at the root. The pages (/j/CODE, /bmr/name, /p/name) are the game itself with that
 // link's own preview tags; their pictures are drawn at /api/og/…png on the night-race art and cached at the edge.
-// Nothing here needs a sign-in: crawlers have no cookies. A card shows a name and at most one number, the time.
+// Nothing here needs a sign-in: crawlers have no cookies. Cards keep numbers few: the time, and on BMR the car's HP and the run's accuracy.
 
 export const ogRoutes = new Hono<AppEnv>();
 
@@ -79,7 +79,11 @@ ogRoutes.get("/api/og/j/:file", (c) =>
 ogRoutes.get("/api/og/bmr/:file", (c) =>
   cachedCard(c, async () => {
     const loaded = await loadBest(c.env.DB, stripPng(c.req.param("file")));
-    return loaded && bestCard(artOf(c), loaded.best.ownerName, loaded.best.timeS);
+    if (!loaded) return null;
+    const { best } = loaded;
+    const car = roster.find((r) => r.id === best.carId);
+    const spec = { car: car?.displayName ?? "", engine: car?.engineName ?? "", hp: carHp(best.carId), accuracy: runAccuracy(best) };
+    return bestCard(artOf(c), best.ownerName, best.timeS, spec);
   }),
 );
 

@@ -35,7 +35,7 @@ const slug = (name: string): string => encodeURIComponent(name.toLowerCase());
 // /j/48217: a private room waiting for you. No numbers, no terms: who, and an invitation.
 export const inviteMeta = (host: string, code: string): LinkMeta => ({
   title: `${host} wants a race.`,
-  description: "Two cars. One pot. Tap in and line up on REDLINE.",
+  description: "Two cars. One pot. Tap in and line it up on REDLINE.",
   url: `${SITE_URL}/j/${code}`,
   image: `${SITE_URL}/api/og/j/${code}.png`,
   imageAlt: `${host} on the line on REDLINE, waiting for you.`,
@@ -54,7 +54,7 @@ export const bestMeta = (owner: string, timeS: number): LinkMeta => ({
 // /p/havoc: a driver, and their best if they have one.
 export const profileMeta = (name: string, bestS: number | null): LinkMeta => ({
   title: `${name} on REDLINE`,
-  description: bestS === null ? `Line up against ${name}. Two cars. One pot.` : `Best quarter mile: ${time(bestS)}. Line up and prove it.`,
+  description: bestS === null ? `Line it up against ${name}. Two cars. One pot.` : `Best quarter mile: ${time(bestS)}. Line it up.`,
   url: `${SITE_URL}/p/${slug(name)}`,
   image: `${SITE_URL}/api/og/p/${slug(name)}.png?t=${bestS === null ? 0 : Math.round(bestS * 1000)}`,
   imageAlt: `${name} on the line on REDLINE.`,

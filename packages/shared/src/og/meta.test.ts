@@ -23,7 +23,7 @@ describe("link previews", () => {
   });
 
   it("a profile with and without a time", () => {
-    expect(profileMeta("Jay", 6.38).description).toBe("Best quarter mile: 6.380. Line up and prove it.");
+    expect(profileMeta("Jay", 6.38).description).toBe("Best quarter mile: 6.380. Line it up.");
     expect(profileMeta("Jay", null).description).not.toMatch(/\d/);
   });
 
