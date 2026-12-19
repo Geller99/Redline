@@ -20,6 +20,7 @@ export type Overlay = {
   readonly ghost?: boolean; // Beat My Run: the other car is a saved run, drawn see-through with a dashed outline
   readonly labels?: readonly string[]; // names over the cars at the finish, by racer (default YOU / RIVAL)
   readonly spectate?: boolean; // a replay: nobody here is driving, so the top line never asks for a tap
+  readonly gapCam?: boolean; // this race is being filmed: the GapCam mark sits top left, in the video too
 };
 
 // The one-line hint at the top of the track.
@@ -60,8 +61,39 @@ const drawCue = (ctx: CanvasRenderingContext2D, text: string, screen: Screen): v
   ctx.restore();
 };
 
-// Small label in the top-left corner during a race: the mode and the stakes.
-const drawTag = (ctx: CanvasRenderingContext2D, text: string): void => {
+// GapCam (GapCamRec): while a race is filmed, a "● GapCam" pill in the top-left corner. It's painted on the
+// canvas, so it's in every frame of the video, and the red dot blinks once a second like a camera's REC light.
+const GAPCAM_TOP = 8;
+const GAPCAM_H = 22;
+const drawGapCam = (ctx: CanvasRenderingContext2D, clockS: number): void => {
+  ctx.save();
+  ctx.font = "italic 900 13px system-ui";
+  ctx.letterSpacing = "-0.2px";
+  const w = 9 + 9 + 6 + ctx.measureText("GapCam").width + 9; // padding, dot, gap, word, padding
+  ctx.fillStyle = "rgba(8, 12, 20, 0.62)";
+  ctx.beginPath();
+  ctx.roundRect(EDGE + 1, GAPCAM_TOP, w, GAPCAM_H, 7);
+  ctx.fill();
+  // The dot: on for half a second, then dim for half a second.
+  const lit = clockS % 1 < 0.5;
+  ctx.fillStyle = lit ? "#ff3b52" : "rgba(255, 59, 82, 0.15)";
+  if (lit) {
+    ctx.shadowColor = "#ff3b52";
+    ctx.shadowBlur = 8;
+  }
+  ctx.beginPath();
+  ctx.arc(EDGE + 1 + 9 + 4.5, GAPCAM_TOP + GAPCAM_H / 2, 4.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = "#f5f7ff";
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  ctx.fillText("GapCam", EDGE + 1 + 9 + 9 + 6, GAPCAM_TOP + GAPCAM_H / 2 + 1);
+  ctx.restore();
+};
+
+// Small label in the top-left corner during a race: the mode and the stakes. Under the GapCam pill when filming.
+const drawTag = (ctx: CanvasRenderingContext2D, text: string, below: boolean): void => {
   ctx.save();
   ctx.font = "800 9px system-ui";
   ctx.letterSpacing = "1px";
@@ -70,7 +102,7 @@ const drawTag = (ctx: CanvasRenderingContext2D, text: string): void => {
   ctx.fillStyle = "#8fa3c0";
   ctx.shadowColor = "#000";
   ctx.shadowBlur = 4;
-  ctx.fillText(text, EDGE + 3, 30);
+  ctx.fillText(text, EDGE + 3, below ? GAPCAM_TOP + GAPCAM_H + 8 : 30);
   ctx.restore();
 };
 
@@ -136,9 +168,11 @@ export const drawHud = (
   rival: RunningRacer | undefined,
   screen: Screen,
   overlay: Overlay,
+  clockS: number,
 ): void => {
   drawCue(ctx, cueFor(run, player, overlay), screen);
-  if (!overlay.waiting) drawTag(ctx, overlay.tag);
+  if (overlay.gapCam) drawGapCam(ctx, clockS);
+  if (!overlay.waiting) drawTag(ctx, overlay.tag, overlay.gapCam === true);
   drawChips(ctx, chipsFor(run, player), screen);
   drawProgress(ctx, run, player, rival, screen);
 };
