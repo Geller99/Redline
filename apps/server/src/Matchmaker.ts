@@ -127,7 +127,7 @@ export class Matchmaker extends DurableObject<Env> {
       const room = this.env.ROOMS.get(this.env.ROOMS.idFromName(code));
       if (!(await room.init(code, openSettings(tier, stake)))) continue; // code in use: another one
       if (!crew) return code;
-      const seated = await room.addCrew(crew.id, crewCar(crew, tier), { tag: crew.crew, level: crewLevel(crew, now), readyAt: null });
+      const seated = await room.addCrew(crew.id, crewCar(crew, tier), { tag: crew.crew, level: crewLevel(crew, now), readyAt: null, mood: crew.mood, races: 0, offerAt: null, leaveAt: null });
       return seated ? code : null;
     }
     return null;
