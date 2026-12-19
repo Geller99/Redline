@@ -18,10 +18,10 @@ export const ProfileCard = ({ profile }: ProfileCardProps) => {
     <div className="slip">
       <div className="slip-top">
         {/* long names shrink: 22px up to 5 letters, 2px less per extra letter */}
-        {/* the name, then a crew driver's emblem */}
+        {/* the name, then a crew driver's emblem, kept small so it doesn't crowd the card */}
         <span className="slip-who">
           <b className="slip-name" style={{ fontSize: nameFontPx(profile.name) }}>{profile.name}</b>
-          {profile.crew && <CrewTag crew={profile.crew} height={20} />}
+          {profile.crew && <CrewTag crew={profile.crew} height={14} />}
         </span>
         <span className="slip-rank" style={{ color: RANK_COLORS[rank] }}>
           <RankBadge rank={rank} size={22} />
