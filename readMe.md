@@ -33,11 +33,19 @@ Friendships were considerably safer in V1.
 | Recover from an early shift | Tap Downshift when it appears | `↓` |
 | Fire NOS | Tap NOS | `N` |
 
-## Under the hood
+## Technologies & architecture
 
-React handles the menus and HUD controls. Canvas draws the race. The browser and server run the same TypeScript simulation, so the same car setup and timed inputs reproduce the same run.
+### Backend · Cloudflare
 
-Each live race gets a Cloudflare Durable Object that connects both drivers over WebSockets and referees the finish. If a rival’s shift arrives late, your browser rewinds and replays the missing input so the race keeps moving. Cloudflare D1 stores replays and stats.
+**Cloudflare Workers** serves the game and runs the Hono API. **Durable Objects** coordinate matchmaking and player presence. Each race room gets its own object to manage both WebSocket connections and validate inputs, giving each race a single source of truth.
+
+**D1** stores results, replays, and driver stats. **Cron Triggers** run crew races every five minutes.
+
+### Frontend · React, TypeScript & Canvas
+
+React handles menus and controls. Canvas renders the race in a separate animation loop, keeping per-frame updates out of React.
+
+The browser and server share a deterministic TypeScript simulation. Both can reconstruct a race from timed inputs, so the client can correct late shifts without stalling and replay races with the same code.
 
 ## Run locally
 
