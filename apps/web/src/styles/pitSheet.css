@@ -85,3 +85,29 @@
   opacity: 0.45;
   cursor: default;
 }
+/* RACE tab: the car picker with the wrench beside it (the pit) */
+.pit-car.with-wrench {
+  display: flex;
+  gap: 8px;
+}
+
+.pit-car.with-wrench select {
+  flex: 1;
+}
+
+.car-wrench {
+  flex-shrink: 0;
+  width: 46px;
+  display: grid;
+  place-items: center;
+  color: #c9f3ff;
+  background: #28344a;
+  border: 1px solid #44546e;
+  border-radius: 9px;
+  cursor: pointer;
+}
+
+.car-wrench:disabled {
+  opacity: 0.55;
+  cursor: default;
+}

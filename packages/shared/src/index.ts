@@ -12,6 +12,9 @@ export { createAiDriver } from "./sim/ai";
 export { FRESH_CONDITION, createHumanDriver, launchWindow, type Condition, type LaunchWindow } from "./sim/drivers";
 export { MAX_RACE_S, addInput, advanceRace, isRaceOver, raceResult, raceTimeS, simulateRace, startRace, type RaceResult, type RaceRun, type RaceSetup, type Racer, type RacerResult } from "./sim/race";
 export {
+  FIX_BOTH_DISCOUNT,
+  bothPrice,
+  repairAll,
   applyWear,
   canRace,
   conditionOf,
@@ -168,6 +171,7 @@ export {
 } from "./ranks/ranks";export {
   CAR_CHECK_BELOW,
   fixBoth,
+  fixBothBill,
   garageCar,
   jobFor,
   needsCarCheck,

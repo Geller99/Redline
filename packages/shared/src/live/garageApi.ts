@@ -1,5 +1,5 @@
 import { roster } from "../cars/roster";
-import { quotes, type Part, type Quote, type Service } from "../economy/garage";
+import { bothPrice, quotes, type Part, type Quote, type Service } from "../economy/garage";
 import { FRESH_CONDITION, type Condition } from "../sim/drivers";
 import { isService } from "./protocol";
 
@@ -35,14 +35,20 @@ export const needsCarCheck = (condition: Condition): boolean =>
 export const jobFor = (credits: number, condition: Condition, part: Part): Quote | null =>
   quotes(credits, condition, part).find((q) => q.cost <= credits) ?? null;
 
-// FIX BOTH: each worn part's job, if both together are affordable. Null when they aren't (or nothing's worn).
+// FIX BOTH: each worn part's job, if the bill is affordable. Null when it isn't (or nothing's worn).
+// Two jobs are billed at the FIX BOTH price (20% off); one job at its own price.
 export const fixBoth = (credits: number, condition: Condition): readonly Quote[] | null => {
   const jobs = (["engine", "tires"] as const).flatMap((part) => {
     const job = jobFor(credits, condition, part);
     return job ? [job] : [];
   });
-  const total = jobs.reduce((sum, job) => sum + job.cost, 0);
-  return jobs.length > 0 && total <= credits ? jobs : null;
+  return jobs.length > 0 && fixBothBill(jobs).price <= credits ? jobs : null;
+};
+
+// What FIX BOTH costs: the jobs' full price, and what you pay (20% off when it's both parts).
+export const fixBothBill = (jobs: readonly Quote[]): { readonly full: number; readonly price: number } => {
+  const full = jobs.reduce((sum, job) => sum + job.cost, 0);
+  return { full, price: jobs.length === 2 ? bothPrice(full) : full };
 };
 
 // ── Checking what crosses the boundary ──

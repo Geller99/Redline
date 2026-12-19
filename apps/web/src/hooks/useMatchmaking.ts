@@ -86,7 +86,7 @@ export const useMatchmaking = create<MatchmakingState>()((set, get) => {
   };
 
   return {
-    mode: "private",
+    mode: "open", // the RACE tab opens on OPEN MATCH; PRIVATE MATCH gets a ring so it stays noticeable
     stake: 50,
     search: null,
     pending: null,

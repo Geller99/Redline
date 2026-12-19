@@ -100,3 +100,25 @@ export const repair = (credits: number, garage: Garage, carId: string, service: 
     : { ...now, tireHealth: quote.healthAfter };
   return { credits: credits - quote.cost, garage: { ...garage, [carId]: fixed } };
 };
+
+// FIX BOTH is always a deal: both parts in one go cost 20% less than the two jobs apart.
+export const FIX_BOTH_DISCOUNT = 0.2;
+export const bothPrice = (total: number): number => Math.floor(total * (1 - FIX_BOTH_DISCOUNT));
+
+// One or two jobs on one car, as one bill: each job priced by the shop's own rules (as offered at this
+// balance), and two jobs (engine and tires) at the FIX BOTH price. Null when a job isn't offered or the bill
+// is more than you have. The server runs exactly this, so the price on the button is the price you pay.
+export const repairAll = (credits: number, garage: Garage, carId: string, services: readonly Service[]): Repaired | null => {
+  let next = garage;
+  let total = 0;
+  for (const service of services) {
+    const now = conditionOf(next, carId);
+    const quote = quotes(credits, now, partOf(service)).find((q) => q.service === service);
+    if (!quote) return null;
+    total += quote.cost;
+    const fixed = partOf(service) === "engine" ? { ...now, engineHealth: quote.healthAfter } : { ...now, tireHealth: quote.healthAfter };
+    next = { ...next, [carId]: fixed };
+  }
+  const bill = services.length === 2 ? bothPrice(total) : total;
+  return bill <= credits ? { credits: credits - bill, garage: next } : null;
+};
