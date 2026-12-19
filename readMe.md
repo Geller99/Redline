@@ -218,9 +218,9 @@ for (const line of watchRace(feedWatch, run, playerIndex)) useTrackside.getState
 
 ---
 
-## 9 · Going online *(designing now)*
+## 9 · Going online *(live at redlineruns.com)*
 
-Live races between friends come next. These are the decisions already made.
+V2 is live: accounts (email code, no passwords), private matches, open matchmaking with house crews, ranks from the last 20 live races, a FEED, RANKINGS, Beat My Run links and replays. These were the decisions behind it.
 
 **Cloudflare, and why it isn't a trap.** Each race gets a **Durable Object**: a tiny server created for that one room, placed near the players, holding both WebSockets and running the referee. **D1** (SQLite) stores replays and stats, and **Hono** handles routing. The only Cloudflare-specific piece is the Durable Object, so it's kept as a thin wrapper: the room's rules (lobby, ready timer, tap validation, referee) live in `packages/shared` as pure functions. Moving to Node on another host would mean rewriting about 100 lines of adapter.
 
@@ -249,7 +249,9 @@ Determinism makes rollback cheap and exact. Because a car only changes course wh
 
 **Replays are recipes, not videos.** Seed, cars, distance and both tap logs come to about **1–2 KB** per race. Playing it back just re-runs the sim. **Share Video** records the replay on the player's own device: the share sheet on phones, a download on PC.
 
-**Private matches** are designed to stay out of the way. Turning on **LIVE** replaces Practice with *Private match* (and *Open matchmaking*, greyed out until later). One reusable dialog handles create and join through a 5-digit code, a QR code or a link. There's a 10-second ready timer, and the result screen has three actions: **LEAVE**, **REMATCH**, **SHARE VIDEO**.
+**Open matchmaking** puts you in one of 6 queues (car tier × 50 or 100 CR). If no person turns up in 20 s, a **house crew** driver steps in: about 200 named AI drivers in 8 crews, picked near your rank, driven by the same seeded AI on the phone, the server and in replays. Losing to one costs half the stake. Every 5 minutes a cron races the crews against each other, so the strip never sleeps.
+
+**Private matches** are designed to stay out of the way. Turning on **LIVE** shows *Private match* and *Open match*. One reusable dialog handles create and join through a 5-digit code, a QR code or a link. There's a 10-second ready timer, and the result screen has three actions: **LEAVE**, **REMATCH**, **SHARE VIDEO**.
 
 ---
 
@@ -287,10 +289,12 @@ Live races are logged by the server, so they can't be faked. This answers the qu
 ## Roadmap
 
 - [x] Offline game: 72 cars, AI rivals, form odds, garage, daily challenge, deployed
-- [ ] **L1** Race a friend: rooms, rollback, server referee, replays, Share Video
-- [ ] **L2** Accounts
-- [ ] **L3** Live wallet: stakes, pot, leave penalty, server-side odds
-- [ ] **L4** Open matchmaking by tier and difficulty
+- [x] **L1** Race a friend: rooms, server referee, replays, Share Video
+- [x] **L2** Accounts: email codes, driver names, sign out, delete account (bottom of PRIVACY & TERMS)
+- [x] **L3** Live wallet: stakes, pot, leave penalty, car wear and repairs
+- [x] **L4** Open matchmaking by car tier, with house crews
+- [ ] **L5** Link previews: cover, favicon, a card per shared link
+- [ ] **L6** Solana wallets (needs legal advice first)
 
 ## Run it
 

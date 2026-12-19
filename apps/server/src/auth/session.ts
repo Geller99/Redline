@@ -1,4 +1,4 @@
-import { getCookie, setCookie } from "hono/cookie";
+import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import type { Context, MiddlewareHandler } from "hono";
 import type { AppEnv } from "../env";
 import { newSessionToken, sha256 } from "./crypto";
@@ -33,6 +33,18 @@ export const startSession = async (c: Context<AppEnv>, userId: string): Promise<
     .bind(await sha256(token), userId, now + SESSION_MS, now)
     .run();
   setSessionCookie(c, token);
+};
+
+// SIGN OUT: this browser's session row goes, and so does the cookie. Other devices stay signed in.
+export const endSession = async (c: Context<AppEnv>): Promise<void> => {
+  const token = getCookie(c, COOKIE);
+  if (token) await c.env.DB.prepare("DELETE FROM sessions WHERE token_hash = ?1").bind(await sha256(token)).run();
+  deleteCookie(c, COOKIE, { path: "/" });
+};
+
+// The cookie alone (after DELETE ACCOUNT the session rows are already gone with the user).
+export const clearSessionCookie = (c: Context<AppEnv>): void => {
+  deleteCookie(c, COOKIE, { path: "/" });
 };
 
 // The signed-in user's id, or null. Renews the session at most once a day while it's in use.

@@ -2,11 +2,14 @@ import { useState, type FormEvent } from "react";
 import { signInErrorText } from "../game/signInText";
 import { useAccount } from "../hooks/useAccount";
 import { useLiveMode } from "../hooks/useLiveMode";
+import { usePrivacy } from "../hooks/usePrivacy";
 import { SignInHead } from "./SignInHead";
 import "../styles/live.css";
 import "../styles/account.css";
+import "../styles/privacy.css";
 
 // Step 1 (AccEmail): your email, SEND CODE. Discord and Phantom are shown greyed out until they exist.
+// Signing up means agreeing to PRIVACY & TERMS: the link opens them in place (← BACK returns here).
 export const SignInEmail = () => {
   const savedEmail = useAccount((s) => s.email); // back from the code step: the address you typed is still there
   const busy = useAccount((s) => s.busy);
@@ -50,7 +53,12 @@ export const SignInEmail = () => {
       <button type="button" className="acc-soon phantom" disabled>
         SIGN IN WITH PHANTOM <i>SOON</i>
       </button>
-      <p className="acc-note">Offline racing doesn't need an account.</p>
+      <p className="acc-note">
+        Offline racing doesn't need an account.
+        <br />
+        By signing up you agree to the{" "}
+        <button type="button" className="acc-terms" onClick={() => usePrivacy.getState().open("signin")}>Privacy &amp; Terms</button>.
+      </p>
     </form>
   );
 };

@@ -4,6 +4,7 @@ import { useCarCheck } from "../hooks/useCarCheck";
 import { useLiveMode } from "../hooks/useLiveMode";
 import { useMatchmaking } from "../hooks/useMatchmaking";
 import { selectInRoom, useLiveRoom } from "../hooks/useLiveRoom";
+import { usePrivacy } from "../hooks/usePrivacy";
 import { useProfile } from "../hooks/useProfile";
 import { BottomSheet } from "./BottomSheet";
 import { CarCheck } from "./CarCheck";
@@ -11,6 +12,7 @@ import { DriverProfile } from "./DriverProfile";
 import { LiveTabs } from "./LiveTabs";
 import { LobbyBox } from "./LobbyBox";
 import { OpenSearchBox } from "./OpenSearchBox";
+import { PrivacyTerms } from "./PrivacyTerms";
 import { SignInFlow } from "./SignInFlow";
 import "../styles/live.css";
 
@@ -33,6 +35,7 @@ export const LiveSheet = ({ session }: LiveSheetProps) => {
   const openDialog = useLiveMode((s) => s.openDialog);
   const signInStep = useAccount(selectSignInStep);
   const searching = useMatchmaking((s) => s.search !== null);
+  const termsFromSignIn = usePrivacy((s) => s.view === "signin");
 
   if (racing) return null;
 
@@ -40,7 +43,7 @@ export const LiveSheet = ({ session }: LiveSheetProps) => {
   if (signInStep) {
     return (
       <BottomSheet expanded={false} onToggle={noop}>
-        <SignInFlow />
+        {termsFromSignIn ? <PrivacyTerms /> : <SignInFlow />}
       </BottomSheet>
     );
   }

@@ -5,6 +5,7 @@ import { selectSignInStep, useAccount } from "../hooks/useAccount";
 import { useBest } from "../hooks/useBest";
 import { useCarCheck } from "../hooks/useCarCheck";
 import { useMatchmaking } from "../hooks/useMatchmaking";
+import { usePrivacy } from "../hooks/usePrivacy";
 import { useLiveMode } from "../hooks/useLiveMode";
 import { selectInRoom, useLiveRoom } from "../hooks/useLiveRoom";
 import { useProfile } from "../hooks/useProfile";
@@ -16,6 +17,8 @@ import { DriverProfile } from "./DriverProfile";
 import { LiveTabs } from "./LiveTabs";
 import { LobbyBox } from "./LobbyBox";
 import { OpenSearchBox } from "./OpenSearchBox";
+import { DeletedBox } from "./DeletedBox";
+import { PrivacyTerms } from "./PrivacyTerms";
 import { ProfileCard } from "./ProfileCard";
 import { RacePanel } from "./RacePanel";
 import { SeriesBox } from "./SeriesBox";
@@ -50,6 +53,7 @@ export const ClubPanel = ({ session, bank }: ClubPanelProps) => {
   const signingIn = useAccount(selectSignInStep) !== null;
   const checking = useCarCheck((s) => s.carId !== null);
   const searching = useMatchmaking((s) => s.search !== null);
+  const privacy = usePrivacy((s) => s.view);
   const me = useProfile((s) => s.me);
   const viewing = useProfile((s) => s.viewing !== null);
   const challengeWaiting = useProfile((s) => s.sent !== null);
@@ -67,6 +71,18 @@ export const ClubPanel = ({ session, bank }: ClubPanelProps) => {
       <aside className="panel">
         <div className="seriesbox live-box">
           <BestFlow config={session.config} />
+        </div>
+        <TracksideFeed />
+      </aside>
+    );
+  }
+
+  // Just deleted the account (LIVE is off now): ACCOUNT DELETED in the live box until BACK TO THE GAME.
+  if (!live && privacy === "deleted") {
+    return (
+      <aside className="panel">
+        <div className="seriesbox live-box">
+          <DeletedBox />
         </div>
         <TracksideFeed />
       </aside>
@@ -99,7 +115,7 @@ export const ClubPanel = ({ session, bank }: ClubPanelProps) => {
     return (
       <aside className="panel">
         <div className="seriesbox live-box">
-          <SignInFlow />
+          {privacy === "signin" ? <PrivacyTerms /> : <SignInFlow />}
         </div>
         <TracksideFeed />
       </aside>
@@ -164,7 +180,8 @@ export const ClubPanel = ({ session, bank }: ClubPanelProps) => {
     <aside className="panel">
       {card}
       <LiveTabs session={session} desktop />
-      {(viewing || tab !== "feed") && <TracksideFeed />}
+      {/* Trackside hides on FEED, and under PRIVACY & TERMS (it scrolls the whole panel) */}
+      {(viewing || tab !== "feed") && privacy !== "profile" && <TracksideFeed />}
     </aside>
   );
 };

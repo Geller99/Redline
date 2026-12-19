@@ -56,6 +56,12 @@ describe("parseMe", () => {
     expect(parseMe({ ...me, name: null })).toEqual({ ...me, name: null });
   });
 
+  it("carries the sign-in email when the server sends it; anything else there is refused", () => {
+    expect(parseMe({ ...me, email: "havoc@example.com" })).toEqual({ ...me, email: "havoc@example.com" });
+    expect(parseMe({ ...me, email: null })).toEqual(me);
+    expect(parseMe({ ...me, email: 42 })).toBeNull();
+  });
+
   it("rejects bad fields", () => {
     expect(parseMe({ ...me, id: "" })).toBeNull();
     expect(parseMe({ ...me, name: "x" })).toBeNull();

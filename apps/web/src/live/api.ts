@@ -166,3 +166,12 @@ export const pollMatch = (): Promise<MatchAnswer> => matchCall({});
 export const cancelMatch = async (): Promise<void> => {
   await fetch("/api/match", { method: "DELETE" }).catch(() => undefined);
 };
+
+// ── Account: SIGN OUT and DELETE ACCOUNT ──
+
+// POST /api/auth/signout → 204. This browser only.
+export const signOut = (): Promise<ApiResult<true>> => call("/api/auth/signout", { method: "POST" }, () => true);
+
+// DELETE /api/auth/me { name } → 204. The typed driver name is the confirmation; 400 badName if it doesn't match.
+export const deleteAccount = (name: string): Promise<ApiResult<true>> =>
+  call("/api/auth/me", { method: "DELETE", headers: { "content-type": "application/json" }, body: JSON.stringify({ name }) }, () => true);

@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import { parseDriverName, parseEmail, parseLoginCode, type Me } from "@redline/shared";
-import { claimName, fetchMe, requestCode, verifyCode, type ApiFailure } from "../live/api";
+import { claimName, deleteAccount, fetchMe, requestCode, signOut, verifyCode, type ApiFailure } from "../live/api";
 
 // Who's signed in, and where they are in signing in: email → code → driver name (new accounts only).
 // Offline racing never needs this; LIVE does.
@@ -26,6 +26,8 @@ type AccountState = {
   readonly clearError: () => void;
   readonly setPendingJoin: (code: string | null) => void;
   readonly setPendingBonus: (bonus: PendingBonus | null) => void;
+  readonly signOut: () => Promise<void>; // SIGN OUT: this browser only
+  readonly deleteAccount: (typedName: string) => Promise<boolean>; // DELETE FOREVER: true when it's gone
 };
 
 // SIGN UP · +250 CR BONUS: the run that earns it (null if it never reached the server) and the name to keep.
@@ -107,6 +109,22 @@ export const useAccount = create<AccountState>()((set, get) => ({
 
   setPendingJoin: (code) => set({ pendingJoin: code }),
   setPendingBonus: (bonus) => set({ pendingBonus: bonus }),
+
+  // SIGN OUT: no confirm. The cookie goes; signed-out state is the same as never signed in.
+  signOut: async () => {
+    await signOut();
+    set({ status: "signedOut", me: null, email: "", codeSentAt: null, error: null });
+  },
+
+  // DELETE FOREVER. On success the account is gone and this browser is signed out.
+  deleteAccount: async (typedName) => {
+    set({ busy: true });
+    const res = await deleteAccount(typedName);
+    set({ busy: false });
+    if (!res.ok) return false;
+    set({ status: "signedOut", me: null, email: "", codeSentAt: null, error: null });
+    return true;
+  },
 }));
 
 // Which sign-in screen to show, or null when none is needed (signed in with a name, or still asking).

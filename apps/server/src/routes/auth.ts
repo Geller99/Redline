@@ -3,6 +3,7 @@ import {
   checkSend,
   drawLoginCode,
   loginCodeStatus,
+  nameKey,
   parseCodeRequest,
   parseDriverName,
   parseNameRequest,
@@ -11,10 +12,10 @@ import {
 import type { AppEnv } from "../env";
 import { loginCodeHash, randomUint32 } from "../auth/crypto";
 import { sendLoginCode } from "../auth/email";
-import { requireUser, startSession } from "../auth/session";
+import { clearSessionCookie, endSession, requireUser, startSession } from "../auth/session";
 import { claimBonus } from "../db/best";
 import { addWrongTry, consumeCode, loadCode, saveCode } from "../db/loginCodes";
-import { claimName, createUser, findByEmail, isNameFree, loadMe } from "../db/users";
+import { claimName, createUser, deleteUser, findByEmail, isNameFree, loadMe, loadName } from "../db/users";
 
 // Sign-in, mounted at /api/auth: email → 6-digit code → (new accounts) driver name.
 // Every body is parsed before use; one that isn't JSON at all becomes null, which the parser rejects.
@@ -67,6 +68,26 @@ authRoutes.post("/verify", async (c) => {
 
 // GET /api/auth/me → Me, or 401 signedOut. How the game knows who's signed in, and their balance.
 authRoutes.get("/me", requireUser, (c) => meResponse(c, c.get("userId")));
+
+// POST /api/auth/signout → 204. This browser only; LIVE switches off on the phone.
+authRoutes.post("/signout", async (c) => {
+  await endSession(c);
+  return c.body(null, 204);
+});
+
+// DELETE /api/auth/me { name } → 204. Typing your driver name is the confirmation (case ignored).
+// Everything goes at once; there's no undo. 400 badName: the name didn't match.
+authRoutes.delete("/me", requireUser, async (c) => {
+  const userId = c.get("userId");
+  const body: unknown = await c.req.json().catch(() => null);
+  const typed = typeof body === "object" && body !== null ? (body as Record<string, unknown>).name : null;
+  const name = await loadName(c.env.DB, userId);
+  if (typeof typed !== "string" || !name || nameKey(typed.trim()) !== nameKey(name)) return c.json({ error: "badName" }, 400);
+  await c.env.MATCHER.get(c.env.MATCHER.idFromName("global")).cancel(userId); // out of any open-match queue
+  await deleteUser(c.env.DB, userId);
+  clearSessionCookie(c);
+  return c.body(null, 204);
+});
 
 // GET /api/auth/names/:name → { free }. Feeds "✓ Havoc is free" while typing.
 authRoutes.get("/names/:name", async (c) => {

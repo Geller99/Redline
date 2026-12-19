@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import type { RaceSession } from "../hooks/useRaceSession";
 import { useBest } from "../hooks/useBest";
+import { usePrivacy } from "../hooks/usePrivacy";
 import { useReplay } from "../hooks/useReplay";
 import { useProfile } from "../hooks/useProfile";
 import { useTabs } from "../hooks/useTabs";
@@ -8,6 +9,7 @@ import { BestShare } from "./BestShare";
 import { DriverProfile } from "./DriverProfile";
 import { DrawerTabs } from "./DrawerTabs";
 import { FeedTab } from "./FeedTab";
+import { PrivacyTerms } from "./PrivacyTerms";
 import { ProfileTab } from "./ProfileTab";
 import { RaceTab } from "./RaceTab";
 import { RankingsTab } from "./RankingsTab";
@@ -26,6 +28,7 @@ export const LiveTabs = ({ session, desktop }: LiveTabsProps) => {
   const viewing = useProfile((s) => s.viewing !== null);
   const replaying = useReplay((s) => s.status !== null);
   const sharing = useBest((s) => s.sharing !== null);
+  const privacy = usePrivacy((s) => s.view === "profile");
   const loadMe = useProfile((s) => s.loadMe);
 
   // Fresh card and rivals each time the tabs appear (after a race, they've changed).
@@ -33,6 +36,7 @@ export const LiveTabs = ({ session, desktop }: LiveTabsProps) => {
     void loadMe();
   }, [loadMe]);
 
+  if (privacy) return <PrivacyTerms />; // PRIVACY & TERMS from PROFILE, until ← PROFILE
   if (replaying) return <ReplayBox />;
   if (sharing) return <BestShare />;
   if (viewing) return <DriverProfile config={session.config} />;

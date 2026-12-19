@@ -22,7 +22,11 @@ export type Me = {
   readonly name: string | null;
   readonly balance: number;
   readonly currency: Currency;
+  readonly email?: string | null; // the address you sign in with (PROFILE's ACCOUNT block)
 };
+
+// DELETE /api/auth/me { name }: you type your driver name to confirm (case ignored).
+export type DeleteRequest = { readonly name: string };
 
 // Every way a sign-in call can fail. The browser turns each into a message on the right screen.
 export const AUTH_ERRORS = [
@@ -86,13 +90,14 @@ export const parseNameRequest = (v: unknown): NameRequest | null => {
 // The browser checks the server's answer too: a bad deploy should fail loudly here, not deep in the UI.
 export const parseMe = (v: unknown): Me | null => {
   if (!isRecord(v)) return null;
-  const { id, name, balance, currency } = v;
+  const { id, name, balance, currency, email } = v;
   if (typeof id !== "string" || id.length === 0) return null;
   const cleanName = name === null ? null : parseDriverName(name);
   if (name !== null && cleanName === null) return null; // a name is either missing (null) or valid
   if (typeof balance !== "number" || !Number.isInteger(balance)) return null;
   if (!isCurrency(currency)) return null;
-  return { id, name: cleanName, balance, currency };
+  if (email !== undefined && email !== null && typeof email !== "string") return null;
+  return { id, name: cleanName, balance, currency, ...(typeof email === "string" && { email }) };
 };
 
 export const parseAuthError = (v: unknown): AuthError | null => (isRecord(v) && isAuthError(v.error) ? v.error : null);

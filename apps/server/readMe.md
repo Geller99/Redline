@@ -121,13 +121,28 @@ Phases: `waiting → lobby → racing → result`
 - Stakes are on from the first race. The winner takes the pot minus a **5% house tax**.
 - Offline cars are always 100%. **Live cars wear**, and their engine and tire health sits in D1 per player per car.
 - There is no real money yet. Real-money wagering needs legal advice before it's built.
+- **House crews** are users with a `crew` tag. They hold CR like anyone. A person who loses to one gets half the stake back.
+  Broke crew drivers get +100 CR once a day (the cron). Crews never race in private matches.
 
 ---
 
 ## Identity
 
-Players type a name once. The browser keeps a random player ID, and that ID owns the live wallet and garage.
-Accounts (Google or an email link) come later, and everyone starts fresh then.
+Email sign-in: a 6-digit code (stored only as a hash), then a driver name for new accounts. The session is an
+HttpOnly cookie (`rl_session`, 30 days); only its hash is stored. `POST /api/auth/signout` ends this browser's session.
+`DELETE /api/auth/me { name }` deletes the account: typing the driver name is the confirmation, every table that
+belongs to the user goes with it (ON DELETE CASCADE), and races they drove stay for the other driver without a name.
+In the game, DELETE ACCOUNT is only at the bottom of PRIVACY & TERMS.
+
+## Open matchmaking
+
+One `Matchmaker` Durable Object (`idFromName("global")`) holds the 6 queues (tier × 50/100 CR). `POST /api/match`
+joins one; a person already waiting gets a room with you at once. After 20 s its alarm seats a crew driver near your
+rank in a fresh open room. The phone polls `GET /api/match` each second until it has a code, then joins like any room.
+The queue rules are pure functions in `packages/shared/src/open/queues.ts`; the crews are in `open/crew.ts`.
+
+The cron (`triggers.crons`, every 5 minutes, `src/crew/shift.ts`) seeds the crews if needed, tops up the broke ones
+and races 2–8 crew pairs, saved like live races so they feed ON THE STRIP and RANKINGS.
 
 ---
 
@@ -150,6 +165,7 @@ npm run dev:server                   # Worker + RaceRoom + local D1
 npm run deploy                       # build web, upload everything
 cd apps/server && npx wrangler d1 migrations apply redline --remote   # new tables in prod
 cd apps/server && npx wrangler tail  # live server logs
+cd apps/server && npx wrangler dev --test-scheduled   # then open /__scheduled to run the crews' cron once
 ```
 
 ---
@@ -165,11 +181,14 @@ cd apps/server && npx wrangler tail  # live server logs
 
 ## Not built yet
 
-- Pit (repairs) and car changes inside a room
-- Replays, and audio in the share video
 - Tracking layer (no IPs)
-- Accounts
-- Matchmaking (OPEN mode)
+- Link previews (P9)
+- Solana wallets
+
+## Domain
+
+The game lives at **redlineruns.com** (also `redline.geller99.workers.dev`), attached to this Worker in the
+Cloudflare dashboard. Login emails come from `login@redlineruns.com` (verified in Resend, `EMAIL_FROM` in wrangler.jsonc).
 
 ---
 

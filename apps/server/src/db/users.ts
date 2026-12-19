@@ -35,11 +35,26 @@ export const createUser = async (db: D1Database, email: string): Promise<string>
   }
 };
 
-// The signed-in player as the browser sees them. Null if the user no longer exists.
+// The signed-in player as the browser sees them, with the email they sign in with. Null if the user no longer exists.
 export const loadMe = async (db: D1Database, userId: string): Promise<Me | null> => {
-  const user = await db.prepare("SELECT id, name FROM users WHERE id = ?1").bind(userId).first<UserRow>();
+  const [user, login, balance] = await Promise.all([
+    db.prepare("SELECT id, name FROM users WHERE id = ?1").bind(userId).first<UserRow>(),
+    db.prepare("SELECT subject FROM logins WHERE user_id = ?1 AND method = 'email'").bind(userId).first<{ subject: string }>(),
+    balanceOf(db, userId, "CR"),
+  ]);
   if (!user) return null;
-  return { id: user.id, name: user.name, balance: await balanceOf(db, userId, "CR"), currency: "CR" };
+  return { id: user.id, name: user.name, balance, currency: "CR", email: login?.subject ?? null };
+};
+
+// DELETE ACCOUNT. The user row goes, and every table that belongs to them goes with it (ON DELETE CASCADE):
+// logins, sessions, the ledger, wallets, the garage, follows, online, best runs. Races they drove stay
+// for the other driver, with no name (race_entries.user_id → NULL). Login codes are keyed by email, not
+// by user, so they're wiped by hand in the same batch. The name is free again straight away.
+export const deleteUser = async (db: D1Database, userId: string): Promise<void> => {
+  await db.batch([
+    db.prepare("DELETE FROM login_codes WHERE email IN (SELECT subject FROM logins WHERE user_id = ?1 AND method = 'email')").bind(userId),
+    db.prepare("DELETE FROM users WHERE id = ?1 AND crew IS NULL").bind(userId), // a crew driver is never deleted this way
+  ]);
 };
 
 // Just the name (the room needs it at the door). Null: no user, or no name picked yet.
