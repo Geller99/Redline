@@ -15,6 +15,6 @@
   "dependencies": {
     "@redline/shared": "^0.0.0",
     "hono": "^5.0.3",
-    "workers-og": "latest"
+    "workers-og": "^0.0.27"
   }
 }
