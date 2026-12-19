@@ -9,25 +9,13 @@ type CrewTagProps = {
   readonly height?: number; // px; the width follows (the letter marks are wider)
 };
 
-// Danfo bus (ONE_CHANCE): a Lagos danfo, yellow with black stripes. "One chance" is the bus you shouldn't board.
+// DANFO (ONE_CHANCE): the word in Nigeria's green-white-green, DA green, N white, FO green. A letter mark: 48 wide.
 const Danfo = () => (
-  <>
-    <path d="M2 7.6Q2 5.6 4 5.6H17.8Q18.8 5.6 19.4 6.4L21.8 9.8Q22.2 10.3 22.2 11V16.2Q22.2 17.4 21 17.4H3.2Q2 17.4 2 16.2Z" fill="#f7c600"/>
-    
-<rect x="3.4" y="7.2" width="3.6" height="3.4" rx="0.6" fill="#18202d"/>
-    <rect x="8" y="7.2" width="3.6" height="3.4" rx="0.6" fill="#18202d"/>
-    <rect x="12.6" y="7.2" width="3.6" height="3.4" rx="0.6" fill="#18202d"/>
-    
-<path d="M17.2 7.2H18.6L20.9 10.6H17.2Z" fill="#18202d"/>
-    
-<rect x="2" y="12" width="20.2" height="1.3" fill="#111318"/>
-    <rect x="2" y="14.3" width="20.2" height="0.9" fill="#111318"/>
-    
-<circle cx="6.6" cy="17.6" r="2.4" fill="#111318"/>
-    <circle cx="6.6" cy="17.6" r="0.9" fill="#8a93a3"/>
-    <circle cx="17.4" cy="17.6" r="2.4" fill="#111318"/>
-    <circle cx="17.4" cy="17.6" r="0.9" fill="#8a93a3"/>
-  </>
+  <text x="23.5" y="16.8" textAnchor="middle" fontFamily="system-ui, Arial" fontStyle="italic" fontWeight="900" fontSize="13" letterSpacing="-0.3">
+    <tspan fill="#1fa35c">DA</tspan>
+    <tspan fill="#f4f6f2">N</tspan>
+    <tspan fill="#1fa35c">FO</tspan>
+  </text>
 );
 
 // Flag (DEADLINE): a flat waving flag, red with a white and navy diagonal.
@@ -120,9 +108,9 @@ const Rc3 = () => (
   </>
 );
 
-// Each crew's emblem and the width of its drawing (24 square; letter marks 34 wide).
+// Each crew's emblem and the width of its drawing (24 square; letter marks 34 or 48 wide).
 const EMBLEMS: Readonly<Record<string, { readonly width: number; readonly Draw: (p: { readonly id: string }) => ReactElement }>> = {
-  ONE_CHANCE: { width: 24, Draw: Danfo },
+  ONE_CHANCE: { width: 48, Draw: Danfo },
   DEADLINE: { width: 24, Draw: Flag },
   REDEYE: { width: 24, Draw: Eye },
   BURNING_RUBBER: { width: 24, Draw: Tire },
